@@ -1,0 +1,3 @@
+[submodule "Annotx"]
+	path = Annotx
+	url = https://github.com/yashasudupa/AnnotX.git
