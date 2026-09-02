@@ -1,81 +1,165 @@
-plugins {
-  id 'com.android.application'
-  id 'org.jetbrains.kotlin.android'
-  id 'org.jetbrains.kotlin.plugin.compose'
+package com.urbansetu.app.map
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun DigitalTwinScreen() {
+
+  Column(
+          modifier = Modifier
+                  .fillMaxSize()
+                  .background(Color(0xFFF5F7FA))
+                  .verticalScroll(rememberScrollState())
+                  .padding(20.dp),
+          verticalArrangement = Arrangement.Top
+  ) {
+
+    Text(
+            text = "UrbanSetu",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
+    )
+
+    Spacer(modifier = Modifier.height(6.dp))
+
+    Text(
+            text = "Bengaluru Digital Twin",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+    )
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    Text(
+            text = "A smart 3D representation of an urban environment",
+            style = MaterialTheme.typography.bodyMedium
+    )
+
+    Spacer(modifier = Modifier.height(24.dp))
+
+    Text(
+            text = "Featuring",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    TechCard(
+            title = "Digital Twin",
+            description = "Interactive digital representation of the urban environment"
+    )
+
+    TechCard(
+            title = "3D Urban Environment",
+            description = "Buildings, roads, trees and urban infrastructure"
+    )
+
+    TechCard(
+            title = "Smart Traffic Intelligence",
+            description = "Traffic conditions and vehicle movement simulation"
+    )
+
+    TechCard(
+            title = "Environmental Insights",
+            description = "Environmental indicators for the selected urban area"
+    )
+
+    TechCard(
+            title = "AI-Powered Urban Analytics",
+            description = "Data-driven insights for smarter urban planning"
+    )
+
+    Spacer(modifier = Modifier.height(24.dp))
+
+    Text(
+            text = "Environmental Overview",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+    )
+
+    Spacer(modifier = Modifier.height(12.dp))
+
+    Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+            )
+    ) {
+      Column(
+              modifier = Modifier.padding(16.dp)
+      ) {
+
+        Text(
+                text = "Environmental Index",
+                fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+                text = "82 / 100",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+                text = "Good environmental condition"
+        )
+      }
+    }
+  }
 }
 
-android {
-  namespace 'com.urbansetu.app'
-  compileSdk 35
+@Composable
+private fun TechCard(
+        title: String,
+        description: String
+) {
+  Card(
+          modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(bottom = 10.dp),
+          colors = CardDefaults.cardColors(
+                  containerColor = Color.White
+          )
+  ) {
+    Column(
+            modifier = Modifier.padding(16.dp)
+    ) {
 
-  defaultConfig {
-    applicationId 'com.urbansetu.app'
-    minSdk 26
-    targetSdk 35
-    versionCode 1
-    versionName '0.1.0'
-  }
+      Text(
+              text = title,
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold
+      )
 
-  compileOptions {
-    sourceCompatibility JavaVersion.VERSION_11
-    targetCompatibility JavaVersion.VERSION_11
-  }
+      Spacer(modifier = Modifier.height(4.dp))
 
-  // Configure Kotlin to use toolchain or jvmTarget 11
-  tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-    kotlinOptions {
-      jvmTarget = "11"
+      Text(
+              text = description,
+              style = MaterialTheme.typography.bodyMedium
+      )
     }
   }
-
-  buildTypes {
-    release {
-      minifyEnabled true
-      proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-    }
-    debug {
-      applicationIdSuffix ".debug"
-      versionNameSuffix "-debug"
-    }
-  }
-
-  buildFeatures { compose true }
-
-  packaging { resources { excludes += ['/META-INF/{AL2.0,LGPL2.1}'] } }
-}
-
-dependencies {
-  def composeBom = platform('androidx.compose:compose-bom:2024.09.01')
-  implementation composeBom
-  androidTestImplementation composeBom
-
-  implementation 'androidx.core:core-ktx:1.13.1'
-  implementation 'androidx.activity:activity-compose:1.9.2'
-  implementation 'androidx.compose.foundation:foundation'
-  implementation 'androidx.compose.ui:ui'
-  implementation 'androidx.compose.material3:material3:1.3.0'
-  implementation 'androidx.compose.ui:ui-tooling-preview'
-  debugImplementation 'androidx.compose.ui:ui-tooling'
-  implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.6'
-  implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6'
-  implementation 'androidx.navigation:navigation-compose:2.8.1'
-  implementation 'androidx.compose.material:material-icons-extended'
-  implementation 'io.coil-kt:coil-compose:2.7.0'
-
-  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
-  implementation 'androidx.work:work-runtime-ktx:2.9.1'
-
-  // MapLibre
-  implementation 'com.google.android.gms:play-services-location:21.2.0'
-  implementation 'com.google.android.gms:play-services-maps:18.1.0'
-  implementation 'com.google.maps.android:maps-compose:2.11.0'
-
-
-  implementation 'com.squareup.retrofit2:retrofit:2.11.0'
-  implementation 'com.squareup.retrofit2:converter-moshi:2.11.0'
-  implementation 'com.squareup.moshi:moshi-kotlin:1.15.1'
-  implementation 'com.google.android.material:material:1.9.0'
-  implementation "com.squareup.retrofit2:converter-gson:2.9.0"
-  implementation "com.squareup.okhttp3:logging-interceptor:4.10.0"
-  implementation "io.coil-kt:coil-compose:2.2.2" // or latest
 }
