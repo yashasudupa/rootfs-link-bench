@@ -1,30 +1,82 @@
 package com.urbansetu.app.map
 
-import androidx.compose.ui.platform.LocalContext
-import android.view.Choreographer
-import android.view.SurfaceView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import com.google.android.filament.utils.ModelViewer
-import com.google.android.filament.utils.Utils
-import java.nio.ByteBuffer
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.navigation.NavController
 
 @Composable
-fun DigitalTwinScreen() {
+fun DigitalTwinScreen(navController: NavController) {
+    var showFullScreen by remember { mutableStateOf(false) }
+    var selectedAsset by remember { mutableStateOf<AssetMetadata?>(null) }
+
+    if (showFullScreen) {
+        Dialog(
+            onDismissRequest = { showFullScreen = false },
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = true,
+                dismissOnClickOutside = false
+            )
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = Color.Black
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    FilamentGlbViewer(
+                        isFullScreen = true,
+                        onAssetSelected = { selectedAsset = it }
+                    )
+
+                    IconButton(
+                        onClick = { showFullScreen = false },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(16.dp),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = Color.Black.copy(alpha = 0.5f),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+
+                    AssetOverlay(
+                        asset = selectedAsset,
+                        onClose = { selectedAsset = null },
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                    )
+
+                    Text(
+                        text = "UrbanSetu 3D Explorer",
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(20.dp),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -57,151 +109,159 @@ fun DigitalTwinScreen() {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(400.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.Black
-            )
+                .height(400.dp)
         ) {
-            FilamentGlbViewer()
+            Card(
+                modifier = Modifier.fillMaxSize(),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.Black
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            ) {
+                FilamentGlbViewer(
+                    isFullScreen = false,
+                    onViewClick = { showFullScreen = true },
+                    onAssetSelected = { selectedAsset = it }
+                )
+            }
+
+            Icon(
+                Icons.Default.Fullscreen,
+                contentDescription = null,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
+                tint = Color.White.copy(alpha = 0.7f)
+            )
+
+            AssetOverlay(
+                asset = selectedAsset,
+                onClose = { selectedAsset = null },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
+            )
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Featuring",
+            text = "Urban Intelligence Controls",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        TechCard(
-            title = "Digital Twin",
-            description = "Interactive digital representation of the urban environment"
-        )
-
-        TechCard(
-            title = "3D Urban Environment",
-            description = "Buildings, roads, trees and urban infrastructure"
-        )
-
-        TechCard(
-            title = "Smart Traffic Intelligence",
-            description = "Traffic conditions and vehicle movement simulation"
-        )
-
-        TechCard(
-            title = "Environmental Insights",
-            description = "Environmental indicators for the selected urban area"
-        )
-
-        TechCard(
-            title = "AI-Powered Urban Analytics",
-            description = "Data-driven insights for smarter urban planning"
-        )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        Text(
-            text = "Environmental Overview",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = Color.White
-            )
+            colors = CardDefaults.cardColors(containerColor = Color.White)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp)
-            ) {
-
-                Text(
-                    text = "Environmental Index",
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "82 / 100",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Good environmental condition"
-                )
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Simulate Traffic Condition", style = MaterialTheme.typography.titleSmall)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TrafficStatus.entries.forEach { status ->
+                        FilterChip(
+                            selected = UrbanIntelligence.roadTraffic == status,
+                            onClick = { UrbanIntelligence.roadTraffic = status },
+                            label = { Text(status.label) }
+                        )
+                    }
+                }
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Digital Twin Features",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        TechCard(
+            title = "Interactive Digital Twin",
+            description = "Tap on buildings, roads, or metro pillars to view real-time urban metadata."
+        )
+
+        TechCard(
+            title = "Urban Infrastructure",
+            description = "Detailed 3D models of Silk Board junction, reconstructed from multi-angle imagery."
+        )
+
+        TechCard(
+            title = "Digital Transformation",
+            description = "Converting urban raw data into a semantic 3D layer for city-level analytics."
+        )
+
+        Spacer(modifier = Modifier.height(100.dp))
     }
 }
 
 @Composable
-private fun FilamentGlbViewer() {
+private fun AssetOverlay(
+    asset: AssetMetadata?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = asset != null,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier
+    ) {
+        if (asset != null) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.95f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                Column(modifier = Modifier.padding(12.dp).widthIn(max = 300.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(asset.category.icon, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(asset.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    Text(asset.category.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(4.dp))
+                    Text(asset.details, style = MaterialTheme.typography.bodySmall)
 
-    val context = LocalContext.current
+                    if (asset.stats.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider()
+                        Spacer(Modifier.height(4.dp))
+                        asset.stats.forEach { (k, v) ->
+                            Row {
+                                Text("$k: ", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                Text(v, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
 
-    val surfaceView = remember {
-        SurfaceView(context)
-    }
-
-    val modelViewer = remember {
-        Utils.init()
-        ModelViewer(surfaceView)
-    }
-
-    DisposableEffect(Unit) {
-
-        surfaceView.setOnTouchListener(modelViewer)
-
-        val inputStream = surfaceView.context.assets.open(
-            "UrbanSetu_Bengaluru_Street.glb"
-        )
-
-        val bytes = inputStream.use {
-            it.readBytes()
-        }
-
-        modelViewer.loadModelGlb(
-            ByteBuffer.wrap(bytes)
-        )
-
-        modelViewer.transformToUnitCube()
-
-        val choreographer = Choreographer.getInstance()
-
-        val frameCallback = object : Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                modelViewer.render(frameTimeNanos)
-                choreographer.postFrameCallback(this)
+                    Spacer(Modifier.height(8.dp))
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                    ) {
+                        Row(modifier = Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = AssetRegistry.getAiSuggestion(asset),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
+                            )
+                        }
+                    }
+                }
             }
         }
-
-        choreographer.postFrameCallback(frameCallback)
-
-        onDispose {
-            choreographer.removeFrameCallback(frameCallback)
-            modelViewer.destroyModel()
-            modelViewer.engine.destroy()
-        }
     }
-
-    AndroidView(
-        factory = {
-            surfaceView
-        },
-        modifier = Modifier.fillMaxSize()
-    )
 }
 
 @Composable
