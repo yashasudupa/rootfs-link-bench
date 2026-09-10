@@ -13,6 +13,7 @@ import com.google.maps.android.compose.*
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import android.widget.Toast
+import com.urbansetu.app.map.MapScreen
 
 data class UserLocation(val lat: Double, val lng: Double, val distanceMeters: Double)
 
@@ -102,28 +103,17 @@ fun BrandAdminScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            // 2) Map (if brand has lat/lng)
+            // 2) 3D Map (if brand has lat/lng)
             if (brand.lat != null && brand.lng != null) {
-                val cameraState = rememberCameraPositionState {
-                    position = CameraPosition.fromLatLngZoom(LatLng(brand.lat, brand.lng), 15f)
-                }
-                GoogleMap(
-                    modifier = Modifier.fillMaxWidth().height(200.dp),
-                    cameraPositionState = cameraState
+                Text("3D Map Preview", style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.height(4.dp))
+                
+                Card(
+                    modifier = Modifier.fillMaxWidth().height(450.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
                 ) {
-                    Marker(state = MarkerState(LatLng(brand.lat, brand.lng)), title = brand.name)
-                    // draw users
-                    nearbyUsers.forEach {
-                        Marker(state = MarkerState(LatLng(it.lat, it.lng)), title = "User")
-                    }
-                    // show geofence circle (visual only)
-                    Circle(
-                        center = LatLng(brand.lat, brand.lng),
-                        radius = radius.toDouble(),
-                        fillColor = androidx.compose.ui.graphics.Color(0x2200FF00),
-                        strokeColor = androidx.compose.ui.graphics.Color(0x8800AA00),
-                        strokeWidth = 2f
-                    )
+                    // Use the dedicated MapScreen which implements the 3D area logic
+                    MapScreen(modifier = Modifier.fillMaxSize())
                 }
             }
 
@@ -139,12 +129,10 @@ fun BrandAdminScreen(
 
             Spacer(Modifier.height(12.dp))
 
-// 3) Items (offers)
             // 3) Items / Offers (repo-backed)
-            Spacer(Modifier.height(12.dp))
             Text("Items / Offers", style = MaterialTheme.typography.titleMedium)
 
-// form state
+            // form state
             var itemTitle by remember { mutableStateOf("") }
             var itemSubtitle by remember { mutableStateOf("") }
             var itemPrice by remember { mutableStateOf("") }
@@ -184,14 +172,13 @@ fun BrandAdminScreen(
                 onClick = {
                     BrandRepo.addItem(
                         BrandItem(
-                            brandId = brand.id,           // ✅ link to current brand
+                            brandId = brand.id,
                             title = itemTitle.trim(),
                             subtitle = itemSubtitle.takeIf { it.isNotBlank() },
                             price = itemPrice.takeIf { it.isNotBlank() },
                             discountText = itemDiscount.takeIf { it.isNotBlank() }
                         )
                     )
-                    // reset fields
                     itemTitle = ""; itemSubtitle = ""; itemPrice = ""; itemDiscount = ""
                     android.widget.Toast.makeText(ctx, "Item added!", android.widget.Toast.LENGTH_SHORT).show()
                 },
@@ -203,7 +190,6 @@ fun BrandAdminScreen(
             Spacer(Modifier.height(16.dp))
             Text("Current Offers", style = MaterialTheme.typography.titleMedium)
 
-// read from repo (not from local 'items' var)
             val repoItems = remember(brand.id) { BrandRepo.itemsFor(brand.id) }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)
@@ -226,51 +212,13 @@ fun BrandAdminScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            // 🟢 Section: Add a new product / offer for this brand
-            Spacer(Modifier.height(24.dp))
-            Text("Add New Offer / Item",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            var title by remember { mutableStateOf("") }
-            var subtitle by remember { mutableStateOf("") }
-            var price by remember { mutableStateOf("") }
-            var discount by remember { mutableStateOf("") }
-
-            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Item Title") })
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = subtitle, onValueChange = { subtitle = it }, label = { Text("Subtitle") })
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = price, onValueChange = { price = it }, label = { Text("Price") })
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = discount, onValueChange = { discount = it }, label = { Text("Discount Text") })
-            Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    BrandRepo.addItem(
-                        BrandItem(
-                            brandId = brand.id,       // link item to this brand
-                            title = title,
-                            subtitle = subtitle,
-                            price = price,
-                            discountText = discount
-                        )
-                    )
-                    title = ""; subtitle = ""; price = ""; discount = ""
-                    android.widget.Toast.makeText(ctx, "Item added!", android.widget.Toast.LENGTH_SHORT).show()
-                },
-                enabled = title.isNotBlank()
-            ) { Text("Add Item") }
-
             // 4) Push notification (demo)
             FilledTonalButton(
                 enabled = enabled && nearbyUsers.isNotEmpty(),
                 onClick = {
                     nearbyUsers.forEach {
                         com.urbansetu.app.util.Notifier.notifyBrand(
-                            ctx = ctx,    // ✅ Pass context here
+                            ctx = ctx,
                             id = brand.id,
                             title = "${brand.name}: ${brand.headline}",
                             text = message

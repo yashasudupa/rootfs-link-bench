@@ -69,6 +69,11 @@ object AssetRegistry {
             "TREE_CROWN", "Urban Greenery", AssetCategory.ENVIRONMENT,
             "Maintained urban tree contributing to the area's micro-climate.",
             mapOf("Health" to "Good", "CO2 Absorption" to "12kg/yr")
+        ),
+        "SOUTH_BUILDING" to AssetMetadata(
+            "SOUTH_BUILDING", "South Residential Block", AssetCategory.BUILDING,
+            "Newly reconstructed 3D model of the south residential complex.",
+            mapOf("Units" to "120", "Status" to "Analyzed")
         )
     )
 
@@ -76,6 +81,7 @@ object AssetRegistry {
         val baseName = nodeName.uppercase()
 
         val meta = when {
+            baseName.contains("SOUTH") -> assets["SOUTH_BUILDING"]!!
             baseName.contains("BUILDING") -> assets["BUILDING"]!!
             baseName.contains("METRO_PILLAR") -> assets["METRO_PILLAR"]!!
             baseName.contains("MAIN_ROAD") -> assets["MAIN_ROAD"]!!

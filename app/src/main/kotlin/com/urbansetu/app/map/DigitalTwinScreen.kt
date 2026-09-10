@@ -26,6 +26,7 @@ import androidx.navigation.NavController
 fun DigitalTwinScreen(navController: NavController) {
     var showFullScreen by remember { mutableStateOf(false) }
     var selectedAsset by remember { mutableStateOf<AssetMetadata?>(null) }
+    var currentModel by remember { mutableStateOf("SouthBuilding_Reconstruction.glb") }
 
     if (showFullScreen) {
         Dialog(
@@ -43,6 +44,7 @@ fun DigitalTwinScreen(navController: NavController) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     FilamentGlbViewer(
                         isFullScreen = true,
+                        modelPath = currentModel,
                         onAssetSelected = { selectedAsset = it }
                     )
 
@@ -123,9 +125,26 @@ fun DigitalTwinScreen(navController: NavController) {
             ) {
                 FilamentGlbViewer(
                     isFullScreen = false,
+                    modelPath = currentModel,
                     onViewClick = { showFullScreen = true },
                     onAssetSelected = { selectedAsset = it }
                 )
+            }
+            
+            // Model Selector Overlay
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.small)
+                    .padding(4.dp)
+            ) {
+                TextButton(onClick = { currentModel = "UrbanSetu_Bengaluru_Street.glb" }) {
+                    Text("City", color = if (currentModel.contains("Street")) Color.Cyan else Color.White)
+                }
+                TextButton(onClick = { currentModel = "SouthBuilding_Reconstruction.glb" }) {
+                    Text("South Building", color = if (currentModel.contains("South")) Color.Cyan else Color.White)
+                }
             }
 
             Icon(
