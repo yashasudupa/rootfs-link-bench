@@ -1,5 +1,9 @@
 package com.urbansetu.app.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Group
@@ -16,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.urbansetu.app.nav.NavGraph
@@ -34,17 +37,13 @@ fun MainScaffold() {
     }
 
     Scaffold(
-
         bottomBar = {
-
             NavigationBar {
-
                 // BRANDS
                 NavigationBarItem(
                     selected = currentRoute == Route.Brands.r,
                     onClick = {
                         currentRoute = Route.Brands.r
-
                         nav.navigate(Route.Brands.r) {
                             popUpTo(nav.graph.startDestinationId) {
                                 saveState = true
@@ -69,7 +68,6 @@ fun MainScaffold() {
                     selected = currentRoute == Route.Map.r,
                     onClick = {
                         currentRoute = Route.Map.r
-
                         nav.navigate(Route.Map.r) {
                             popUpTo(nav.graph.startDestinationId) {
                                 saveState = true
@@ -94,7 +92,6 @@ fun MainScaffold() {
                     selected = currentRoute == Route.DigitalTwin.r,
                     onClick = {
                         currentRoute = Route.DigitalTwin.r
-
                         nav.navigate(Route.DigitalTwin.r) {
                             popUpTo(nav.graph.startDestinationId) {
                                 saveState = true
@@ -119,7 +116,6 @@ fun MainScaffold() {
                     selected = currentRoute == Route.Hotspots.r,
                     onClick = {
                         currentRoute = Route.Hotspots.r
-
                         nav.navigate(Route.Hotspots.r) {
                             popUpTo(nav.graph.startDestinationId) {
                                 saveState = true
@@ -144,7 +140,6 @@ fun MainScaffold() {
                     selected = currentRoute == Route.Petition.r,
                     onClick = {
                         currentRoute = Route.Petition.r
-
                         nav.navigate(Route.Petition.r) {
                             popUpTo(nav.graph.startDestinationId) {
                                 saveState = true
@@ -165,9 +160,7 @@ fun MainScaffold() {
                 )
             }
         }
-
     ) { innerPadding ->
-
         NavGraph(
             navController = nav,
             modifier = Modifier.padding(innerPadding)

@@ -51,7 +51,7 @@ fun NavGraph(
     }
 
     composable(Route.DigitalTwin.r) {
-      DigitalTwinScreen()
+      DigitalTwinScreen(navController = navController)
     }
 
 
