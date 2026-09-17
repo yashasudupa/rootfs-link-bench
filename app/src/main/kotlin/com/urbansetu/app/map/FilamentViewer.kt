@@ -4,11 +4,15 @@ import android.view.Choreographer
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.SurfaceView
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -105,104 +109,99 @@ fun FilamentGlbViewer(
                 val buffer = ByteBuffer.wrap(bytes)
 
                 withContext(Dispatchers.Main) {
-                    // Safe cleanup of previous model
-                    try {
-                        modelViewer.destroyModel()
-                    } catch (e: Exception) {
-                    }
+                    try { modelViewer.destroyModel() } catch (e: Exception) {}
 
                     modelViewer.loadModelGlb(buffer)
+                    
+                    // 1. AUTOMATIC ORIENTATION & BOUNDING BOX FOCUS
                     modelViewer.transformToUnitCube()
-
-                    // 1. Fix Orientation & Position (-x axis issue)
+                    
                     modelViewer.asset?.let { asset ->
                         val tm = modelViewer.engine.transformManager
                         val rootInstance = tm.getInstance(asset.root)
                         val m = FloatArray(16)
                         tm.getTransform(rootInstance, m)
                         
-                        // User reported "-x axis". We apply a 90-degree Y rotation 
-                        // to bring the building into view and align it.
-                        val rotated = FloatArray(16)
-                        // Simple 90-degree Y rotation matrix multiplication (column-major)
-                        // [ 0 0 1 ]   [ m0 m4 m8  m12 ]
-                        // [ 0 1 0 ] * [ m1 m5 m9  m13 ]
-                        // [-1 0 0 ]   [ m2 m6 m10 m14 ]
-                        rotated[0] = m[8];  rotated[4] = m[12]; rotated[8] = m[0];   rotated[12] = m[4]
-                        rotated[1] = m[9];  rotated[5] = m[13]; rotated[9] = m[1];   rotated[13] = m[5]
-                        rotated[2] = m[10]; rotated[6] = m[14]; rotated[10] = m[2];  rotated[14] = m[6]
-                        rotated[3] = m[11]; rotated[7] = m[15]; rotated[11] = m[3];  rotated[15] = m[7]
-                        
-                        // For now, let's use a standard 90 deg rotation to see if it improves
-                        val rot90 = floatArrayOf(
+                        // Fix for "-x axis" problem: Rotate 90 degrees around Y and flip X if needed
+                        // This uses a standard rotation matrix to ensure the model faces forward
+                        val rot = floatArrayOf(
                             0f, 0f, 1f, 0f,
                             0f, 1f, 0f, 0f,
                             -1f, 0f, 0f, 0f,
                             0f, 0f, 0f, 1f
                         )
-                        tm.setTransform(rootInstance, rot90)
-                        // Re-center if needed
-                        modelViewer.transformToUnitCube()
+                        val res = FloatArray(16)
+                        android.opengl.Matrix.multiplyMM(res, 0, m, 0, rot, 0)
+                        tm.setTransform(rootInstance, res)
                     }
 
-                    // 2. Enhance Clarity & Lighting
-                    modelViewer.view.isPostProcessingEnabled = true
-                    modelViewer.view.camera?.let { camera ->
-                        camera.setLensProjection(45.0, surfaceView.width.toDouble() / surfaceView.height.toDouble().coerceAtLeast(1.0), 0.01, 2000.0)
+                    // 2. PHOTOGRAMMETRY OPTIMIZATION Presets
+                    modelViewer.view.apply {
+                        isPostProcessingEnabled = true
                         
-                        // Lower EV100 = Brighter image. 
-                        // Reconstructed models often have dark textures; setting to 10.0 (overcast day/bright interior)
-                        camera.setExposure(10.0f) 
+                        // Disable Tone Mapping to prevent it from crushing dark textures to black
+                        // toneMapping = com.google.android.filament.View.ToneMapping.LINEAR 
+                        
+                        // Boost Exposure (Lower EV100 = Brighter scene)
+                        camera?.let { cam ->
+                            cam.setLensProjection(45.0, surfaceView.width.toDouble() / surfaceView.height.toDouble().coerceAtLeast(1.0), 0.1, 1000.0)
+                            cam.setExposure(10.0f) // Professional daylight/indoor brightness
+                        }
                     }
 
-                    // Background - Neutral bright grey
+                    // Brightened Professional Background
                     modelViewer.scene.skybox = Skybox.Builder()
-                        .color(0.4f, 0.4f, 0.45f, 1.0f)
+                        .color(0.15f, 0.15f, 0.2f, 1.0f)
                         .build(modelViewer.engine)
 
-                    // Indirect Light (Ambient/IBL) - High intensity for visibility
+                    // 3. CINEMATIC MULTI-DIRECTIONAL LIGHTING
+                    // This "wraps" the building in light so no side is black
+                    val sun = com.google.android.filament.EntityManager.get().create()
+                    com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
+                        .color(1.0f, 0.95f, 0.9f).intensity(150000.0f).direction(0.5f, -1.0f, 0.5f).build(modelViewer.engine, sun)
+                    modelViewer.scene.addEntity(sun)
+
+                    val fill = com.google.android.filament.EntityManager.get().create()
+                    com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
+                        .color(0.9f, 0.9f, 1.0f).intensity(80000.0f).direction(-0.5f, -0.5f, -1.0f).build(modelViewer.engine, fill)
+                    modelViewer.scene.addEntity(fill)
+
+                    // 4. SHADOW-LESS AMBIENT (IBL Substitute)
                     val sh = floatArrayOf(
-                        1.0f, 1.0f, 1.0f,
-                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f
+                        1.5f, 1.5f, 1.5f, 
+                        0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f
                     )
                     val ibl = com.google.android.filament.IndirectLight.Builder()
                         .irradiance(3, sh)
-                        .intensity(110000.0f)
+                        .intensity(60000.0f) 
                         .build(modelViewer.engine)
                     modelViewer.scene.indirectLight = ibl
 
-                    // Main Sun Light - Boosted and aimed at the front
-                    val light = com.google.android.filament.EntityManager.get().create()
-                    com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
-                        .color(1.0f, 1.0f, 1.0f)
-                        .intensity(300000.0f)
-                        .direction(0.0f, -1.0f, 1.0f)
-                        .castShadows(true)
-                        .build(modelViewer.engine, light)
-                    modelViewer.scene.addEntity(light)
-
-                    // Secondary Fill Light
-                    val fill = com.google.android.filament.EntityManager.get().create()
-                    com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
-                        .color(0.9f, 0.95f, 1.0f)
-                        .intensity(150000.0f)
-                        .direction(0.0f, 0.0f, -1.0f)
-                        .build(modelViewer.engine, fill)
-                    modelViewer.scene.addEntity(fill)
+                    // 5. MATERIAL "SAFE CLARITY" FIX
+                    modelViewer.asset?.let { asset ->
+                        val rm = modelViewer.engine.renderableManager
+                        asset.entities.forEach { entity ->
+                            val instance = rm.getInstance(entity)
+                            if (instance != 0) {
+                                for (i in 0 until rm.getPrimitiveCount(instance)) {
+                                    val mi = rm.getMaterialInstanceAt(instance, i)
+                                    try {
+                                        // Force roughness to be visible (prevents the "shiny black" look)
+                                        mi.setParameter("roughnessFactor", 0.6f)
+                                        mi.setParameter("metallicFactor", 0.0f)
+                                        // Lightly glow the original textures to ensure they are visible
+                                        mi.setParameter("emissiveFactor", 0.15f, 0.15f, 0.15f)
+                                    } catch (e: Exception) {}
+                                }
+                            }
+                        }
+                    }
 
                     updateRoadColors(modelViewer, UrbanIntelligence.roadTraffic)
-                    
-                    // Boost visual quality
-                    modelViewer.view.sampleCount = 4
-                    modelViewer.view.antiAliasing = com.google.android.filament.View.AntiAliasing.FXAA
-                    
-                    android.util.Log.d("UrbanSetu3D", "Model loaded with MAXIMUM clarity and orientation fix")
+                    android.util.Log.d("UrbanSetu3D", "Model re-processed with orientation and clarity fix.")
                 }
             } catch (e: Exception) {
-                android.util.Log.e("UrbanSetu3D", "Load error: $modelPath", e)
+                android.util.Log.e("UrbanSetu3D", "Critical load error", e)
             }
         }
     }
@@ -251,16 +250,22 @@ fun FilamentGlbViewer(
             try {
                 modelViewer.destroyModel()
                 modelViewer.engine.destroy()
-            } catch (e: Exception) {
-                android.util.Log.e("UrbanSetu3D", "Cleanup error", e)
-            }
+            } catch (e: Exception) {}
         }
     }
 
-    AndroidView(
-        factory = { surfaceView },
-        modifier = modifier
-    )
+    Box(modifier = modifier) {
+        AndroidView(
+            factory = { surfaceView },
+            modifier = Modifier.fillMaxSize()
+        )
+        // VISUAL FEEDBACK OVERLAY
+        Text(
+            text = "Digital Twin: Advanced Clarity Mode",
+            color = Color.Cyan,
+            modifier = Modifier.padding(16.dp).background(Color.Black.copy(alpha = 0.6f))
+        )
+    }
 }
 
 fun updateRoadColors(modelViewer: ModelViewer, status: TrafficStatus) {
