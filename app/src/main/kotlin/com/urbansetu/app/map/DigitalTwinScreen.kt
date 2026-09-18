@@ -42,10 +42,8 @@ fun DigitalTwinScreen(navController: NavController) {
                 color = Color.Black
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    FilamentGlbViewer(
-                        isFullScreen = true,
-                        modelPath = currentModel,
-                        onAssetSelected = { selectedAsset = it }
+                    UrbanSetuStreamViewer(
+                        modifier = Modifier.fillMaxSize()
                     )
 
                     IconButton(
@@ -123,11 +121,8 @@ fun DigitalTwinScreen(navController: NavController) {
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
             ) {
-                FilamentGlbViewer(
-                    isFullScreen = false,
-                    modelPath = currentModel,
-                    onViewClick = { showFullScreen = true },
-                    onAssetSelected = { selectedAsset = it }
+                UrbanSetuStreamViewer(
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             
