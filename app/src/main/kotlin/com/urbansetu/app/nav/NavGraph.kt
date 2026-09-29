@@ -12,6 +12,7 @@ import com.urbansetu.app.map.MapScreen
 import com.urbansetu.app.map.DigitalTwinScreen
 
 import com.urbansetu.app.hotspots.HotspotsScreen
+import com.urbansetu.app.petition.PetitionScreen
 import com.urbansetu.app.brands.BrandsScreen
 
 sealed class Route(val r: String) {
@@ -19,7 +20,9 @@ sealed class Route(val r: String) {
   object Brands : Route("brands")
   object Map : Route("map")
 
+
   object Hotspots : Route("hotspots")
+  object Petition : Route("petition")
 }
 
 @Composable
@@ -54,6 +57,10 @@ fun NavGraph(
 
     composable(Route.Hotspots.r) {
       HotspotsScreen()
+    }
+
+    composable(Route.Petition.r) {
+      PetitionScreen()
     }
   }
 }
