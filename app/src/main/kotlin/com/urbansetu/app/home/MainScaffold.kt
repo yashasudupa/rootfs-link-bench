@@ -5,7 +5,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Place
@@ -132,30 +131,6 @@ fun MainScaffold() {
                     },
                     label = {
                         Text("Hotspots")
-                    }
-                )
-
-                // PETITION
-                NavigationBarItem(
-                    selected = currentRoute == Route.Petition.r,
-                    onClick = {
-                        currentRoute = Route.Petition.r
-                        nav.navigate(Route.Petition.r) {
-                            popUpTo(nav.graph.startDestinationId) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = {
-                        Icon(
-                            Icons.Filled.Flag,
-                            contentDescription = "Petition"
-                        )
-                    },
-                    label = {
-                        Text("Petition")
                     }
                 )
             }
