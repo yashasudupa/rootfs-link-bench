@@ -3,30 +3,54 @@ package com.urbansetu.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import androidx.navigation.compose.rememberNavController
-import com.urbansetu.app.home.FadeInContent
-import com.urbansetu.app.home.SplashScreen
+import androidx.compose.ui.Modifier
+import com.urbansetu.app.home.LanguageSelectionScreen
 import com.urbansetu.app.home.MainScaffold
+import com.urbansetu.app.home.SplashScreen
 import com.urbansetu.app.ui.theme.UrbanSetuTheme
 
-class MainActivity : ComponentActivity() {
-  override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    setContent {
-      UrbanSetuTheme {
-        var showSplash by remember { mutableStateOf(true) }
+enum class OnboardingStep {
+    SPLASH,
+    LANGUAGE,
+    MAIN
+}
 
-        Surface {
-          if (showSplash) {
-            SplashScreen { showSplash = false }
-          } else {
-            // ✅ Show your bottom nav + screens here
-            MainScaffold()
-          }
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            UrbanSetuTheme {
+                var currentStep by remember { mutableStateOf(OnboardingStep.SPLASH) }
+
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Crossfade(
+                        targetState = currentStep,
+                        animationSpec = tween(durationMillis = 600),
+                        label = "AppScreenTransition"
+                    ) { step ->
+                        when (step) {
+                            OnboardingStep.SPLASH -> {
+                                SplashScreen {
+                                    currentStep = OnboardingStep.LANGUAGE
+                                }
+                            }
+                            OnboardingStep.LANGUAGE -> {
+                                LanguageSelectionScreen { _ ->
+                                    currentStep = OnboardingStep.MAIN
+                                }
+                            }
+                            OnboardingStep.MAIN -> {
+                                MainScaffold()
+                            }
+                        }
+                    }
+                }
+            }
         }
-      }
     }
-  }
 }

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UrbanSetu - Citizen AI, Services & Civic Rewards</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 2l10 8H2l10-8z"/></svg></div>
+      <div>
+        <div class="logo-text">UrbanSetu</div>
+        <div class="logo-sub">
+          <span>Citizen AI</span>
+          <span class="dot"></span>
+          <span>Civic Intelligence</span>
+          <span class="dot"></span>
+          <span>Rewards</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Language Selector with Native Scripts -->
+    <div class="lang-selector">
+      <button class="lang-btn active" data-lang="en">English</button>
+      <button class="lang-btn" data-lang="hi">हिन्दी</button>
+      <button class="lang-btn" data-lang="kn">ಕನ್ನಡ</button>
+      <button class="lang-btn" data-lang="ta">தமிழ்</button>
+      <button class="lang-btn" data-lang="te">తెలుగు</button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="container">
+    <div class="grid-2">
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <!-- User Profile Card -->
+        <div class="user-card">
+          <div class="user-avatar"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+          <div class="user-name" id="user-name-display">Kiran Citizen</div>
+          <div class="user-city">Ward 150 &bull; Bellandur, Bengaluru</div>
+          <div class="points-badge">
+            <div class="points-value" id="user-points-display">--</div>
+            <div class="points-label">UrbanSetu Karma Points</div>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="nav-menu">
+          <div class="nav-item active" data-tab="chat">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span>Citizen AI Chat</span>
+          </div>
+          <div class="nav-item" data-tab="grievances">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            <span>Civic Grievances</span>
+          </div>
+          <div class="nav-item" data-tab="schemes">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+            <span>Govt Schemes</span>
+          </div>
+          <div class="nav-item" data-tab="health">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
+            <span>Health Benefits</span>
+          </div>
+          <div class="nav-item" data-tab="rewards">
+            <span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg></span>
+            <span>Civic Rewards</span>
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main Content Panel -->
+      <main class="main-panel">
+
+        <!-- TAB 1: Citizen AI Chat -->
+        <section class="tab active" id="tab-chat">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Citizen AI Assistant</div>
+              <div class="panel-sub">Multilingual conversational helper powered by Gemini 3.8 Flash</div>
+            </div>
+            <span style="font-size: 0.72rem; color: #10B981; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 20px; font-weight: 600;">
+              &bull; Live Engine
+            </span>
+          </div>
+
+          <div class="chat-container" id="chat-container">
+            <div class="msg assistant">
+              <div class="msg-avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div>
+              <div class="msg-bubble">
+                <div>Namaste! I am your <strong>UrbanSetu Citizen Assistant</strong>. How can I help you today? You can ask about government welfare schemes, report civic grievances, find health facilities, or check your reward points.</div>
+                <div class="intent-tag intent-GENERAL">GENERAL</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Prompts with clean badges -->
+          <div class="quick-prompts">
+            <button class="quick-btn" data-query="How do I report a pothole on Outer Ring Road?">
+              <span>&#x1F4E2;</span> Report a Pothole
+            </button>
+            <button class="quick-btn" data-query="Am I eligible for PM-JAY Ayushman Bharat?">
+              <span>&#x1FA7A;</span> PM-JAY Health Cover
+            </button>
+            <button class="quick-btn" data-query="Tell me about PM-KISAN scheme and benefits">
+              <span>&#x1F33E;</span> PM-KISAN Scheme
+            </button>
+            <button class="quick-btn" data-query="How many reward points do I earn for verifying a fix?">
+              <span>&#x1F3C6;</span> Civic Rewards Info
+            </button>
+          </div>
+
+          <!-- Chat Input -->
+          <div class="chat-input-area">
+            <div class="input-row">
+              <button class="btn btn-voice" id="btn-voice" title="Voice Input (Speech Recognition)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </button>
+              <input type="text" class="chat-input" id="chat-input" placeholder="Type or speak in English, Kannada, Hindi, etc...">
+              <button class="btn btn-primary" id="btn-send">
+                <span>Send</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: Civic Grievances & Reporting -->
+        <section class="tab" id="tab-grievances">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Civic Grievances &amp; Reporting</div>
+              <div class="panel-sub">Submit civic issues, get AI routing to authorities, and verify resolutions to earn points</div>
+            </div>
+            <span style="font-size: 0.72rem; color: #818CF8; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.3); padding: 4px 10px; border-radius: 20px; font-weight: 600;">
+              Urban Intelligence Integrated
+            </span>
+          </div>
+
+          <div class="form-section">
+            <form id="grievance-form">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="grv-category">Category</label>
+                  <select id="grv-category" class="form-control">
+                    <option value="road">Roads &amp; Potholes</option>
+                    <option value="garbage">Garbage &amp; Solid Waste</option>
+                    <option value="water">Water Supply &amp; Leakage</option>
+                    <option value="electricity">Electricity &amp; Streetlights</option>
+                    <option value="drainage">Drainage &amp; Sewage</option>
+                    <option value="general">Other Civic Issue</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="grv-location">Location / Landmark</label>
+                  <input type="text" id="grv-location" class="form-control" placeholder="e.g. Near Silk Board junction, Hosur Road" required>
+                </div>
+                <div class="form-group">
+                  <label for="grv-ward">Ward</label>
+                  <input type="text" id="grv-ward" class="form-control" placeholder="e.g. Ward 174 HSR Layout" value="Ward 150 - Bellandur">
+                </div>
+                <div class="form-group">
+                  <label for="grv-desc">Description of the Civic Issue</label>
+                  <textarea id="grv-desc" class="form-control" rows="3" placeholder="Describe the problem in detail (e.g. deep pothole near intersection causing traffic hazard)..." required></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="grv-photo">Photo Evidence (Optional &bull; +5 Bonus Karma Points)</label>
+                  <input type="file" id="grv-photo" class="form-control" accept="image/*">
+                </div>
+              </div>
+              <div style="margin-top: 18px;">
+                <button type="submit" class="btn btn-primary" id="grv-submit-btn">
+                  <span>Submit Civic Report</span>
+                </button>
+              </div>
+            </form>
+
+            <div style="margin-top: 36px;">
+              <h3 style="font-size: 1.05rem; margin-bottom: 16px; color: var(--text); font-weight: 700;">Your Civic Reports &amp; Status Lifecycle</h3>
+              <div id="grievance-list">
+                <div style="color: var(--text-muted); font-size: 0.88rem;">Loading civic reports...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Schemes Navigator -->
+        <section class="tab" id="tab-schemes">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Government Schemes Navigator</div>
+              <div class="panel-sub">Source-grounded welfare benefits with official document checklists</div>
+            </div>
+            <span style="font-size: 0.72rem; color: #10B981; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 4px 10px; border-radius: 20px; font-weight: 600;">
+              Official Gazette Grounding
+            </span>
+          </div>
+
+          <div style="padding: 20px 24px; border-bottom: 1px solid var(--border);">
+            <div class="input-row">
+              <input type="text" class="chat-input" id="schemes-search-input" placeholder="Search schemes by need (e.g. farmer income support, urban housing, health cover)...">
+              <button class="btn btn-primary" id="schemes-search-btn">Find Schemes</button>
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 14px; flex-wrap: wrap;">
+              <input type="number" id="scheme-age" class="form-control" style="width: 140px;" placeholder="Age (e.g. 45)">
+              <input type="text" id="scheme-occupation" class="form-control" style="width: 180px;" placeholder="Occupation (e.g. Farmer)">
+              <input type="text" id="scheme-income" class="form-control" style="width: 180px;" placeholder="Annual Income (e.g. 1.5L)">
+            </div>
+          </div>
+
+          <div class="scheme-list" id="schemes-results" style="display: none; border-bottom: 1px solid var(--border);">
+            <div style="font-size: 0.85rem; color: #A5B4FC; font-weight: 700;">AI SCHEME ELIGIBILITY ANALYSIS:</div>
+            <div id="schemes-ai-output" style="background: var(--bg-surface); padding: 16px; border-radius: var(--radius-md); font-size: 0.92rem; line-height: 1.6; border: 1px solid var(--border); white-space: pre-wrap; color: var(--text);"></div>
+          </div>
+
+          <div class="scheme-list" id="schemes-catalogue">
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; margin-bottom: 8px;">VERIFIED GOVERNMENT SCHEMES:</div>
+            <div id="schemes-cards-container">
+              <div style="color: var(--text-muted); font-size: 0.88rem;">Loading schemes catalogue...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Health Benefits Navigator -->
+        <section class="tab" id="tab-health">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Health Benefits &amp; Facility Locator</div>
+              <div class="panel-sub">Check Ayushman Bharat eligibility &amp; locate local public health centers</div>
+            </div>
+            <div style="display: flex; gap: 10px; font-size: 0.78rem;">
+              <span style="color: #EF4444; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); padding: 3px 10px; border-radius: 20px; font-weight: 700;">
+                Ambulance: Dial 108
+              </span>
+              <span style="color: #F59E0B; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); padding: 3px 10px; border-radius: 20px; font-weight: 700;">
+                Helpline: Dial 104
+              </span>
+            </div>
+          </div>
+
+          <div style="padding: 20px 24px; border-bottom: 1px solid var(--border);">
+            <div class="input-row">
+              <input type="text" class="chat-input" id="health-search-input" placeholder="Ask about health services (e.g. free cataract surgery, child vaccination, hospital OPD)...">
+              <button class="btn btn-primary" id="health-search-btn">Navigate Services</button>
+            </div>
+          </div>
+
+          <div class="scheme-list" id="health-ai-container" style="display: none; border-bottom: 1px solid var(--border);">
+            <div style="font-size: 0.85rem; color: #34D399; font-weight: 700;">HEALTH SERVICE GUIDANCE:</div>
+            <div id="health-ai-output" style="background: var(--bg-surface); padding: 16px; border-radius: var(--radius-md); font-size: 0.92rem; line-height: 1.6; border: 1px solid var(--border); white-space: pre-wrap; color: var(--text);"></div>
+          </div>
+
+          <div class="scheme-list">
+            <div style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; margin-bottom: 8px;">NEARBY PUBLIC HEALTH CENTRES (BENGALURU):</div>
+            <div id="facilities-container">
+              <div style="color: var(--text-muted); font-size: 0.88rem;">Loading health facilities...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: Civic Rewards Ledger -->
+        <section class="tab" id="tab-rewards">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">UrbanSetu Rewards &amp; Civic Ledger</div>
+              <div class="panel-sub">Redeem verified civic contributions for public transit, grocery discounts &amp; utility credits</div>
+            </div>
+            <span style="font-size: 0.72rem; color: #F59E0B; background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); padding: 4px 10px; border-radius: 20px; font-weight: 600;">
+              Civic Karma Economy
+            </span>
+          </div>
+
+          <div class="demo-notice">
+            <span>&#x1F3C6;</span>
+            <span>You earn <strong>+10 Karma Points</strong> for filing civic reports and <strong>+20 Karma Points</strong> for verifying resolved municipal works.</span>
+          </div>
+
+          <div class="rewards-grid" id="rewards-grid">
+            <div style="color: var(--text-muted); font-size: 0.88rem; grid-column: 1/-1;">Loading rewards catalogue...</div>
+          </div>
+
+          <div style="padding: 0 24px 24px;">
+            <h4 style="font-size: 0.98rem; margin-bottom: 14px; color: var(--text); font-weight: 700;">Points Transaction Ledger</h4>
+            <div id="rewards-history-list" style="background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px;">
+              <div style="color: var(--text-muted); font-size: 0.88rem;">Loading ledger transactions...</div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Audio element for TTS -->
+  <audio id="tts-audio" style="display: none;"></audio>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
