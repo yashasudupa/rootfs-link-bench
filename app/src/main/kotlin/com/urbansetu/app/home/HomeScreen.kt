@@ -164,8 +164,9 @@ fun HomeScreen(
             Toast.makeText(context, "GPS permission granted!", Toast.LENGTH_SHORT).show()
             try {
                 val fusedClient = LocationServices.getFusedLocationProviderClient(context)
+                val priority = if (fineGranted) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY
                 val cts = CancellationTokenSource()
-                fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
+                fusedClient.getCurrentLocation(priority, cts.token)
                     .addOnSuccessListener { loc ->
                         if (loc != null) {
                             val pos = LatLng(loc.latitude, loc.longitude)
@@ -226,9 +227,10 @@ fun HomeScreen(
                 }
             }
 
-            // Step 2: Fetch fresh live real-time high-accuracy GPS fix
+            // Step 2: Fetch fresh live real-time GPS fix (Fine or Coarse)
+            val priority = if (hasFine) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY
             val cts = CancellationTokenSource()
-            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
+            fusedClient.getCurrentLocation(priority, cts.token)
                 .addOnSuccessListener { freshLoc ->
                     isFetchingLocation = false
                     if (freshLoc != null) {
@@ -247,6 +249,7 @@ fun HomeScreen(
                         val fallback = try {
                             locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                                 ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                                ?: locationManager?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
                         } catch (_: SecurityException) { null }
 
                         if (fallback != null) {
