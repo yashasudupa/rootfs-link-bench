@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Material3.DayNight" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Aligning with Material3 parent as the app uses M3 in Compose -->
         <item name="colorPrimary">@color/your_primary</item>
         <item name="colorOnPrimary">@color/your_onPrimary</item>
+        <item name="android:statusBarColor">#2F4156</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
