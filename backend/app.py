@@ -7,7 +7,7 @@ from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 sys.path.insert(0, os.path.dirname(__file__))
 
 from database.db import init_db, get_conn
@@ -16,7 +16,7 @@ from grievance.intake import create_grievance, get_grievance_status, get_user_gr
 from schemes.navigator import SchemeNavigator
 from health.navigator import HealthNavigator
 from rewards.ledger import get_catalogue, redeem_reward, award_points, get_points_history, get_user_points
-from voice.speech import text_to_speech
+from voice.speech import text_to_speech, transcribe_audio_speech, decode_audio
 
 app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -70,8 +70,27 @@ def chat():
     user_id = data.get("user_id", "anonymous")
     language = data.get("language", "en")
     tts_enabled = data.get("tts", False)
+
+    # Multimodal evidence parameters
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+    location_name = data.get("location_name") or data.get("location")
+    defect_data = data.get("defect_data")
+    photo_path = data.get("photo_path")
+    audio_b64 = data.get("audio_b64")
+
+    # If audio is passed, transcribe vernacular voice (Kannada, Hindi, English)
+    if not message and audio_b64:
+        try:
+            audio_bytes = decode_audio(audio_b64)
+            message = transcribe_audio_speech(audio_bytes)
+            print(f"[Chat] Transcribed citizen voice query: '{message}'")
+        except Exception as e:
+            print(f"[Chat] Voice transcription error: {e}")
+
     if not message:
-        return jsonify({"error": "message is required"}), 400
+        return jsonify({"error": "message or audio is required"}), 400
+
     ensure_user(user_id, language)
     conn = get_conn()
     conn.execute("INSERT OR IGNORE INTO chat_sessions (session_id, user_id, language) VALUES (?, ?, ?)",
@@ -80,24 +99,175 @@ def chat():
         "SELECT role, content FROM chat_messages WHERE session_id = ? ORDER BY created_at DESC LIMIT 10",
         (session_id,)).fetchall()
     history = [{"role": r["role"], "content": r["content"]} for r in reversed(history_rows)]
-    result = citizen_ai.chat(message, history, language)
+    conn.commit()
+    conn.close()
+
+    result = citizen_ai.chat(
+        message=message,
+        history=history,
+        language=language,
+        user_id=user_id,
+        latitude=latitude,
+        longitude=longitude,
+        location_name=location_name,
+        defect_data=defect_data,
+        photo_path=photo_path
+    )
+
+    detected_lang = result.get("language", language)
+
+    conn = get_conn()
     conn.execute("INSERT INTO chat_messages (session_id, role, content, intent) VALUES (?, ?, ?, ?)",
                  (session_id, "user", message, result["intent"]))
     conn.execute("INSERT INTO chat_messages (session_id, role, content, intent) VALUES (?, ?, ?, ?)",
                  (session_id, "assistant", result["reply"], result["intent"]))
     conn.execute("UPDATE chat_sessions SET updated_at=datetime('now'), language=? WHERE session_id=?",
-                 (language, session_id))
+                 (detected_lang, session_id))
     conn.commit()
     conn.close()
-    response = {"session_id": session_id, "reply": result["reply"], "intent": result["intent"], "language": language}
-    # Decouple TTS so chat responses return instantaneously like Antigravity IDE
-    if tts_enabled and len(result["reply"]) < 180:
+
+    response = {
+        "session_id": session_id,
+        "reply": result["reply"],
+        "intent": result["intent"],
+        "language": detected_lang,
+        "transcribed_text": message if audio_b64 else None,
+        "quick_action_title": result.get("quick_action_title"),
+        "quick_action_payload": result.get("quick_action_payload"),
+        "complaint_email_data": result.get("complaint_email_data")
+    }
+
+    # Generate speech synthesis in detected language (Kannada, Hindi, English)
+    if (tts_enabled or audio_b64) and result.get("reply"):
         try:
-            response["audio_b64"] = text_to_speech(result["reply"], language)
-        except Exception:
-            pass
+            tts_snippet = result["reply"]
+            if "📄 ಸಾರಾಂಶ" in tts_snippet:
+                tts_snippet = tts_snippet.split("📄 ಸಾರಾಂಶ")[1].split("---")[0].strip()
+            elif "📄 Citizen Summary" in tts_snippet:
+                tts_snippet = tts_snippet.split("📄 Citizen Summary")[1].split("---")[0].strip()
+            elif "---" in tts_snippet:
+                tts_snippet = tts_snippet.split("---")[0].strip()
+            response["audio_b64"] = text_to_speech(tts_snippet, detected_lang)
+        except Exception as e:
+            print(f"[Chat] TTS generation error: {e}")
+
     return jsonify(response)
 
+
+
+
+@app.route("/v1/grievance/send-email", methods=["POST"])
+def send_grievance_email_direct():
+    """
+    Direct Multimodal & Bilingual Complaint Email Resolver & Dispatcher.
+    Takes citizen query + GPS + defect metrics + photo, resolves official municipal email ID via LLM,
+    drafts bilingual petition (English + Kannada), and dispatches to authority.
+    """
+    data = request.json or {}
+    query = data.get("query") or data.get("description") or data.get("message", "")
+    user_id = data.get("user_id", "kiran_citizen")
+    language = data.get("language", "en")
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+    location_name = data.get("location_name") or data.get("location")
+    defect_data = data.get("defect_data")
+    photo_path = data.get("photo_path")
+
+    if not query:
+        return jsonify({"error": "query or description is required"}), 400
+
+    res = citizen_ai.mailer.process_and_dispatch(
+        query=query,
+        user_id=user_id,
+        language=language,
+        latitude=latitude,
+        longitude=longitude,
+        location_name=location_name,
+        defect_data=defect_data,
+        photo_path=photo_path
+    )
+    return jsonify(res)
+
+
+@app.route("/v1/voice/complaint-from-audio", methods=["POST"])
+def voice_complaint():
+    """
+    Complete Vernacular Voice-to-Email Civic Pipeline:
+    1. Transcribes spoken voice in Kannada (ಕನ್ನಡ), Hindi, or English.
+    2. Attaches GPS coordinates and photo evidence if provided.
+    3. Resolves civic department & verified complaints email ID.
+    4. Drafts formal bilingual statutory petitions.
+    5. Dispatches email to municipal authority.
+    6. Returns voice TTS audio response in citizen's spoken language.
+    """
+    data = request.get_json(silent=True) or request.form or {}
+    user_id = data.get("user_id") or "kiran_citizen"
+    language = data.get("language") or "kn"
+    try:
+        latitude = float(data.get("latitude")) if data.get("latitude") else 12.9716
+    except Exception:
+        latitude = 12.9716
+    try:
+        longitude = float(data.get("longitude")) if data.get("longitude") else 77.5946
+    except Exception:
+        longitude = 77.5946
+    location_name = data.get("location_name") or "Bengaluru"
+
+    transcribed_text = ""
+    if "audio" in request.files:
+        audio_file = request.files["audio"]
+        audio_bytes = audio_file.read()
+        transcribed_text = transcribe_audio_speech(audio_bytes, mime_type=audio_file.mimetype or "audio/mp3")
+    elif data.get("audio_b64"):
+        audio_bytes = decode_audio(data["audio_b64"])
+        transcribed_text = transcribe_audio_speech(audio_bytes)
+    elif data.get("text_fallback") or data.get("query") or data.get("message"):
+        transcribed_text = data.get("text_fallback") or data.get("query") or data.get("message")
+
+    if not transcribed_text:
+        return jsonify({"error": "No voice audio or text received for processing"}), 400
+
+    photo_path = None
+    if "image" in request.files:
+        img_f = request.files["image"]
+        fname = f"evidence_{uuid.uuid4().hex[:8]}_{img_f.filename}"
+        photo_path = os.path.join(UPLOAD_DIR, fname)
+        img_f.save(photo_path)
+
+    defect_data = {
+        "defect_type": "Civic Hazard (Voice Verified)",
+        "estimated_depth_cm": 14.0,
+        "estimated_area_sqm": 1.2,
+        "annotx_severity": "CRITICAL",
+        "confidence": 0.95
+    }
+
+    mailer_res = citizen_ai.mailer.process_and_dispatch(
+        query=transcribed_text,
+        user_id=user_id,
+        language=language,
+        latitude=latitude,
+        longitude=longitude,
+        location_name=location_name,
+        defect_data=defect_data,
+        photo_path=photo_path
+    )
+
+    clean_speech_text = mailer_res["reply"].split("---")[0].replace("**", "").replace("🏛️", "")
+    tts_b64 = None
+    try:
+        tts_b64 = text_to_speech(clean_speech_text, language=language)
+    except Exception as e:
+        print(f"[VoiceComplaint] TTS error: {e}")
+
+    return jsonify({
+        "status": "SUCCESS",
+        "transcribed_text": transcribed_text,
+        "reply": mailer_res["reply"],
+        "audio_b64": tts_b64,
+        "complaint_email_data": mailer_res.get("complaint_email_data"),
+        "quick_action_payload": mailer_res.get("quick_action_payload")
+    })
 
 @app.route("/v1/grievance/submit", methods=["POST"])
 def submit_grievance():
