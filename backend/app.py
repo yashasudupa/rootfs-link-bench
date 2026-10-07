@@ -3,7 +3,7 @@ UrbanSetu Backend - Flask API Server
 Author: Kiran | Track: Citizen AI + Services + Rewards
 """
 import os, sys, uuid, json
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, request, jsonify, render_template, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 
@@ -22,6 +22,8 @@ app = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 CORS(app)
+
+DIST_DIR = os.path.join(os.path.dirname(__file__), "dist")
 
 init_db()
 citizen_ai = CitizenAI()
@@ -44,11 +46,33 @@ def ensure_user(user_id, language="en"):
 def index():
     if request.args.get("format") == "json" or request.headers.get("Accept") == "application/json":
         return jsonify({"service": "UrbanSetu Backend", "status": "running", "version": "1.0.0"})
+    if os.path.exists(os.path.join(DIST_DIR, "index.html")):
+        return send_from_directory(DIST_DIR, "index.html")
     return render_template("index.html")
 
 
-@app.route("/demo", methods=["GET"])
-def demo():
+@app.route("/assets/<path:path>", methods=["GET"])
+def serve_assets(path):
+    assets_dir = os.path.join(DIST_DIR, "assets")
+    if os.path.exists(os.path.join(assets_dir, path)):
+        return send_from_directory(assets_dir, path)
+    return jsonify({"error": "Asset not found"}), 404
+
+
+@app.route("/<path:path>", methods=["GET"])
+def serve_spa_or_static(path):
+    # Pass through API and system endpoints
+    if path.startswith("v1") or path.startswith("api") or path.startswith("health") or path.startswith("static"):
+        return jsonify({"error": "Not found"}), 404
+
+    if os.path.exists(DIST_DIR):
+        file_path = os.path.join(DIST_DIR, path)
+        if os.path.isfile(file_path):
+            return send_from_directory(DIST_DIR, path)
+        # SPA client-side route fallback for React Router (/chat, /report, /explore, /track, etc.)
+        if os.path.exists(os.path.join(DIST_DIR, "index.html")):
+            return send_from_directory(DIST_DIR, "index.html")
+
     return render_template("index.html")
 
 

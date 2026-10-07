@@ -39,6 +39,9 @@ web/node_modules/
 node_modules/
 web/dist/
 dist/
+!backend/dist/
+!backend/dist/**
 web/.env
 web/*.local
+
 
