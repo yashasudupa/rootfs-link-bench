@@ -53,7 +53,7 @@ export const TrackingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full bg-urbanSurface flex flex-col pb-36 max-w-md mx-auto">
+    <div className="min-h-full bg-urbanSurface flex flex-col pb-28 max-w-md mx-auto">
       {/* Top Header */}
       <header className="bg-white border-b border-urbanBorder px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-3">
@@ -225,24 +225,22 @@ export const TrackingPage: React.FC = () => {
                 Audit Work
               </button>
             </div>
+
+            {/* Direct Officer Chat Button in Page Flow */}
+            <div className="pt-1">
+              <button
+                onClick={handleChatWithOfficer}
+                className="w-full h-[46px] rounded-2xl bg-white hover:bg-slate-50 text-urbanNavy border border-urbanBorder font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99]"
+              >
+                <MessageSquare className="w-4 h-4 text-urbanTeal" />
+                <span>{strings.chatWithOfficer}</span>
+              </button>
+            </div>
           </>
         )}
       </div>
 
-      {/* Floating Bottom Action Dock */}
-      {activeGrievance && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-urbanBorder flex justify-center z-20">
-          <div className="w-full max-w-md">
-            <button
-              onClick={handleChatWithOfficer}
-              className="w-full h-[50px] rounded-full bg-white hover:bg-slate-50 text-urbanNavy border border-urbanBorder font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <MessageSquare className="w-4 h-4 text-urbanTeal" />
-              <span>{strings.chatWithOfficer}</span>
-            </button>
-          </div>
-        </div>
-      )}
+
     </div>
   );
 };

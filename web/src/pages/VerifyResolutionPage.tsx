@@ -56,7 +56,7 @@ export const VerifyResolutionPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-urbanSurface flex flex-col pb-36 max-w-lg mx-auto">
+    <div className="min-h-full bg-urbanSurface flex flex-col pb-4 max-w-lg mx-auto">
       {/* Top Header */}
       <header className="bg-white border-b border-urbanBorder px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export const VerifyResolutionPage: React.FC = () => {
       </div>
 
       {/* Floating Bottom Verification Buttons */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white/95 backdrop-blur-md border-t border-urbanBorder flex justify-center z-20 shadow-lg">
+      <div className="sticky bottom-0 left-0 right-0 p-3 bg-white/95 backdrop-blur-md border-t border-urbanBorder flex justify-center z-20 shadow-lg mt-auto">
         <div className="w-full max-w-md space-y-2.5">
           {/* Verify Resolution (+20 Karma) */}
           <button
