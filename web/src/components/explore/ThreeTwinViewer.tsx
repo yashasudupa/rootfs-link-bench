@@ -463,6 +463,11 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
           <div className="text-xs font-semibold">
             {modelType === 'reconstruction' ? '3D Reconstruction Output (Dense Point Cloud)' : modelType === 'south_building' ? 'South Building Reconstruction' : 'Bengaluru Street Scene'}
           </div>
+          {modelType === 'reconstruction' && (
+            <div className="text-[10px] text-teal-300 font-medium pt-0.5">
+              3D depth validation across diverse street environments in progress.
+            </div>
+          )}
         </div>
       </div>
     </div>

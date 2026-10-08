@@ -326,7 +326,7 @@ export const ExplorePage: React.FC = () => {
                 3D Reconstruction Output
               </h3>
               <p className="text-xs text-slate-200 leading-relaxed font-semibold bg-white/5 p-3 rounded-xl border border-white/10">
-                "Under research phase and diverse 3d street data collection is in progress"
+                "3D depth validation across diverse street environments in progress."
               </p>
             </div>
             <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-[11px] text-slate-300 space-y-1.5 text-left">

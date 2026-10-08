@@ -330,7 +330,7 @@ private fun TechCard(
             text = {
                 Column {
                     Text(
-                        text = "Under research phase and diverse 3d street data collection is in progress",
+                        text = "3D depth validation across diverse street environments in progress.",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
