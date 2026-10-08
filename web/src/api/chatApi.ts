@@ -153,7 +153,7 @@ For uncollected garbage, illegal dumping, or lack of street sweeping:
   // 7. General Fallback
   return `**UrbanSetu Sahayak Guidance:**
 
-Regarding your query: *"\${userQuery}"*
+Regarding your query: *"${userQuery}"*
 
 I can assist you with:
 - **Civic Grievances:** Tap **'+' (Report)** to submit geo-tagged photo evidence for potholes, drainage, streetlights, or sanitation issues.
@@ -218,9 +218,9 @@ export const chatApi = {
 
     const systemPrompt = `You are UrbanSetu Sahayak, an intelligent AI citizen assistant for India (specifically Bengaluru / Karnataka). 
 Help citizens with any question, civic grievance, government scheme (Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Annabhagya), education, business, technology, or city issue. 
-Always respond accurately, naturally, and fluently in the requested language (\${targetLang}). Provide helpful, structured, comprehensive answers with clear bullet points and actionable steps.`;
+Always respond accurately, naturally, and fluently in the requested language (${targetLang}). Provide helpful, structured, comprehensive answers with clear bullet points and actionable steps.`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\${GEMINI_API_KEY}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     const response = await fetch(url, {
       method: 'POST',
@@ -241,7 +241,7 @@ Always respond accurately, naturally, and fluently in the requested language (\$
     });
 
     if (!response.ok) {
-      throw new Error(`Gemini API error: \${response.statusText}`);
+      throw new Error(`Gemini API error: ${response.statusText}`);
     }
 
     const data = await response.json();
