@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Maximize2 } from 'lucide-react';
 
 interface ThreeTwinViewerProps {
-  modelType: 'street' | 'south_building';
+  modelType: 'street' | 'south_building' | 'reconstruction';
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -75,7 +75,107 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     groupRef.current = twinGroup;
     scene.add(twinGroup);
 
-    if (modelType === 'south_building') {
+    if (modelType === 'reconstruction') {
+      // 3D Reconstruction Output: Dense Photogrammetry Point Cloud & Keyframe Trajectory
+      const particleCount = 20000;
+      const positions = new Float32Array(particleCount * 3);
+      const colors = new Float32Array(particleCount * 3);
+
+      let pIdx = 0;
+      // Road surface point cloud with elevation noise and pothole defect depression
+      for (let i = 0; i < 10000; i++) {
+        const x = (Math.random() - 0.5) * 14;
+        const z = (Math.random() - 0.5) * 60;
+        let y = (Math.random() - 0.5) * 0.08;
+
+        const distToPothole = Math.sqrt(Math.pow(x - 2.5, 2) + Math.pow(z - 4.0, 2));
+        let isDefect = false;
+        if (distToPothole < 2.0) {
+          y -= (2.0 - distToPothole) * 0.4; // 3D Pothole physical depression
+          isDefect = true;
+        }
+
+        positions[pIdx * 3] = x;
+        positions[pIdx * 3 + 1] = y;
+        positions[pIdx * 3 + 2] = z;
+
+        if (isDefect) {
+          colors[pIdx * 3] = 0.96;
+          colors[pIdx * 3 + 1] = 0.25;
+          colors[pIdx * 3 + 2] = 0.2;
+        } else {
+          const intensity = 0.4 + Math.random() * 0.5;
+          colors[pIdx * 3] = 0.05 * intensity;
+          colors[pIdx * 3 + 1] = 0.7 * intensity;
+          colors[pIdx * 3 + 2] = 0.7 * intensity;
+        }
+        pIdx++;
+      }
+
+      // Building facades and kerb elevation point cloud
+      for (let i = 0; i < 10000; i++) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const x = side * (8.5 + Math.random() * 5);
+        const y = Math.random() * 16;
+        const z = (Math.random() - 0.5) * 55;
+
+        positions[pIdx * 3] = x;
+        positions[pIdx * 3 + 1] = y;
+        positions[pIdx * 3 + 2] = z;
+
+        colors[pIdx * 3] = 0.2 + (y / 20) * 0.4;
+        colors[pIdx * 3 + 1] = 0.45 + (y / 20) * 0.45;
+        colors[pIdx * 3 + 2] = 0.75;
+        pIdx++;
+      }
+
+      const pointGeo = new THREE.BufferGeometry();
+      pointGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      pointGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const pointMat = new THREE.PointsMaterial({
+        size: 0.18,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+      });
+
+      const pointCloud = new THREE.Points(pointGeo, pointMat);
+      twinGroup.add(pointCloud);
+
+      // Camera Trajectory Spline (124 Keyframe video capture route)
+      const curvePoints: THREE.Vector3[] = [];
+      for (let z = -28; z <= 28; z += 4) {
+        curvePoints.push(new THREE.Vector3(
+          Math.sin(z * 0.15) * 1.5,
+          2.4 + Math.cos(z * 0.1) * 0.4,
+          z
+        ));
+      }
+      const curve = new THREE.CatmullRomCurve3(curvePoints);
+      const trajectoryGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(50));
+      const trajectoryMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+      const trajectoryLine = new THREE.Line(trajectoryGeo, trajectoryMat);
+      twinGroup.add(trajectoryLine);
+
+      // Keyframe Camera Frustums along trajectory
+      const frustumMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
+      curvePoints.forEach((pt, idx) => {
+        if (idx % 2 === 0) {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.0, 4), frustumMat);
+          cone.position.copy(pt);
+          cone.rotation.x = Math.PI / 2;
+          twinGroup.add(cone);
+        }
+      });
+
+      // 3D Bounding Box highlighting Pothole #BBMP-8842
+      const bboxGeo = new THREE.BoxGeometry(3.2, 0.8, 3.2);
+      const bboxMat = new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: true });
+      const bbox = new THREE.Mesh(bboxGeo, bboxMat);
+      bbox.position.set(2.5, 0.2, 4.0);
+      twinGroup.add(bbox);
+    } else if (modelType === 'south_building') {
       // High-detail architectural reconstruction representation of South Building
       const bldgMat = new THREE.MeshStandardMaterial({
         color: 0x334155,
@@ -361,7 +461,7 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
             GLB Spatial Model Active
           </div>
           <div className="text-xs font-semibold">
-            {modelType === 'south_building' ? 'South Building Reconstruction' : 'Bengaluru Street Scene'}
+            {modelType === 'reconstruction' ? '3D Reconstruction Output (Dense Point Cloud)' : modelType === 'south_building' ? 'South Building Reconstruction' : 'Bengaluru Street Scene'}
           </div>
         </div>
       </div>

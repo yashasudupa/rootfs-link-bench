@@ -27,6 +27,7 @@ fun DigitalTwinScreen(navController: NavController) {
     var showFullScreen by remember { mutableStateOf(false) }
     var selectedAsset by remember { mutableStateOf<AssetMetadata?>(null) }
     var currentModel by remember { mutableStateOf("SouthBuilding_Reconstruction.glb") }
+    var showResearchDialog by remember { mutableStateOf(false) }
 
     if (showFullScreen) {
         Dialog(
@@ -139,6 +140,12 @@ fun DigitalTwinScreen(navController: NavController) {
                 }
                 TextButton(onClick = { currentModel = "SouthBuilding_Reconstruction.glb" }) {
                     Text("South Building", color = if (currentModel.contains("South")) Color.Cyan else Color.White)
+                }
+                TextButton(onClick = { 
+                    currentModel = "3D_Reconstruction_Output" 
+                    showResearchDialog = true 
+                }) {
+                    Text("3D Reconstruction", color = if (currentModel.contains("Reconstruction")) Color.Cyan else Color.White)
                 }
             }
 
@@ -309,4 +316,40 @@ private fun TechCard(
             )
         }
     }
+
+    if (showResearchDialog) {
+        AlertDialog(
+            onDismissRequest = { showResearchDialog = false },
+            title = {
+                Text(
+                    text = "3D Reconstruction Output",
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0D9488)
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = "Under research phase and diverse 3d street data collection is in progress",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "• Model Pipeline: AnnotX DUSt3R ViT-Large\n• Dense Point Cloud & Keyframe Trajectory",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showResearchDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))
+                ) {
+                    Text("OK", color = Color.White)
+                }
+            }
+        )
+    }
+
 }

@@ -256,3 +256,129 @@ function updateKarmaUI() {
   const chatKarma = document.querySelector('.chat-karma-pill');
   if (chatKarma) chatKarma.textContent = `⭐ ${State.points} Pts`;
 }
+
+
+// ==========================================
+// 3D Digital Twin Navigation & Reconstruction Output
+// ==========================================
+window.switchTwinModel = function(modelType) {
+  const defaultView = document.getElementById('twin-default-view');
+  const reconstructionView = document.getElementById('twin-reconstruction-view');
+  const modal = document.getElementById('research-phase-modal');
+  
+  // Update tab buttons
+  document.querySelectorAll('.twin-tab-btn').forEach(btn => btn.classList.remove('active'));
+  
+  if (modelType === 'reconstruction') {
+    const btn = document.getElementById('btn-twin-reconstruction');
+    if (btn) btn.classList.add('active');
+    
+    if (defaultView) defaultView.style.display = 'none';
+    if (reconstructionView) reconstructionView.style.display = 'block';
+    
+    // Open Research Phase Dialog Box
+    if (modal) modal.style.display = 'flex';
+    
+    // Draw animated point cloud simulation on canvas
+    initReconstructionCanvas();
+  } else {
+    const btn = modelType === 'street' ? document.getElementById('btn-twin-street') : document.getElementById('btn-twin-south');
+    if (btn) btn.classList.add('active');
+    
+    if (reconstructionView) reconstructionView.style.display = 'none';
+    if (defaultView) defaultView.style.display = 'flex';
+  }
+};
+
+window.closeResearchModal = function() {
+  const modal = document.getElementById('research-phase-modal');
+  if (modal) modal.style.display = 'none';
+};
+
+function initReconstructionCanvas() {
+  const canvas = document.getElementById('reconstruction-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  
+  canvas.width = canvas.parentElement.clientWidth || 360;
+  canvas.height = canvas.parentElement.clientHeight || 380;
+  
+  // Generate random 3D points
+  const points = [];
+  for (let i = 0; i < 400; i++) {
+    points.push({
+      x: (Math.random() - 0.5) * canvas.width * 0.8 + canvas.width / 2,
+      y: (Math.random() - 0.5) * canvas.height * 0.7 + canvas.height / 2,
+      r: Math.random() * 2 + 1,
+      color: Math.random() > 0.85 ? '#ef4444' : (Math.random() > 0.5 ? '#2dd4bf' : '#38bdf8'),
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4
+    });
+  }
+  
+  function render() {
+    if (canvas.offsetParent === null) return; // not visible
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw grid lines
+    ctx.strokeStyle = 'rgba(13, 148, 136, 0.15)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 30) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 30) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+    
+    // Draw Camera Trajectory Path
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(canvas.width * 0.2, canvas.height * 0.8);
+    ctx.bezierCurveTo(canvas.width * 0.4, canvas.height * 0.5, canvas.width * 0.6, canvas.height * 0.6, canvas.width * 0.8, canvas.height * 0.25);
+    ctx.stroke();
+    
+    // Draw Camera Poses along the path
+    ctx.fillStyle = '#fde68a';
+    for (let t = 0.1; t <= 0.9; t += 0.15) {
+      const cx = canvas.width * (0.2 + t * 0.6);
+      const cy = canvas.height * (0.8 - t * 0.55);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Draw points
+    points.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 20 || p.x > canvas.width - 20) p.vx *= -1;
+      if (p.y < 20 || p.y > canvas.height - 20) p.vy *= -1;
+    });
+    
+    // Draw Pothole Defect Bounding Box
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(canvas.width * 0.45, canvas.height * 0.48, 55, 38);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+    ctx.fillRect(canvas.width * 0.45, canvas.height * 0.48, 55, 38);
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '9px monospace';
+    ctx.fillText('#BBMP-8842', canvas.width * 0.45, canvas.height * 0.45);
+    
+    requestAnimationFrame(render);
+  }
+  render();
+}

@@ -301,15 +301,87 @@
         <div class="app-screen" id="screen-twin">
           <div class="screen-content">
             <div class="twin-header-card">
-              <h3>UrbanSetu 3D Digital Twin</h3>
-              <p>AnnotX DUSt3R ViT-Large point cloud &amp; structural mesh view</p>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>UrbanSetu 3D Digital Twin</h3>
+                <span style="font-size: 10px; background: rgba(13, 148, 136, 0.2); color: #0d9488; padding: 2px 8px; border-radius: 12px; font-weight: bold;">• Live 3D</span>
+              </div>
+              <p>AnnotX DUSt3R ViT-Large photogrammetric point cloud &amp; structural mesh</p>
             </div>
-            <div class="twin-viewer-mock">
-              <div class="twin-wireframe-cube"></div>
-              <div class="twin-telemetry-badge">
+
+            <!-- Spatial Asset Switcher Navigation Tabs -->
+            <div style="display: flex; gap: 6px; margin: 10px 0; background: rgba(0,0,0,0.4); padding: 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+              <button class="twin-tab-btn active" id="btn-twin-street" onclick="switchTwinModel('street')">City Street</button>
+              <button class="twin-tab-btn" id="btn-twin-south" onclick="switchTwinModel('south_building')">South Building</button>
+              <button class="twin-tab-btn" id="btn-twin-reconstruction" onclick="switchTwinModel('reconstruction')" style="background: rgba(13, 148, 136, 0.2); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.4);">
+                <span>3D Reconstruction</span>
+                <span style="font-size: 8px; background: #0d9488; color: white; padding: 1px 4px; border-radius: 4px; margin-left: 4px;">NEW</span>
+              </button>
+            </div>
+
+            <!-- 3D Window Area -->
+            <div class="twin-viewer-mock" id="twin-viewer-container" style="position: relative; height: 380px; background: #0B1528; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15);">
+              
+              <!-- Standard street/cube view -->
+              <div id="twin-default-view" style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div class="twin-wireframe-cube"></div>
+                <div style="color: #94a3b8; font-size: 11px; margin-top: 12px;">Active Mesh: Bengaluru 100ft Road Street Scene</div>
+              </div>
+
+              <!-- 3D Reconstruction Output Window View -->
+              <div id="twin-reconstruction-view" style="display: none; width: 100%; height: 100%; position: relative; background: radial-gradient(circle at center, #132338 0%, #0B1528 100%);">
+                <!-- Point Cloud Canvas Simulation -->
+                <canvas id="reconstruction-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                
+                <!-- Telemetry Overlay -->
+                <div style="position: absolute; top: 12px; left: 12px; background: rgba(11, 21, 40, 0.85); backdrop-filter: blur(8px); padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(13, 148, 136, 0.4); font-size: 10px; color: white;">
+                  <div style="color: #2dd4bf; font-weight: bold; margin-bottom: 2px;">🔬 3D RECONSTRUCTION OUTPUT</div>
+                  <div>• Keyframes Extracted: 124 Poses</div>
+                  <div>• Dense Point Cloud: 871,884 Vertices</div>
+                  <div>• Defect Box: #BBMP-8842 Pothole Detected</div>
+                </div>
+
+                <div style="position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(0,0,0,0.75); border: 1px solid rgba(245, 158, 11, 0.4); padding: 8px 12px; border-radius: 10px; font-size: 10px; color: #fde68a; text-align: center;">
+                  ⚠️ "Under research phase and diverse 3d street data collection is in progress"
+                </div>
+              </div>
+
+              <div class="twin-telemetry-badge" style="position: absolute; bottom: 12px; right: 12px; z-index: 10;">
                 <span>871,884 Points &bull; 90.4% mIoU</span>
               </div>
             </div>
+
+            <!-- Dialog Box for 3D Reconstruction Research Phase -->
+            <div id="research-phase-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px;">
+              <div style="background: #0B1528; border: 1px solid rgba(13, 148, 136, 0.5); border-radius: 20px; max-width: 360px; width: 100%; padding: 24px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);">
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(13, 148, 136, 0.15); border: 1px solid rgba(13, 148, 136, 0.4); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px;">
+                  🔬
+                </div>
+                <h3 style="color: white; font-size: 16px; font-weight: bold; margin-bottom: 10px;">
+                  3D Reconstruction Output
+                </h3>
+                <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; margin-bottom: 16px; color: #e2e8f0; font-size: 13px; line-height: 1.5; font-weight: 500;">
+                  "Under research phase and diverse 3d street data collection is in progress"
+                </div>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px; font-size: 11px; text-align: left; margin-bottom: 20px; color: #94a3b8;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span style="color: #2dd4bf;">Pipeline:</span>
+                    <span style="color: white;">AnnotX DUSt3R ViT-Large</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>Keyframes:</span>
+                    <span style="color: white;">124 Video Frames</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Status:</span>
+                    <span style="color: #10b981;">Active Street Data Collection</span>
+                  </div>
+                </div>
+                <button onclick="closeResearchModal()" style="width: 100%; height: 42px; border-radius: 12px; background: #0d9488; color: white; font-weight: bold; border: none; cursor: pointer; font-size: 13px;">
+                  Acknowledge &amp; View Output &rarr;
+                </button>
+              </div>
+            </div>
+
           </div>
         </div>
 

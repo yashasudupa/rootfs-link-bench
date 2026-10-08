@@ -27,7 +27,8 @@ export const ExplorePage: React.FC = () => {
   const { addPoints } = useWallet();
 
   const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
-  const [selected3DModel, setSelected3DModel] = useState<'street' | 'south_building'>('street');
+  const [selected3DModel, setSelected3DModel] = useState<'street' | 'south_building' | 'reconstruction'>('street');
+  const [showResearchDialog, setShowResearchDialog] = useState<boolean>(false);
   const [trafficStatus, setTrafficStatus] = useState('Traffic: normal');
   const [isNavigating, setIsNavigating] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -289,12 +290,66 @@ export const ExplorePage: React.FC = () => {
               >
                 South Building
               </button>
+              <button
+                onClick={() => {
+                  setSelected3DModel('reconstruction');
+                  setShowResearchDialog(true);
+                }}
+                className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                  selected3DModel === 'reconstruction'
+                    ? 'bg-urbanTeal text-white shadow-sm'
+                    : 'bg-white/5 text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>3D Reconstruction</span>
+                <span className="text-[9px] px-1 py-0.5 rounded bg-teal-400/20 text-teal-300 font-bold">NEW</span>
+              </button>
             </div>
           </div>
 
           {/* 3D Three.js WebGL Canvas */}
           <div className="flex-1 w-full rounded-2xl overflow-hidden border border-white/10 relative">
             <ThreeTwinViewer modelType={selected3DModel} />
+          </div>
+        </div>
+      )}
+
+      {/* 3D Reconstruction Research Phase Dialog Box as requested by supervisor */}
+      {showResearchDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+          <div className="bg-[#0B1528] border border-teal-500/40 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-4 text-center">
+            <div className="w-14 h-14 mx-auto rounded-full bg-teal-500/15 border border-teal-500/30 flex items-center justify-center text-teal-400 text-2xl shadow-inner">
+              🔬
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-base font-bold text-white tracking-wide">
+                3D Reconstruction Output
+              </h3>
+              <p className="text-xs text-slate-200 leading-relaxed font-semibold bg-white/5 p-3 rounded-xl border border-white/10">
+                "Under research phase and diverse 3d street data collection is in progress"
+              </p>
+            </div>
+            <div className="bg-white/5 border border-white/10 rounded-xl p-3 text-[11px] text-slate-300 space-y-1.5 text-left">
+              <div className="flex justify-between text-teal-300 font-semibold">
+                <span>Model Pipeline:</span>
+                <span>AnnotX DUSt3R ViT-Large</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Keyframes Dataset:</span>
+                <span className="text-white font-medium">124 Poses (Bengaluru Street)</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Surface Resolution:</span>
+                <span className="text-emerald-400 font-medium">Dense Photogrammetric Mesh</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowResearchDialog(false)}
+              className="w-full h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs transition-transform active:scale-95 shadow-md flex items-center justify-center gap-2"
+            >
+              <span>Acknowledge & View Output</span>
+              <span>&rarr;</span>
+            </button>
           </div>
         </div>
       )}
