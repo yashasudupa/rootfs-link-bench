@@ -69,14 +69,22 @@ export const MainLayout: React.FC = () => {
     }
   };
 
+  const isDocOrProof = workspaceMode !== 'EMULATOR';
+
   return (
-    <div className="h-[100dvh] w-screen bg-[#070A11] [background-image:radial-gradient(circle,rgba(255,255,255,0.10)_1.2px,transparent_1.2px)] [background-size:22px_22px] flex items-center justify-center p-2 text-urbanTextPrimary antialiased select-none overflow-hidden relative">
+    <div
+      className={`h-[100dvh] w-screen flex items-center justify-center p-2 antialiased select-none overflow-hidden relative transition-colors duration-300 ${
+        isDocOrProof
+          ? 'bg-zinc-100 text-zinc-900'
+          : 'bg-[#070A11] [background-image:radial-gradient(circle,rgba(255,255,255,0.10)_1.2px,transparent_1.2px)] [background-size:22px_22px] text-urbanTextPrimary'
+      }`}
+    >
 
       {/* ============================================================ */}
-      {/* 1. DOCUMENT DOSSIER MODE                                     */}
+      {/* 1. DOCUMENT DOSSIER MODE (Clean B&W Executive White Layout)  */}
       {/* ============================================================ */}
       {workspaceMode === 'DOCUMENTS' && (
-        <div className="w-full h-full flex items-center justify-center p-3 animate-fadeIn">
+        <div className="w-full h-full flex items-center justify-center p-2 animate-fadeIn">
           <SubmissionDossierView
             onBackToEmulator={() => setWorkspaceMode('EMULATOR')}
             onOpenProofs={() => setWorkspaceMode('PROOFS')}
@@ -85,10 +93,10 @@ export const MainLayout: React.FC = () => {
       )}
 
       {/* ============================================================ */}
-      {/* 2. OUTPUT & PROOFS MODE (JSON / Photos / DUSt3R 3D)          */}
+      {/* 2. OUTPUT & PROOFS MODE (Clean B&W Verification Studio)      */}
       {/* ============================================================ */}
       {workspaceMode === 'PROOFS' && (
-        <div className="w-full h-full flex items-center justify-center p-3 animate-fadeIn">
+        <div className="w-full h-full flex items-center justify-center p-2 animate-fadeIn">
           <OutputsProofView
             onBackToEmulator={() => setWorkspaceMode('EMULATOR')}
             onOpenDossier={() => setWorkspaceMode('DOCUMENTS')}
@@ -242,17 +250,17 @@ export const MainLayout: React.FC = () => {
       )}
 
       {/* ============================================================ */}
-      {/* FLOATING VIEW SWITCHER (Bottom-Right Dock)                    */}
+      {/* FLOATING VIEW SWITCHER (Bottom-Right Dock - Clean B&W)        */}
       {/* Options: Android Emulator | Documents | Output & Proofs      */}
       {/* ============================================================ */}
-      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#0c101d]/95 border border-slate-700/80 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-all">
+      <div className="fixed bottom-4 right-4 z-50 flex items-center gap-1.5 p-1.5 rounded-2xl bg-white/95 border border-zinc-300 shadow-[0_12px_36px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-all">
         {/* Option 1: Android Emulator */}
         <button
           onClick={() => setWorkspaceMode('EMULATOR')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
             workspaceMode === 'EMULATOR'
-              ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25 ring-1 ring-emerald-400/40'
-              : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
           }`}
           title="Switch to Android Mobile Emulator"
         >
@@ -263,10 +271,10 @@ export const MainLayout: React.FC = () => {
         {/* Option 2: Documents (PoC Dossier) */}
         <button
           onClick={() => setWorkspaceMode('DOCUMENTS')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
             workspaceMode === 'DOCUMENTS'
-              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-indigo-400/40'
-              : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
           }`}
           title="Open Official PoC Submission Dossier"
         >
@@ -277,10 +285,10 @@ export const MainLayout: React.FC = () => {
         {/* Option 3: Output & Proofs */}
         <button
           onClick={() => setWorkspaceMode('PROOFS')}
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+          className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
             workspaceMode === 'PROOFS'
-              ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/30 ring-1 ring-amber-400/50'
-              : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
           }`}
           title="Open Verification Proofs and Benchmark JSON/Images"
         >

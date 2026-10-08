@@ -136,31 +136,31 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
   };
 
   return (
-    <div className="w-full max-w-6xl h-[92vh] bg-[#0c101d] border border-slate-800 rounded-3xl shadow-[0_25px_80px_rgba(0,0,0,0.9)] flex flex-col overflow-hidden text-slate-200 antialiased">
-      {/* Top Header Bar */}
-      <header className="h-16 px-6 border-b border-slate-800/80 bg-[#101526]/90 backdrop-blur-md flex items-center justify-between shrink-0">
+    <div className="w-full max-w-6xl h-[94vh] bg-white border border-zinc-300 rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.12)] flex flex-col overflow-hidden text-zinc-800 antialiased font-sans">
+      {/* Top Header Bar - Formal Monochrome Header */}
+      <header className="h-16 px-6 border-b border-zinc-200 bg-white flex items-center justify-between shrink-0">
         <div className="flex items-center gap-3">
           <button
             onClick={onBackToEmulator}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-semibold text-zinc-700 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Emulator</span>
           </button>
-          <div className="h-4 w-[1px] bg-slate-700/60" />
+          <div className="h-5 w-[1px] bg-zinc-300" />
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Verification Proofs & Outputs</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">92.7% Precision Fit</span>
+              <span className="text-[11px] font-bold text-zinc-900 uppercase tracking-wider">Verification Proofs & Outputs</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-300 font-medium">92.7% Precision Fit</span>
             </div>
-            <h2 className="text-sm font-semibold text-white tracking-tight">AnnotX & UrbanSetu Production Artifacts & ML Evidence</h2>
+            <h2 className="text-sm font-bold text-zinc-900 tracking-tight">AnnotX & UrbanSetu Production Artifacts & ML Evidence</h2>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             onClick={onOpenDossier}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-xs font-semibold transition-all"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-zinc-800 text-xs font-semibold transition-all"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>View PoC Dossier</span>
@@ -168,22 +168,22 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
           <a
             href="/UrbanSetu_Rodic_InfraAI_PoC_Submission.pdf"
             download="UrbanSetu_Rodic_InfraAI_PoC_Submission.pdf"
-            className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
+            className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-zinc-900 hover:bg-black text-white text-xs font-bold shadow-sm transition-all active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Download PDF</span>
+            <span>Download Official PDF</span>
           </a>
         </div>
       </header>
 
-      {/* Primary Category Tabs */}
-      <div className="h-12 px-6 border-b border-slate-800 bg-[#0e1324] flex items-center gap-2 shrink-0">
+      {/* Primary Category Tabs - Clean Executive Monochrome */}
+      <div className="h-12 px-6 border-b border-zinc-200 bg-zinc-50 flex items-center gap-2 shrink-0">
         <button
           onClick={() => setActiveTab('JSON')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
             activeTab === 'JSON'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60'
           }`}
         >
           <FileCode className="w-3.5 h-3.5" />
@@ -194,8 +194,8 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
           onClick={() => setActiveTab('PHOTOS')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
             activeTab === 'PHOTOS'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60'
           }`}
         >
           <ImageIcon className="w-3.5 h-3.5" />
@@ -206,8 +206,8 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
           onClick={() => setActiveTab('3D_TWIN')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
             activeTab === '3D_TWIN'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60'
           }`}
         >
           <Box className="w-3.5 h-3.5" />
@@ -218,8 +218,8 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
           onClick={() => setActiveTab('TELEMETRY')}
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
             activeTab === 'TELEMETRY'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+              ? 'bg-zinc-900 text-white shadow-sm'
+              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200/60'
           }`}
         >
           <Navigation className="w-3.5 h-3.5" />
@@ -228,20 +228,20 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
       </div>
 
       {/* Tab Content Body */}
-      <div className="flex-1 overflow-hidden flex">
+      <div className="flex-1 overflow-hidden flex bg-zinc-50/50">
         {/* ================= TAB 1: JSON ================= */}
         {activeTab === 'JSON' && (
           <div className="flex-1 flex flex-col p-6 overflow-hidden">
-            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-200 shrink-0">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400">Export Standard:</span>
-                <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+                <span className="text-xs font-semibold text-zinc-600">Export Standard:</span>
+                <div className="flex items-center bg-zinc-200/80 rounded-lg p-0.5">
                   {(['COCO', 'YOLO', 'VOC'] as const).map((fmt) => (
                     <button
                       key={fmt}
                       onClick={() => setActiveJsonFormat(fmt)}
                       className={`px-3 py-1 rounded-md text-xs font-mono font-semibold transition-colors ${
-                        activeJsonFormat === fmt ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                        activeJsonFormat === fmt ? 'bg-zinc-900 text-white shadow-xs' : 'text-zinc-700 hover:text-zinc-900'
                       }`}
                     >
                       {fmt}
@@ -253,7 +253,7 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleCopyJson}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-zinc-100 text-xs font-semibold text-zinc-800 transition-colors shadow-xs"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>{copied ? 'Copied!' : 'Copy Code'}</span>
@@ -261,7 +261,7 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
               </div>
             </div>
 
-            <div className="flex-1 bg-[#070a13] border border-slate-800/90 rounded-2xl p-4 overflow-auto font-mono text-xs text-emerald-400 leading-relaxed [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+            <div className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl p-4 overflow-auto font-mono text-xs text-emerald-400 leading-relaxed [scrollbar-width:thin] [scrollbar-color:#52525b_transparent]">
               <pre className="whitespace-pre">
                 {activeJsonFormat === 'COCO' && sampleCocoJson}
                 {activeJsonFormat === 'YOLO' && sampleYoloTxt}
@@ -275,69 +275,70 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
         {activeTab === 'PHOTOS' && (
           <div className="flex-1 flex overflow-hidden">
             {/* Left Photo Selector */}
-            <div className="w-72 border-r border-slate-800 bg-[#0d1222]/60 p-4 space-y-2 overflow-y-auto shrink-0">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Benchmark Proof Scenes</div>
+            <div className="w-72 border-r border-zinc-200 bg-zinc-50 p-4 space-y-2 overflow-y-auto shrink-0">
+              <div className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-2">Benchmark Scenes</div>
               {photosList.map((photo) => (
                 <button
                   key={photo.id}
                   onClick={() => setSelectedPhoto(photo.id)}
                   className={`w-full p-2.5 rounded-xl border text-left text-xs transition-all flex flex-col gap-1 ${
                     selectedPhoto === photo.id
-                      ? 'bg-indigo-600/20 border-indigo-500/80 text-white shadow-md'
-                      : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-white/5'
+                      ? 'bg-zinc-900 border-zinc-900 text-white shadow-sm'
+                      : 'bg-white border-zinc-200 text-zinc-700 hover:bg-zinc-100'
                   }`}
                 >
-                  <div className="font-semibold text-white truncate">{photo.name}</div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span>{photo.domain}</span>
-                    <span className="text-emerald-400 font-mono">{photo.fit} fit</span>
+                  <div className={`font-semibold truncate ${selectedPhoto === photo.id ? 'text-white' : 'text-zinc-900'}`}>
+                    {photo.name}
+                  </div>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className={selectedPhoto === photo.id ? 'text-zinc-300' : 'text-zinc-500'}>{photo.domain}</span>
+                    <span className={`font-mono font-bold ${selectedPhoto === photo.id ? 'text-emerald-300' : 'text-zinc-900'}`}>{photo.fit} fit</span>
                   </div>
                 </button>
               ))}
             </div>
 
             {/* Right Photo Inspector */}
-            <div className="flex-1 p-6 flex flex-col overflow-hidden">
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+            <div className="flex-1 p-6 flex flex-col overflow-hidden bg-white">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-200 shrink-0">
                 <div className="flex items-center gap-3">
-                  <h3 className="text-sm font-bold text-white">{currentPhotoObj.name}</h3>
-                  <span className="px-2 py-0.5 rounded-md bg-teal-500/20 text-teal-300 border border-teal-500/30 text-xs font-mono">
+                  <h3 className="text-sm font-bold text-zinc-900">{currentPhotoObj.name}</h3>
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-800 border border-zinc-300 text-xs font-mono font-semibold">
                     {currentPhotoObj.fit} Contour Fit Rate
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-300">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-700">
                     <input
                       type="checkbox"
                       checked={showMaskOverlay}
                       onChange={(e) => setShowMaskOverlay(e.target.checked)}
-                      className="rounded accent-indigo-600"
+                      className="rounded accent-zinc-900"
                     />
                     <span>Highlight Polygon Masks</span>
                   </label>
                 </div>
               </div>
 
-              <div className="flex-1 bg-black/60 border border-slate-800 rounded-2xl overflow-hidden flex items-center justify-center relative p-2">
+              <div className="flex-1 bg-zinc-100 border border-zinc-300 rounded-xl overflow-hidden flex items-center justify-center relative p-2 shadow-inner">
                 <img
                   src={currentPhotoObj.file}
                   alt={currentPhotoObj.name}
-                  className={`max-w-full max-h-full object-contain rounded-xl transition-all duration-300 ${
-                    showMaskOverlay ? 'ring-2 ring-teal-500/40' : ''
+                  className={`max-w-full max-h-full object-contain rounded-lg transition-all duration-300 ${
+                    showMaskOverlay ? 'ring-2 ring-zinc-900' : ''
                   }`}
                   onError={(e) => {
-                    // Fallback to pothole evidence if image not found
                     (e.target as HTMLImageElement).src = '/pre_annotated.png';
                   }}
                 />
 
                 {showMaskOverlay && (
-                  <div className="absolute top-4 left-4 p-2.5 rounded-xl bg-black/80 backdrop-blur-md border border-teal-500/30 text-xs text-teal-300 space-y-1 pointer-events-none">
-                    <div className="font-bold flex items-center gap-1.5 text-white">
-                      <Sparkles className="w-3.5 h-3.5 text-teal-400" />
+                  <div className="absolute top-4 left-4 p-2.5 rounded-lg bg-zinc-950/90 text-white backdrop-blur-md border border-zinc-800 text-xs space-y-0.5 pointer-events-none shadow-md">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                       <span>AnnotX Dynamic Mask Active</span>
                     </div>
-                    <div className="text-[11px] text-slate-300 font-mono">
+                    <div className="text-[11px] text-zinc-300 font-mono">
                       Sub-pixel contour boundary &bull; 0 API tokens consumed
                     </div>
                   </div>
@@ -349,47 +350,47 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
 
         {/* ================= TAB 3: 3D TWIN ================= */}
         {activeTab === '3D_TWIN' && (
-          <div className="flex-1 p-6 flex flex-col overflow-y-auto space-y-4">
-            <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-600/40 flex items-center justify-between">
+          <div className="flex-1 p-6 flex flex-col overflow-y-auto space-y-4 bg-white">
+            <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-300 flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-white">DUSt3R Neural 3D Digital Twin Point Cloud</h3>
-                <p className="text-xs text-indigo-300 mt-0.5">
+                <h3 className="text-base font-bold text-zinc-950">DUSt3R Neural 3D Digital Twin Point Cloud</h3>
+                <p className="text-xs text-zinc-600 mt-0.5">
                   Reconstructed from continuous 4K forward-view spatial video using NAVER ViT-Large transformers fused with hardware GPS/IMU priors.
                 </p>
               </div>
               <div className="text-right font-mono">
-                <div className="text-xl font-bold text-emerald-400">871,884</div>
-                <div className="text-[11px] text-slate-400">Dense Colorized Points</div>
+                <div className="text-2xl font-black text-zinc-950">871,884</div>
+                <div className="text-[11px] text-zinc-500 font-bold uppercase">Dense Colorized Points</div>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                <div className="text-xs text-slate-400">Pose Recovery Rate</div>
-                <div className="text-xl font-bold text-emerald-400">100% (35/35 views)</div>
-                <div className="text-[11px] text-slate-400">Zero collinear straight-road forward drift</div>
+              <div className="p-4 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-1">
+                <div className="text-xs text-zinc-500 font-medium">Pose Recovery Rate</div>
+                <div className="text-xl font-bold text-zinc-950">100% (35/35 views)</div>
+                <div className="text-[11px] text-zinc-500">Zero collinear straight-road forward drift</div>
               </div>
-              <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                <div className="text-xs text-slate-400">Initial Convergence Loss</div>
-                <div className="text-xl font-bold text-teal-400">0.0085 (MST)</div>
-                <div className="text-[11px] text-slate-400">COLMAP baseline diverged completely</div>
+              <div className="p-4 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-1">
+                <div className="text-xs text-zinc-500 font-medium">Initial Convergence Loss</div>
+                <div className="text-xl font-bold text-zinc-950">0.0085 (MST)</div>
+                <div className="text-[11px] text-zinc-500">COLMAP baseline diverged completely</div>
               </div>
-              <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
-                <div className="text-xs text-slate-400">GPU Execution Latency</div>
-                <div className="text-xl font-bold text-indigo-400">1 min 33 sec</div>
-                <div className="text-[11px] text-slate-400">29x faster than CPU bundle adjustment</div>
+              <div className="p-4 rounded-xl bg-white border border-zinc-200 shadow-sm space-y-1">
+                <div className="text-xs text-zinc-500 font-medium">GPU Execution Latency</div>
+                <div className="text-xl font-bold text-zinc-950">1 min 33 sec</div>
+                <div className="text-[11px] text-zinc-500">29x faster than CPU bundle adjustment</div>
               </div>
             </div>
 
-            <div className="flex-1 min-h-[300px] p-6 rounded-2xl bg-slate-950 border border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-              <Box className="w-12 h-12 text-indigo-400 animate-pulse" />
-              <h4 className="text-base font-bold text-white">Interactive 3D WebGL Digital Twin Available</h4>
-              <p className="text-xs text-slate-400 max-w-md">
-                GLB point clouds (<code className="text-indigo-300">SouthBuilding_Reconstruction.glb</code> and <code className="text-indigo-300">UrbanSetu_Bengaluru_Street.glb</code>) are integrated with 6DoF camera orbit navigation in the 3D Twin tab.
+            <div className="flex-1 min-h-[300px] p-6 rounded-xl bg-zinc-50 border border-zinc-300 flex flex-col items-center justify-center text-center space-y-3">
+              <Box className="w-12 h-12 text-zinc-800 animate-pulse" />
+              <h4 className="text-base font-bold text-zinc-950">Interactive 3D WebGL Digital Twin Available</h4>
+              <p className="text-xs text-zinc-600 max-w-md">
+                GLB point clouds (<code className="text-zinc-900 font-bold">SouthBuilding_Reconstruction.glb</code> and <code className="text-zinc-900 font-bold">UrbanSetu_Bengaluru_Street.glb</code>) are integrated with 6DoF camera orbit navigation in the 3D Twin tab.
               </p>
               <button
                 onClick={onBackToEmulator}
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white shadow-lg transition-colors"
+                className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-black text-xs font-bold text-white shadow-sm transition-colors"
               >
                 Launch 3D Explorer in Emulator
               </button>
@@ -399,20 +400,20 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
 
         {/* ================= TAB 4: TELEMETRY STREAM ================= */}
         {activeTab === 'TELEMETRY' && (
-          <div className="flex-1 p-6 flex flex-col overflow-hidden">
-            <div className="pb-3 mb-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+          <div className="flex-1 p-6 flex flex-col overflow-hidden bg-white">
+            <div className="pb-3 mb-3 border-b border-zinc-200 flex items-center justify-between shrink-0">
               <div>
-                <h3 className="text-sm font-bold text-white">Synchronized Spatial Hardware Telemetry Stream (10 Hz Log)</h3>
-                <p className="text-xs text-slate-400">Continuous GPS coordinates & 9-DoF IMU vectors logged synchronously with 4K video frames</p>
+                <h3 className="text-sm font-bold text-zinc-950">Synchronized Spatial Hardware Telemetry Stream (10 Hz Log)</h3>
+                <p className="text-xs text-zinc-600">Continuous GPS coordinates & 9-DoF IMU vectors logged synchronously with 4K video frames</p>
               </div>
-              <div className="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-mono">
+              <div className="px-3 py-1 rounded-md bg-zinc-100 text-zinc-800 border border-zinc-300 text-xs font-mono font-semibold">
                 1,223 Synchronized Keyframe Samples
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto rounded-xl border border-slate-800 font-mono text-xs [scrollbar-width:thin] [scrollbar-color:#334155_transparent]">
+            <div className="flex-1 overflow-auto rounded-xl border border-zinc-200 font-mono text-xs [scrollbar-width:thin] [scrollbar-color:#a1a1aa_transparent]">
               <table className="w-full text-left">
-                <thead className="bg-slate-900 text-slate-300 border-b border-slate-800 sticky top-0">
+                <thead className="bg-zinc-100 text-zinc-900 border-b border-zinc-200 sticky top-0 font-bold">
                   <tr>
                     <th className="p-2.5">Time (s)</th>
                     <th className="p-2.5">Latitude (&deg;N)</th>
@@ -423,7 +424,7 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
                     <th className="p-2.5">Heading</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 bg-slate-950/60 text-slate-300">
+                <tbody className="divide-y divide-zinc-200 bg-white text-zinc-800">
                   {[
                     { t: '0.00', lat: '+12.883812', lon: '+077.541402', alt: '878.4m', acc: '[-0.12, 9.81, 0.44]', rpy: '[0.02, -0.01, 0.05]', head: '84.2&deg;' },
                     { t: '0.10', lat: '+12.883816', lon: '+077.541414', alt: '878.4m', acc: '[-0.15, 9.79, 0.52]', rpy: '[0.04, -0.02, 0.04]', head: '84.3&deg;' },
@@ -433,14 +434,14 @@ export const OutputsProofView: React.FC<OutputsProofViewProps> = ({
                     { t: '0.50', lat: '+12.883837', lon: '+077.541468', alt: '878.6m', acc: '[-0.11, 9.81, 0.53]', rpy: '[0.05, -0.01, 0.03]', head: '85.0&deg;' },
                     { t: '0.60', lat: '+12.883842', lon: '+077.541481', alt: '878.6m', acc: '[-0.08, 9.78, 0.49]', rpy: '[0.02, -0.03, 0.05]', head: '85.1&deg;' },
                   ].map((row, idx) => (
-                    <tr key={idx} className="hover:bg-indigo-600/10">
-                      <td className="p-2.5 font-bold text-slate-400">{row.t}</td>
-                      <td className="p-2.5 text-indigo-300">{row.lat}</td>
-                      <td className="p-2.5 text-indigo-300">{row.lon}</td>
-                      <td className="p-2.5 text-emerald-400">{row.alt}</td>
-                      <td className="p-2.5 text-slate-400">{row.acc}</td>
-                      <td className="p-2.5 text-slate-400">{row.rpy}</td>
-                      <td className="p-2.5 text-amber-300">{row.head}</td>
+                    <tr key={idx} className="hover:bg-zinc-50">
+                      <td className="p-2.5 font-bold text-zinc-900">{row.t}</td>
+                      <td className="p-2.5 text-zinc-800">{row.lat}</td>
+                      <td className="p-2.5 text-zinc-800">{row.lon}</td>
+                      <td className="p-2.5 font-semibold text-zinc-900">{row.alt}</td>
+                      <td className="p-2.5 text-zinc-600">{row.acc}</td>
+                      <td className="p-2.5 text-zinc-600">{row.rpy}</td>
+                      <td className="p-2.5 font-semibold text-zinc-900">{row.head}</td>
                     </tr>
                   ))}
                 </tbody>
