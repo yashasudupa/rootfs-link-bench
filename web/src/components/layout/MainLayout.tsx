@@ -110,7 +110,7 @@ export const MainLayout: React.FC = () => {
       {workspaceMode === 'EMULATOR' && (
         <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn">
           {/* Mobile Phone Chassis */}
-          <div className="h-[90vh] max-h-[780px] w-auto aspect-[380/812] bg-urbanSurface flex flex-col relative rounded-[46px] border-[8px] border-[#1C212E] transform shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)] ring-1 ring-black/80 overflow-hidden select-none">
+          <div className="w-[380px] max-w-[380px] h-[812px] max-h-[96vh] bg-urbanSurface flex flex-col relative rounded-[46px] border-[8px] border-[#1C212E] transform shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)] ring-1 ring-black/80 overflow-hidden select-none">
             {/* Top Center Punch-Hole Camera */}
             <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#05070a] ring-1 ring-zinc-700/60 shadow-inner z-50 pointer-events-none" />
 
