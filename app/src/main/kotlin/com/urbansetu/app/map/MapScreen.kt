@@ -41,6 +41,10 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -891,11 +895,13 @@ private fun makeLitterBitmap(
 
 @Composable
 fun MapScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDigitalTwin: (() -> Unit)? = null
 ) {
 
     MapScreenWith3DSimEco(
-        modifier = modifier
+        modifier = modifier,
+        onOpenDigitalTwin = onOpenDigitalTwin
     )
 }
 
@@ -906,8 +912,12 @@ fun MapScreen(
 
 @Composable
 fun MapScreenWith3DSimEco(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDigitalTwin: (() -> Unit)? = null
 ) {
+    val primaryTwin = AssetRegistry.primaryTwin
+    var showTwinBottomSheet by remember { mutableStateOf(false) }
+    var activeTwinAsset by remember { mutableStateOf<AssetMetadata?>(null) }
 
     val context =
         LocalContext.current
@@ -1817,6 +1827,52 @@ fun MapScreenWith3DSimEco(
 
 
             // =================================================
+            // GEOREFERENCED 3D DIGITAL TWIN (SILK BOARD CORRIDOR)
+            // =================================================
+            Marker(
+                state = MarkerState(LatLng(primaryTwin.latitude, primaryTwin.longitude)),
+                title = "Silk Board Corridor 3D Digital Twin",
+                snippet = "Geo-Referenced Defect Site • Tap to open 3D Twin",
+                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN),
+                zIndex = 40f,
+                onClick = {
+                    activeTwinAsset = null
+                    showTwinBottomSheet = true
+                    false
+                },
+                onInfoWindowClick = {
+                    onOpenDigitalTwin?.invoke()
+                }
+            )
+
+            primaryTwin.localizedAssets.forEach { asset ->
+                val lat = asset.latitude ?: primaryTwin.latitude
+                val lng = asset.longitude ?: primaryTwin.longitude
+                Marker(
+                    state = MarkerState(LatLng(lat, lng)),
+                    title = asset.name,
+                    snippet = "${asset.category.label} • ${asset.defectStatus}",
+                    icon = BitmapDescriptorFactory.defaultMarker(
+                        when (asset.id) {
+                            "POTHOLE" -> BitmapDescriptorFactory.HUE_RED
+                            "GARBAGE" -> BitmapDescriptorFactory.HUE_ORANGE
+                            "PATCH_WORK" -> BitmapDescriptorFactory.HUE_YELLOW
+                            else -> BitmapDescriptorFactory.HUE_VIOLET
+                        }
+                    ),
+                    zIndex = 35f,
+                    onClick = {
+                        activeTwinAsset = asset
+                        showTwinBottomSheet = true
+                        false
+                    },
+                    onInfoWindowClick = {
+                        onOpenDigitalTwin?.invoke()
+                    }
+                )
+            }
+
+            // =================================================
             // SELECTED AREA
             // =================================================
 
@@ -2228,6 +2284,155 @@ fun MapScreenWith3DSimEco(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // ====================================================
+        // FLOATING 3D DIGITAL TWIN SHORTCUT (TOP CENTER)
+        // ====================================================
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            color = androidx.compose.ui.graphics.Color(0xFF0F172A).copy(alpha = 0.94f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF0D9488)),
+            shadowElevation = 6.dp,
+            modifier = androidx.compose.ui.Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 16.dp)
+                .clickable { activeTwinAsset = null; onOpenDigitalTwin?.invoke() }
+        ) {
+            Row(
+                modifier = androidx.compose.ui.Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .size(8.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(androidx.compose.ui.graphics.Color(0xFF2DD4BF))
+                )
+                Spacer(androidx.compose.ui.Modifier.width(8.dp))
+                Text(
+                    text = "Silk Board 3D Twin • Geo-Verified Defect",
+                    color = androidx.compose.ui.graphics.Color.White,
+                    fontSize = 11.5.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+                Spacer(androidx.compose.ui.Modifier.width(6.dp))
+                androidx.compose.material3.Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                    color = androidx.compose.ui.graphics.Color(0xFF0D9488)
+                ) {
+                    Text(
+                        text = "3D VIEW",
+                        color = androidx.compose.ui.graphics.Color.White,
+                        fontSize = 8.5.sp,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        modifier = androidx.compose.ui.Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+
+        // ====================================================
+        // GEOREFERENCED 3D DIGITAL TWIN BOTTOM CARD
+        // ====================================================
+        AnimatedVisibility(
+            visible = showTwinBottomSheet,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically(),
+            modifier = androidx.compose.ui.Modifier
+                .align(Alignment.BottomCenter)
+                .padding(14.dp)
+        ) {
+            Card(
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+            ) {
+                Column(modifier = androidx.compose.ui.Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Surface(
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                                color = androidx.compose.ui.graphics.Color(0xFF0D9488)
+                            ) {
+                                Text(
+                                    text = "3D TWIN",
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    fontSize = 9.sp,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                            Spacer(androidx.compose.ui.Modifier.width(8.dp))
+                            Text(
+                                text = activeTwinAsset?.name ?: primaryTwin.title,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = androidx.compose.ui.graphics.Color(0xFF0F172A)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { showTwinBottomSheet = false },
+                            modifier = androidx.compose.ui.Modifier.size(24.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", modifier = androidx.compose.ui.Modifier.size(16.dp))
+                        }
+                    }
+
+                    Spacer(androidx.compose.ui.Modifier.height(6.dp))
+                    Text(
+                        text = activeTwinAsset?.details
+                            ?: "Georeferenced photogrammetry 3D digital twin at Outer Ring Road, Silk Board. Contains verified road surface defect #PT-104 for municipal remediation.",
+                        fontSize = 12.sp,
+                        color = androidx.compose.ui.graphics.Color(0xFF475569)
+                    )
+
+                    Spacer(androidx.compose.ui.Modifier.height(8.dp))
+                    Row(
+                        modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "GPS: ${activeTwinAsset?.latitude ?: primaryTwin.latitude}° N, ${activeTwinAsset?.longitude ?: primaryTwin.longitude}° E",
+                            fontSize = 11.sp,
+                            color = androidx.compose.ui.graphics.Color(0xFF64748B),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Ward 174 • Civic Grid",
+                            fontSize = 11.sp,
+                            color = androidx.compose.ui.graphics.Color(0xFF0D9488),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(androidx.compose.ui.Modifier.height(12.dp))
+
+                    Button(
+                        onClick = {
+                            showTwinBottomSheet = false
+                            onOpenDigitalTwin?.invoke()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF0D9488)),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+                        modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = androidx.compose.ui.Modifier.size(16.dp))
+                        Spacer(androidx.compose.ui.Modifier.width(8.dp))
+                        Text(
+                            text = "Open 3D Digital Twin (Filament Engine)",
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
