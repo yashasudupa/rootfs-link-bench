@@ -3,447 +3,458 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>UrbanSetu - Citizen AI & Civic Mobile App</title>
+  <title>UrbanSetu</title>
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <!-- Top Ambient Background Bar with Mode Toggle -->
-  <header class="desktop-topbar">
-    <div class="brand-pill">
-      <div class="brand-logo">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 21h18M3 10h18M5 10v11M19 10v11M9 10v11M15 10v11M12 2l10 8H2l10-8z"/></svg>
-      </div>
-      <div>
-        <span class="brand-name">UrbanSetu</span>
-        <span class="brand-badge">Official Mobile App WebUI</span>
-      </div>
-    </div>
+  <!-- Phone Centering Container (No Desktop Navbar, Pure Black Outer BG) -->
+  <div class="phone-stage">
+    <div class="phone-frame">
 
-    <div class="topbar-actions">
-      <!-- Live API Status -->
-      <div class="api-pill">
-        <span class="pulse-dot"></span>
-        <span>Gemini 3.8 Flash Online</span>
-      </div>
-
-      <!-- Viewport Toggle -->
-      <button class="view-toggle-btn" id="view-toggle" title="Toggle between Mobile Device Frame and Fullscreen View">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-        <span id="toggle-label">Fullscreen Mode</span>
-      </button>
-
-      <!-- Language Switcher -->
-      <div class="lang-pill-selector">
-        <button class="lang-opt active" data-lang="en">EN</button>
-        <button class="lang-opt" data-lang="kn">ಕನ್ನಡ</button>
-        <button class="lang-opt" data-lang="hi">हिंदी</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Central Device Viewport Container -->
-  <div class="device-wrapper" id="device-wrapper">
-    <!-- Photorealistic Phone Hardware Frame -->
-    <div class="phone-frame" id="phone-frame">
-      <!-- Hardware Notch / Dynamic Island -->
+      <!-- Dynamic Island / Speaker Notch -->
       <div class="phone-notch">
         <div class="notch-speaker"></div>
         <div class="notch-camera"></div>
       </div>
 
-      <!-- Phone Screen Glass Surface -->
+      <!-- Phone Screen Canvas -->
       <div class="phone-screen">
-        <!-- Status Bar -->
-        <div class="status-bar">
-          <span class="status-time" id="status-time">09:41</span>
+
+        <!-- Top Android Status Bar -->
+        <div class="android-status-bar">
+          <span class="status-clock" id="status-clock">3:26</span>
           <div class="status-icons">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L12 22l7.03-4.39C20.26 16.07 21 14.12 21 12c0-4.97-4.03-9-9-9z"/></svg>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a9.9 9.9 0 0 1 14 0l2-2C19.78 9.78 14.22 9.78 5 13z"/></svg>
-            <div class="battery-icon"><span></span></div>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4C7.31 4 3.07 5.9 0 8.98L12 21 24 8.98C20.93 5.9 16.69 4 12 4zm0 3.5c3.5 0 6.69 1.34 9.1 3.55L12 19.3 2.9 11.05C5.31 8.84 8.5 7.5 12 7.5z"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a9.9 9.9 0 0 1 14 0l2-2C19.78 9.78 14.22 9.78 5 13z"/></svg>
+            <div class="battery-capsule"><span></span></div>
           </div>
         </div>
 
         <!-- ============================================================== -->
-        <!-- SCREEN 1: BENTO HUB (HOME SCREEN)                              -->
+        <!-- SCREEN 1: BENTO HUB (Exact match to bento_hub_verified.png)    -->
         <!-- ============================================================== -->
-        <section class="app-screen active" id="screen-home">
-          <!-- Home Top Bar -->
-          <div class="app-topbar">
-            <div class="user-greeting">
-              <div class="avatar-ring">
-                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Avatar" class="avatar-img">
-                <span class="badge-online"></span>
-              </div>
-              <div>
-                <div class="greeting-subtitle">Good morning,</div>
-                <div class="greeting-title">Kiran Citizen 👋</div>
-              </div>
-            </div>
-            <div class="topbar-right">
-              <span class="ward-chip">📍 Ward 150</span>
-              <button class="icon-circle-btn" id="btn-notifications" title="Notifications">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span class="notif-dot"></span>
-              </button>
-            </div>
-          </div>
+        <div class="app-screen active" id="screen-bento-hub">
+          <div class="screen-content">
 
-          <div class="screen-scrollable">
-            <!-- Bento Hero Card: Karma Points -->
-            <div class="bento-hero-card">
-              <div class="bento-hero-header">
-                <div>
-                  <span class="bento-badge">✨ UrbanSetu Civic Karma</span>
-                  <div class="points-huge" id="home-points-val">250</div>
-                  <div class="points-sub">Points Balance &bull; Level 3 Pioneer</div>
+            <!-- Profile & Karma Points Header -->
+            <div class="bento-profile-row">
+              <div class="profile-avatar">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+              </div>
+              <div class="profile-info">
+                <div class="profile-name">Kiran Citizen</div>
+                <div class="profile-ward">Ward 150 &bull; Bellandur, Bengaluru</div>
+              </div>
+              <div class="karma-badge-card" id="bento-karma-badge">
+                <div class="karma-badge-val">⭐ 340 Pts</div>
+                <div class="karma-badge-lbl">Karma Points</div>
+              </div>
+            </div>
+
+            <!-- Language Pills Row -->
+            <div class="lang-pills-scroll">
+              <button class="lang-pill active" data-lang="en">English ✓</button>
+              <button class="lang-pill" data-lang="kn">ಕನ್ನಡ</button>
+              <button class="lang-pill" data-lang="hi">हिन्दी</button>
+              <button class="lang-pill" data-lang="ta">தமிழ்</button>
+              <button class="lang-pill" data-lang="te">తెలుగు</button>
+            </div>
+
+            <!-- Card 1: Citizen AI Assistant -->
+            <div class="card-citizen-ai">
+              <div class="ai-header">
+                <div class="ai-sparkle-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
                 </div>
-                <button class="btn-redeem-mini" id="btn-quick-redeem">
-                  <span>Redeem</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                </button>
-              </div>
-              <div class="points-progress-bar">
-                <div class="points-progress-fill" style="width: 65%;"></div>
-              </div>
-              <div class="points-progress-footer">
-                <span>Earned 50 pts this week</span>
-                <span>Next reward: 300 pts</span>
-              </div>
-            </div>
-
-            <!-- Bento Quick Action: Snap & Report Pothole -->
-            <div class="bento-action-card" id="bento-trigger-report">
-              <div class="bento-action-content">
-                <span class="pill-hazard">📸 Action Required</span>
-                <h3>Notice a Pothole or Defect?</h3>
-                <p>Snap a photo & dispatch official BBMP complaint in 10 seconds.</p>
-                <div class="btn-report-pulse">
-                  <span>Open Report Camera</span>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="12 16 16 12 12 8"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <div class="ai-title-col">
+                  <div class="ai-title">Citizen AI Assistant</div>
+                  <div class="ai-sub">Gemini 3.8 Flash &bull; Multilingual</div>
                 </div>
-              </div>
-              <div class="bento-action-icon">🕳️</div>
-            </div>
-
-            <!-- Bento Grid 2 Columns -->
-            <div class="bento-grid">
-              <!-- Card 1: Citizen AI Assistant -->
-              <div class="bento-subcard card-ai" id="bento-trigger-chat">
-                <div class="subcard-icon">🤖</div>
-                <h4>Citizen AI Sahayak</h4>
-                <p>Voice dictation & grievance mailer in Kannada, Hindi & English.</p>
-                <span class="subcard-link">Start Chatting &rarr;</span>
+                <span class="live-engine-tag">&bull; Live Engine</span>
               </div>
 
-              <!-- Card 2: City Health Radar -->
-              <div class="bento-subcard card-radar" id="bento-trigger-tracking">
-                <div class="subcard-icon">📊</div>
-                <h4>City Health Index</h4>
-                <div class="health-score-val">88<span class="health-score-max">/100</span></div>
-                <p>Ward 150 &bull; 14 fixes this month</p>
-                <span class="subcard-link">Track Issues &rarr;</span>
+              <!-- Input Box on Hub Card -->
+              <div class="ai-input-pill" id="hub-ai-trigger">
+                <span class="chat-placeholder-icon">💬</span>
+                <span class="chat-placeholder-text">Ask anything in your language...</span>
+                <div class="hub-mic-icon">🎙️</div>
+                <button class="btn-chat-launch">Chat &rarr;</button>
               </div>
             </div>
 
-            <!-- Bento Schemes Banner -->
-            <div class="bento-scheme-card" id="bento-trigger-schemes">
-              <div class="scheme-left">
-                <span class="scheme-tag">🏛️ Welfare Schemes</span>
-                <h4>PM-JAY Ayushman Bharat &amp; PM-KISAN</h4>
-                <p>Check government welfare eligibility with AI in 1 minute.</p>
+            <!-- Card 2: Civic Action Hub -->
+            <div class="card-civic-hub">
+              <div class="civic-header-row">
+                <span class="civic-badge-yellow">⚠️ CIVIC ACTION HUB</span>
+                <span class="civic-points-gain">+10 to +25 Pts</span>
               </div>
-              <button class="btn-scheme-arrow">&rarr;</button>
+              <div class="civic-hub-title">Report Neighborhood Grievance</div>
+              <div class="civic-hub-desc">Geo-tagged AI photo verification for road potholes, waste dumps, broken streetlights &amp; water leaks.</div>
+              <div class="civic-chips-row">
+                <button class="civic-chip" id="chip-potholes">🚧 Potholes</button>
+                <button class="civic-chip" id="chip-garbage">🗑️ Garbage</button>
+                <button class="civic-chip" id="chip-water">💧 Water</button>
+                <button class="civic-chip btn-report-orange" id="chip-report-btn">📷 Report</button>
+              </div>
             </div>
+
+            <!-- 2-Column Grid: Schemes + Clinics -->
+            <div class="bento-two-col">
+              <!-- Left: Govt Schemes -->
+              <div class="col-card card-schemes" id="btn-schemes-col">
+                <div class="col-icon-blue">🏛️</div>
+                <div class="col-title">Govt Schemes</div>
+                <div class="col-desc">Gruha Lakshmi &bull; Yuva Nidhi &bull; PM-KISAN</div>
+                <div class="col-link-blue">Check Benefits &rarr;</div>
+              </div>
+
+              <!-- Right: Health & Clinics -->
+              <div class="col-card card-health" id="btn-health-col">
+                <div class="health-header-row">
+                  <div class="col-icon-green">➕</div>
+                  <span class="tag-108">108</span>
+                </div>
+                <div class="col-title">Health &amp; Clinics</div>
+                <div class="col-desc">Ayushman PM-JAY &bull; Namma Clinic locator</div>
+                <div class="col-link-green">Locate Care &rarr;</div>
+              </div>
+            </div>
+
+            <!-- Card 4: Karma Rewards Bottom Strip -->
+            <div class="card-karma-strip" id="btn-karma-strip">
+              <div class="karma-star-icon">★</div>
+              <div class="karma-strip-col">
+                <div class="karma-strip-title">Karma Rewards: 340 Pts</div>
+                <div class="karma-strip-sub">Redeem for Namma Metro passes &amp; utility discounts</div>
+              </div>
+              <button class="btn-redeem-purple">Redeem &rarr;</button>
+            </div>
+
           </div>
-        </section>
+        </div>
 
         <!-- ============================================================== -->
-        <!-- SCREEN 2: CITIZEN AI CHAT (CHATGPT STYLE)                       -->
+        <!-- SCREEN 2: CHATGPT STYLE (Exact match to chatgpt_active_chat.png)-->
         <!-- ============================================================== -->
-        <section class="app-screen" id="screen-chat">
-          <div class="chat-header">
-            <button class="icon-btn-back" id="chat-back-btn">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        <div class="app-screen" id="screen-chatgpt">
+          <!-- Chat Top Bar -->
+          <div class="chat-topbar">
+            <button class="chat-back-arrow" id="chat-arrow-back">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             </button>
-            <div class="chat-header-center">
-              <div class="chat-title">UrbanSetu Sahayak</div>
-              <div class="chat-status">
-                <span class="status-indicator"></span>
-                <span>Gemini 3.8 Flash &bull; Multi-Lingual</span>
+            <div class="chat-sparkle-avatar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
+            </div>
+            <div class="chat-title-group">
+              <div class="chat-name-row">
+                <span>UrbanSetu Sahayak</span>
+                <span class="chat-green-dot">&bull;</span>
+              </div>
+              <div class="chat-engine-status">Gemini 3.8 Flash &bull; Online</div>
+            </div>
+            <button class="chat-add-btn" id="btn-new-chat" title="New Chat">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+            </button>
+            <div class="chat-karma-pill">⭐ 340 Pts</div>
+          </div>
+
+          <!-- Language Pills in Chat -->
+          <div class="chat-lang-strip">
+            <button class="chat-pill active" data-lang="en">English</button>
+            <button class="chat-pill" data-lang="kn">ಕನ್ನಡ</button>
+            <button class="chat-pill" data-lang="hi">हिन्दी</button>
+            <button class="chat-pill" data-lang="ta">தமிழ்</button>
+            <button class="chat-pill" data-lang="te">తెలుగు</button>
+          </div>
+
+          <!-- Chat Message Feed -->
+          <div class="chat-feed" id="chat-feed">
+            <!-- Sample User Query Bubble -->
+            <div class="chat-row user">
+              <div class="bubble-user">
+                <span>🏛️ Explain Gruha Lakshmi &amp; welfare schemes</span>
+                <span class="bubble-time">03:14 PM</span>
               </div>
             </div>
-            <div class="chat-lang-badge" id="chat-current-lang">EN</div>
-          </div>
 
-          <div class="chat-messages-area" id="chat-messages-area">
-            <!-- Assistant Greeting Message -->
-            <div class="chat-bubble-row bot">
-              <div class="bot-avatar">🤖</div>
-              <div class="chat-bubble">
-                <p>Namaste! I am your <strong>UrbanSetu Sovereign Civic Assistant</strong>.</p>
-                <p>You can speak or type in <strong>English, Kannada (ಕನ್ನಡ), or Hindi</strong>. I can automatically detect civic problems, resolve official municipal department emails (BBMP, BESCOM, BWSSB), and dispatch formal complaints for you.</p>
-                <span class="bubble-timestamp">Just now</span>
+            <!-- Sample Bot Thinking Bubble -->
+            <div class="chat-row bot" id="thinking-bubble">
+              <div class="bubble-thinking">
+                <span class="dot-1">&bull;</span>
+                <span class="dot-2">&bull;</span>
+                <span class="dot-3">&bull;</span>
+                <span class="thinking-text">Sahayak AI is thinking...</span>
               </div>
             </div>
           </div>
 
-          <!-- Quick Suggestion Chips -->
-          <div class="chat-quick-chips">
-            <button class="chip" data-text="There is a dangerous pothole near Marathahalli bridge, email complaint to BBMP">🕳️ BBMP Pothole Complaint</button>
-            <button class="chip" data-text="ಇಲ್ಲಿ ರಸ್ತೆಯಲ್ಲಿ ನೀರು ಸೋರಿಕೆಯಾಗುತ್ತಿದೆ, BWSSB ಗೆ ದೂರು ನೀಡಿ">💧 BWSSB ನೀರು ಸೋರಿಕೆ (KN)</button>
-            <button class="chip" data-text="Transformer is sparking in Koramangala, send email to BESCOM">⚡ BESCOM Sparking Wire</button>
-            <button class="chip" data-text="Am I eligible for PM-JAY Ayushman Bharat scheme?">📜 PM-JAY Scheme</button>
-          </div>
-
-          <!-- Bottom Chat Input Row -->
-          <div class="chat-input-container">
-            <button class="btn-mic" id="btn-chat-mic" title="Voice Dictation (Speech to Text)">
+          <!-- Bottom ChatGPT Input Bar -->
+          <div class="chatgpt-input-bar">
+            <button class="input-action-icon" id="btn-chat-cam" title="Attach Photo">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </button>
+            <button class="input-action-icon" id="btn-chat-voice" title="Voice Input">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </button>
-            <input type="text" class="chat-text-input" id="chat-user-input" placeholder="Ask or report in English, Kannada, Hindi...">
-            <button class="btn-send-msg" id="btn-chat-send">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <input type="text" class="chatgpt-input-box" id="chatgpt-text-input" placeholder="Message UrbanSetu AI...">
+            <button class="btn-chatgpt-send" id="btn-chatgpt-send">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
             </button>
           </div>
-        </section>
+        </div>
 
         <!-- ============================================================== -->
-        <!-- SCREEN 3: REPORT CIVIC ISSUE (CAMERA & INTAKE)                  -->
+        <!-- SCREEN 3: BRANDS & OFFERS (Exact match to urban_app_clear.png) -->
         <!-- ============================================================== -->
-        <section class="app-screen" id="screen-report">
-          <div class="report-header">
-            <button class="icon-btn-back" id="report-back-btn">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-            </button>
-            <div class="report-title">Report Civic Grievance</div>
-            <span class="report-step-badge">Step 1 of 2</span>
-          </div>
+        <div class="app-screen" id="screen-brands">
+          <div class="screen-content">
+            <!-- Hero Brand Banner: FreshMart -->
+            <div class="brand-hero-card">
+              <div class="brand-hero-title">FreshMart</div>
+              <div class="brand-hero-sub">₹150 cashback on groceries</div>
+              <button class="btn-view-offer">
+                <span>🏷️ View offer</span>
+              </button>
+              <div class="brand-gift-icon">🎁</div>
+            </div>
 
-          <div class="screen-scrollable">
-            <!-- Photo Upload Dropzone -->
-            <div class="camera-upload-card" id="camera-dropzone">
-              <input type="file" id="report-photo-input" accept="image/*" style="display:none;">
-              <div class="camera-placeholder" id="camera-placeholder">
-                <div class="camera-icon-circle">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <!-- Filter Chips: All, Cafés, Supermarkets... -->
+            <div class="brand-filter-row">
+              <button class="brand-filter-chip active">All</button>
+              <button class="brand-filter-chip">Cafés</button>
+              <button class="brand-filter-chip">Supermarkets</button>
+              <button class="brand-filter-chip">Fintech</button>
+              <button class="brand-filter-chip">Mobility</button>
+            </div>
+
+            <!-- Featured Today Section -->
+            <div class="section-heading-dark">Featured today</div>
+            <div class="featured-grid">
+              <!-- FreshMart Card -->
+              <div class="featured-card">
+                <div class="feat-brand">FreshMart</div>
+                <div class="feat-offer">₹150 cashback on groceries</div>
+                <div class="feat-terms">Valid on orders above ₹999</div>
+                <div class="feat-tags">
+                  <span class="tag-pill">New</span>
+                  <span class="tag-pill">Expiring soon</span>
                 </div>
-                <div class="camera-prompt-text">Tap to Take Photo or Upload</div>
-                <div class="camera-prompt-sub">AnnotX AI 3D defect detection will extract depth &amp; area</div>
               </div>
-              <img id="photo-preview-img" src="" alt="Preview" class="photo-preview hidden">
-            </div>
 
-            <!-- Defect Category Chips -->
-            <div class="form-section-title">Select Hazard Category</div>
-            <div class="category-chip-grid">
-              <button class="cat-chip active" data-cat="road_pothole">🕳️ Pothole</button>
-              <button class="cat-chip" data-cat="garbage_waste">🗑️ Garbage Dump</button>
-              <button class="cat-chip" data-cat="water_sewage">💧 Water / Sewage</button>
-              <button class="cat-chip" data-cat="streetlights">💡 Streetlight</button>
-              <button class="cat-chip" data-cat="electricity">⚡ Electric Spark</button>
-              <button class="cat-chip" data-cat="drainage_flooding">🌊 Flood / Drain</button>
-            </div>
-
-            <!-- Severity Slider -->
-            <div class="form-section-title">Severity Level</div>
-            <div class="severity-slider-row">
-              <button class="sev-btn" data-sev="LOW">Low</button>
-              <button class="sev-btn" data-sev="MEDIUM">Medium</button>
-              <button class="sev-btn active" data-sev="HIGH">High</button>
-              <button class="sev-btn danger" data-sev="CRITICAL">Critical</button>
-            </div>
-
-            <!-- GPS Location Bar -->
-            <div class="location-picker-card">
-              <div class="loc-icon">📍</div>
-              <div class="loc-text-col">
-                <div class="loc-name" id="report-loc-name">100 Feet Rd, Indiranagar, Bengaluru</div>
-                <div class="loc-coords" id="report-loc-coords">12.9784° N, 77.6408° E (Ward 112)</div>
+              <!-- CafeBrew Card -->
+              <div class="featured-card">
+                <div class="feat-brand">CafeBrew</div>
+                <div class="feat-offer">Buy 1 Get 1 Latte</div>
+                <div class="feat-terms">Available weekdays</div>
+                <div class="feat-tags">
+                  <span class="tag-pill">Views 1 &bull; Click</span>
+                </div>
               </div>
-              <button class="loc-refresh-btn" id="btn-gps-refresh" title="Use current GPS">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            </div>
+
+            <!-- Brand Owners Action Area -->
+            <div class="brand-owners-section">
+              <div class="owners-title">Add brands and give admin access for Brand owners</div>
+              <button class="btn-outlined-brand" id="btn-add-brand">Add Brand</button>
+              <div class="owners-btn-row">
+                <button class="btn-soft-brand" id="btn-manage-brand">Manage Brand</button>
+                <button class="btn-soft-brand" id="btn-redeem-offer">Redeem Offer</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 4: MAP & CIVIC HAZARDS                                  -->
+        <!-- ============================================================== -->
+        <div class="app-screen" id="screen-map">
+          <div class="map-container-mock">
+            <div class="map-pin-overlay pin-red" style="top: 35%; left: 45%;">
+              <div class="pin-marker">🕳️</div>
+              <div class="pin-popup">Pothole on 100ft Rd<br><span>BBMP Assigned</span></div>
+            </div>
+            <div class="map-pin-overlay pin-amber" style="top: 55%; left: 60%;">
+              <div class="pin-marker">💡</div>
+              <div class="pin-popup">Streetlight Failure<br><span>Under Repair</span></div>
+            </div>
+            <div class="map-pin-overlay pin-blue" style="top: 40%; left: 25%;">
+              <div class="pin-marker">💧</div>
+              <div class="pin-popup">BWSSB Leakage<br><span>Inspecting</span></div>
+            </div>
+
+            <!-- Floating Report Pill on Map -->
+            <button class="btn-map-report-float" id="btn-map-snap">
+              <span>📷 Snap &amp; Report Hazard (+25 Pts)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 5: 3D DIGITAL TWIN                                      -->
+        <!-- ============================================================== -->
+        <div class="app-screen" id="screen-twin">
+          <div class="screen-content">
+            <div class="twin-header-card">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>UrbanSetu 3D Digital Twin</h3>
+                <span style="font-size: 10px; background: rgba(13, 148, 136, 0.2); color: #0d9488; padding: 2px 8px; border-radius: 12px; font-weight: bold;">• Live 3D</span>
+              </div>
+              <p>AnnotX DUSt3R ViT-Large photogrammetric point cloud &amp; structural mesh</p>
+            </div>
+
+            <!-- Spatial Asset Switcher Navigation Tabs -->
+            <div style="display: flex; gap: 6px; margin: 10px 0; background: rgba(0,0,0,0.4); padding: 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+              <button class="twin-tab-btn active" id="btn-twin-street" onclick="switchTwinModel('street')">City Street</button>
+              <button class="twin-tab-btn" id="btn-twin-south" onclick="switchTwinModel('south_building')">South Building</button>
+              <button class="twin-tab-btn" id="btn-twin-reconstruction" onclick="switchTwinModel('reconstruction')" style="background: rgba(13, 148, 136, 0.2); color: #2dd4bf; border: 1px solid rgba(45, 212, 191, 0.4);">
+                <span>3D Reconstruction</span>
+                <span style="font-size: 8px; background: #0d9488; color: white; padding: 1px 4px; border-radius: 4px; margin-left: 4px;">NEW</span>
               </button>
             </div>
 
-            <!-- Description Input -->
-            <div class="form-section-title">Describe the Hazard</div>
-            <textarea id="report-desc-input" class="report-textarea" rows="3" placeholder="Describe the problem, nearby landmark, or risks to vehicles/pedestrians..."></textarea>
+            <!-- 3D Window Area -->
+            <div class="twin-viewer-mock" id="twin-viewer-container" style="position: relative; height: 380px; background: #0B1528; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255,255,255,0.15);">
+              
+              <!-- Standard street/cube view -->
+              <div id="twin-default-view" style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                <div class="twin-wireframe-cube"></div>
+                <div style="color: #94a3b8; font-size: 11px; margin-top: 12px;">Active Mesh: Bengaluru 100ft Road Street Scene</div>
+              </div>
 
-            <!-- Submit Button -->
-            <button class="btn-submit-grievance" id="btn-submit-report">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-              <span>Submit &amp; Dispatch Authority Email (+25 pts)</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- ============================================================== -->
-        <!-- SCREEN 4: ISSUE TRACKING & SAKALA TIMELINE                      -->
-        <!-- ============================================================== -->
-        <section class="app-screen" id="screen-tracking">
-          <div class="app-topbar">
-            <div>
-              <div class="greeting-subtitle">Public Governance</div>
-              <div class="greeting-title">Issue Tracking 📍</div>
-            </div>
-            <span class="ward-chip">Sakala SLA Active</span>
-          </div>
-
-          <div class="screen-scrollable" id="tracking-list-area">
-            <!-- Active Ticket Card 1 -->
-            <div class="ticket-card">
-              <div class="ticket-header">
-                <span class="ticket-id">US-GRV-849201</span>
-                <span class="ticket-status-badge status-dispatched">DISPATCHED TO BBMP</span>
-              </div>
-              <h4 class="ticket-title">🕳️ Deep Asphalt Pothole near Marathahalli Bridge</h4>
-              <div class="ticket-meta">
-                <span>📍 Ward 150 &bull; 12.9538, 77.7011</span>
-                <span>⏱️ Sakala SLA: 6 Days Remaining</span>
-              </div>
-              <div class="stepper-timeline">
-                <div class="step completed"><span>1</span><p>Reported</p></div>
-                <div class="step-line active"></div>
-                <div class="step completed"><span>2</span><p>Email Sent</p></div>
-                <div class="step-line active"></div>
-                <div class="step active"><span>3</span><p>Field Inspection</p></div>
-                <div class="step-line"></div>
-                <div class="step"><span>4</span><p>Verified</p></div>
-              </div>
-              <div class="ticket-actions">
-                <a href="https://maps.google.com" target="_blank" class="ticket-btn-map">🗺️ View Map</a>
-                <span class="ticket-email-target">To: <code>ce.roadinfra@bbmp.gov.in</code></span>
-              </div>
-            </div>
-
-            <!-- Active Ticket Card 2 -->
-            <div class="ticket-card">
-              <div class="ticket-header">
-                <span class="ticket-id">US-GRV-3104B2</span>
-                <span class="ticket-status-badge status-assigned">ASSIGNED TO BWSSB</span>
-              </div>
-              <h4 class="ticket-title">💧 Pipeline Burst &amp; Clean Water Overflow</h4>
-              <div class="ticket-meta">
-                <span>📍 Indiranagar 100 Ft Rd &bull; Ward 112</span>
-                <span>⏱️ Sakala SLA: 3 Days Remaining</span>
-              </div>
-              <div class="stepper-timeline">
-                <div class="step completed"><span>1</span><p>Reported</p></div>
-                <div class="step-line active"></div>
-                <div class="step completed"><span>2</span><p>Email Sent</p></div>
-                <div class="step-line active"></div>
-                <div class="step active"><span>3</span><p>AEE Assigned</p></div>
-                <div class="step-line"></div>
-                <div class="step"><span>4</span><p>Verified</p></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ============================================================== -->
-        <!-- SCREEN 5: KARMA WALLET & SCHEMES                               -->
-        <!-- ============================================================== -->
-        <section class="app-screen" id="screen-wallet">
-          <div class="app-topbar">
-            <div>
-              <div class="greeting-subtitle">Civic Rewards</div>
-              <div class="greeting-title">Karma Wallet 🎁</div>
-            </div>
-            <span class="points-pill-gold" id="wallet-points-badge">250 Pts</span>
-          </div>
-
-          <div class="screen-scrollable">
-            <!-- Wallet Card -->
-            <div class="wallet-balance-card">
-              <div class="wallet-glow-circle"></div>
-              <div class="wallet-title">Civic Karma Balance</div>
-              <div class="wallet-num" id="wallet-points-val">250</div>
-              <div class="wallet-subtitle">Level 3 Pioneer &bull; 100% Redeemable</div>
-              <div class="wallet-stat-row">
-                <div><span>Total Earned:</span> <strong>320 pts</strong></div>
-                <div><span>Redeemed:</span> <strong>70 pts</strong></div>
-              </div>
-            </div>
-
-            <!-- Redeemable Vouchers Section -->
-            <div class="form-section-title">Redeemable Rewards</div>
-            <div class="voucher-list">
-              <div class="voucher-item">
-                <div class="voucher-icon">🚌</div>
-                <div class="voucher-info">
-                  <h4>BMTC Daily Bus Pass</h4>
-                  <p>Unlimited city bus travel across Bengaluru</p>
-                  <span class="cost-tag">100 Pts</span>
+              <!-- 3D Reconstruction Output Window View -->
+              <div id="twin-reconstruction-view" style="display: none; width: 100%; height: 100%; position: relative; background: radial-gradient(circle at center, #132338 0%, #0B1528 100%);">
+                <!-- Point Cloud Canvas Simulation -->
+                <canvas id="reconstruction-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+                
+                <!-- Telemetry Overlay -->
+                <div style="position: absolute; top: 12px; left: 12px; background: rgba(11, 21, 40, 0.85); backdrop-filter: blur(8px); padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(13, 148, 136, 0.4); font-size: 10px; color: white;">
+                  <div style="color: #2dd4bf; font-weight: bold; margin-bottom: 2px;">🔬 3D RECONSTRUCTION OUTPUT</div>
+                  <div>• Keyframes Extracted: 124 Poses</div>
+                  <div>• Dense Point Cloud: 871,884 Vertices</div>
+                  <div>• Defect Box: #BBMP-8842 Pothole Detected</div>
                 </div>
-                <button class="btn-redeem-action" onclick="redeemReward('BMTC Pass', 100)">Redeem</button>
+
+                <div style="position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(0,0,0,0.75); border: 1px solid rgba(245, 158, 11, 0.4); padding: 8px 12px; border-radius: 10px; font-size: 10px; color: #fde68a; text-align: center;">
+                  ⚠️ "3D depth validation across diverse street environments in progress."
+                </div>
               </div>
 
-              <div class="voucher-item">
-                <div class="voucher-icon">🛒</div>
-                <div class="voucher-info">
-                  <h4>BigBasket ₹150 Voucher</h4>
-                  <p>Valid on groceries &amp; daily fresh essentials</p>
-                  <span class="cost-tag">150 Pts</span>
-                </div>
-                <button class="btn-redeem-action" onclick="redeemReward('BigBasket ₹150', 150)">Redeem</button>
+              <div class="twin-telemetry-badge" style="position: absolute; bottom: 12px; right: 12px; z-index: 10;">
+                <span>871,884 Points &bull; 90.4% mIoU</span>
               </div>
+            </div>
 
-              <div class="voucher-item">
-                <div class="voucher-icon">🚇</div>
-                <div class="voucher-info">
-                  <h4>Namma Metro ₹50 Recharge</h4>
-                  <p>Direct smart card metro wallet credit</p>
-                  <span class="cost-tag">75 Pts</span>
+            <!-- Dialog Box for 3D Reconstruction Research Phase -->
+            <div id="research-phase-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 9999; display: none; align-items: center; justify-content: center; padding: 16px;">
+              <div style="background: #0B1528; border: 1px solid rgba(13, 148, 136, 0.5); border-radius: 20px; max-width: 360px; width: 100%; padding: 24px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);">
+                <div style="width: 56px; height: 56px; border-radius: 50%; background: rgba(13, 148, 136, 0.15); border: 1px solid rgba(13, 148, 136, 0.4); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px auto; font-size: 26px;">
+                  🔬
                 </div>
-                <button class="btn-redeem-action" onclick="redeemReward('Metro ₹50', 75)">Redeem</button>
+                <h3 style="color: white; font-size: 16px; font-weight: bold; margin-bottom: 10px;">
+                  3D Reconstruction Output
+                </h3>
+                <div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; margin-bottom: 16px; color: #e2e8f0; font-size: 13px; line-height: 1.5; font-weight: 500;">
+                  "3D depth validation across diverse street environments in progress."
+                </div>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px; font-size: 11px; text-align: left; margin-bottom: 20px; color: #94a3b8;">
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span style="color: #2dd4bf;">Pipeline:</span>
+                    <span style="color: white;">AnnotX DUSt3R ViT-Large</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+                    <span>Keyframes:</span>
+                    <span style="color: white;">124 Video Frames</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Status:</span>
+                    <span style="color: #10b981;">Active Street Data Collection</span>
+                  </div>
+                </div>
+                <button onclick="closeResearchModal()" style="width: 100%; height: 42px; border-radius: 12px; background: #0d9488; color: white; font-weight: bold; border: none; cursor: pointer; font-size: 13px;">
+                  Acknowledge &amp; View Output &rarr;
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ============================================================== -->
+        <!-- SCREEN 6: PETITIONS & SAKALA                                   -->
+        <!-- ============================================================== -->
+        <div class="app-screen" id="screen-petitions">
+          <div class="screen-content">
+            <div class="section-heading-dark">Active Public Petitions</div>
+            <div class="petition-card">
+              <div class="petition-tag">Road Infrastructure &bull; BBMP</div>
+              <div class="petition-title">Fix Indiranagar 100 Feet Road Asphalt Depression</div>
+              <div class="petition-progress-bar"><div class="fill" style="width: 78%;"></div></div>
+              <div class="petition-meta">
+                <span>389 / 500 Signatures</span>
+                <button class="btn-sign-petition">Sign Petition</button>
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
         <!-- ============================================================== -->
-        <!-- BOTTOM ANDROID NAVIGATION BAR                                  -->
+        <!-- BOTTOM ANDROID NAVIGATION BAR (Exact match to all screenshots) -->
         <!-- ============================================================== -->
-        <nav class="bottom-nav">
-          <button class="nav-tab active" data-target="screen-home">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <span>Home</span>
-          </button>
-
-          <button class="nav-tab" data-target="screen-chat">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <nav class="android-bottom-nav">
+          <button class="android-tab" data-screen="screen-chatgpt" id="nav-citizen-ai">
+            <div class="tab-indicator-pill">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9l1.25-2.75L23 5l-2.75-1.25L19 1l-1.25 2.75L15 5l2.75 1.25L19 9zm-7.5.5L9 4 6.5 9.5 1 12l5.5 2.5L9 20l2.5-5.5L17 12l-5.5-2.5zM19 15l-1.25 2.75L15 19l2.75 1.25L19 23l1.25-2.75L23 19l-2.75-1.25L19 15z"/></svg>
+            </div>
             <span>Citizen AI</span>
           </button>
 
-          <button class="nav-tab-center" data-target="screen-report" title="Report Issue">
-            <div class="center-fab">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <button class="android-tab" data-screen="screen-brands" id="nav-brands">
+            <div class="tab-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
             </div>
-            <span>Report</span>
+            <span>Brands</span>
           </button>
 
-          <button class="nav-tab" data-target="screen-tracking">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <span>Tracking</span>
+          <button class="android-tab" data-screen="screen-map" id="nav-map">
+            <div class="tab-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            </div>
+            <span>Map</span>
           </button>
 
-          <button class="nav-tab" data-target="screen-wallet">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span>Wallet</span>
+          <button class="android-tab" data-screen="screen-twin" id="nav-twin">
+            <div class="tab-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            </div>
+            <span>3D Twin</span>
+          </button>
+
+          <button class="android-tab" data-screen="screen-petitions" id="nav-petition">
+            <div class="tab-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>
+            </div>
+            <span>Petition</span>
           </button>
         </nav>
+
+        <!-- Android Home Navigation Indicator Bar -->
+        <div class="android-home-bar">
+          <div class="home-indicator-pill"></div>
+        </div>
+
       </div>
     </div>
   </div>
 
-  <!-- Audio Player for TTS Voice playback -->
+  <!-- Audio for Voice TTS Playback -->
   <audio id="tts-audio" style="display:none;"></audio>
 
-  <!-- Application Logic -->
   <script src="/static/js/app.js"></script>
 </body>
 </html>

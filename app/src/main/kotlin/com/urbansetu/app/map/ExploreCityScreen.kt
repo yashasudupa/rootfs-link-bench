@@ -223,10 +223,20 @@ fun ExploreCityScreen(
             ) { mode ->
                 when (mode) {
                     0 -> {
-                        MapScreen(modifier = Modifier.fillMaxSize())
+                        MapScreen(
+                            modifier = Modifier.fillMaxSize(),
+                            onOpenDigitalTwin = {
+                                selectedMode = 1
+                            }
+                        )
                     }
                     1 -> {
-                        DigitalTwinScreen(navController = navController)
+                        DigitalTwinScreen(
+                            navController = navController,
+                            onBackToMap = {
+                                selectedMode = 0
+                            }
+                        )
                     }
                 }
             }

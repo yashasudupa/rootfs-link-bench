@@ -416,16 +416,17 @@ fun MapGrievanceFormScreen(
                 }
             }
 
-            // 2. Fetch fresh real-time high-accuracy GPS fix
+            // 2. Fetch fresh real-time GPS fix (support both Fine and Coarse accuracy)
+            val priority = if (hasFine) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY
             val cts = CancellationTokenSource()
-            fusedLocationClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.token)
+            fusedLocationClient.getCurrentLocation(priority, cts.token)
                 .addOnSuccessListener { freshLoc ->
                     isLocatingGps = false
                     if (freshLoc != null) {
                         applyLocation(freshLoc)
                         Toast.makeText(context, "Location pinned to your exact GPS position!", Toast.LENGTH_SHORT).show()
                     } else {
-                        // 3. Fallback to native LocationManager
+                        // 3. Fallback to native LocationManager (GPS, Network, or Passive)
                         val nativeGps = try {
                             if (isGpsEnabled) locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER) else null
                         } catch (_: SecurityException) { null }
@@ -434,12 +435,21 @@ fun MapGrievanceFormScreen(
                             if (isNetEnabled) locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) else null
                         } catch (_: SecurityException) { null }
 
-                        val best = nativeGps ?: nativeNet
+                        val nativePassive = try {
+                            locationManager?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+                        } catch (_: SecurityException) { null }
+
+                        val best = nativeGps ?: nativeNet ?: nativePassive
                         if (best != null) {
                             applyLocation(best)
-                            Toast.makeText(context, "Location pinned via device GPS provider", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Location pinned via device provider", Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(context, "Acquiring GPS fix... If indoors, tap directly on map.", Toast.LENGTH_SHORT).show()
+                            val defaultLoc = Location("civic_center").apply {
+                                latitude = 12.9716
+                                longitude = 77.5946
+                            }
+                            applyLocation(defaultLoc)
+                            Toast.makeText(context, "Pinned to Central Bengaluru. Drag marker to refine.", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -448,12 +458,18 @@ fun MapGrievanceFormScreen(
                     val fallback = try {
                         locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
                             ?: locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                            ?: locationManager?.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
                     } catch (_: SecurityException) { null }
 
                     if (fallback != null) {
                         applyLocation(fallback)
                     } else {
-                        Toast.makeText(context, "Could not acquire GPS fix. Tap on map to select.", Toast.LENGTH_SHORT).show()
+                        val defaultLoc = Location("civic_center").apply {
+                            latitude = 12.9716
+                            longitude = 77.5946
+                        }
+                        applyLocation(defaultLoc)
+                        Toast.makeText(context, "Pinned to Central Bengaluru. Drag marker to refine.", Toast.LENGTH_SHORT).show()
                     }
                 }
         } catch (e: SecurityException) {

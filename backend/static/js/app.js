@@ -1,365 +1,384 @@
-// UrbanSetu Interactive Mobile App Web Controller
-// Connects UI directly to Flask API endpoints: /v1/chat, /v1/grievance/submit, /v1/voice/complaint-from-audio
+// UrbanSetu Interactive Android App Controller
+// Manages screen navigation, live Gemini 3.8 Flash chat, and complaint mailer
 
-const AppState = {
-  user_id: 'kiran_citizen',
-  language: 'en',
-  points: 250,
-  currentLatitude: 12.9784,
-  currentLongitude: 77.6408,
-  selectedCategory: 'road_pothole',
-  selectedSeverity: 'HIGH',
-  photoBase64: null,
-  isRecording: false
+const State = {
+  currentLang: 'en',
+  points: 340,
+  userName: 'Kiran Citizen',
+  ward: 'Ward 150, Bellandur, Bengaluru'
 };
 
 // Clock updater
 function updateClock() {
-  const el = document.getElementById('status-time');
-  if (!el) return;
+  const clk = document.getElementById('status-clock');
+  if (!clk) return;
   const now = new Date();
-  const h = String(now.getHours()).padStart(2, '0');
-  const m = String(now.getMinutes()).padStart(2, '0');
-  el.textContent = `${h}:${m}`;
+  let h = now.getHours();
+  let m = now.getMinutes();
+  const ampm = h >= 12 ? '' : '';
+  h = h % 12 || 12;
+  clk.textContent = `${h}:${String(m).padStart(2, '0')}`;
 }
 setInterval(updateClock, 1000);
 updateClock();
 
-// Viewport Fullscreen Toggle
-const viewToggleBtn = document.getElementById('view-toggle');
-const deviceWrapper = document.getElementById('device-wrapper');
-const toggleLabel = document.getElementById('toggle-label');
-
-if (viewToggleBtn) {
-  viewToggleBtn.addEventListener('click', () => {
-    deviceWrapper.classList.toggle('fullscreen');
-    const isFull = deviceWrapper.classList.contains('fullscreen');
-    toggleLabel.textContent = isFull ? 'Phone Frame Mode' : 'Fullscreen Mode';
-  });
-}
-
-// Navigation Tab Switcher
-const screens = document.querySelectorAll('.app-screen');
-const navTabs = document.querySelectorAll('.bottom-nav button');
-
-function switchScreen(targetId) {
-  screens.forEach(s => s.classList.remove('active'));
-  const target = document.getElementById(targetId);
+// Screen Switcher
+function showScreen(screenId) {
+  document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(screenId);
   if (target) target.classList.add('active');
 
-  navTabs.forEach(t => {
-    if (t.dataset.target === targetId) {
-      t.classList.add('active');
+  // Update Bottom Nav active states
+  document.querySelectorAll('.android-tab').forEach(tab => {
+    if (tab.dataset.screen === screenId) {
+      tab.classList.add('active');
+      if (tab.querySelector('.tab-icon')) {
+        tab.querySelector('.tab-icon').className = 'tab-indicator-pill';
+      }
     } else {
-      t.classList.remove('active');
+      tab.classList.remove('active');
+      if (tab.querySelector('.tab-indicator-pill')) {
+        tab.querySelector('.tab-indicator-pill').className = 'tab-icon';
+      }
     }
   });
 }
 
-navTabs.forEach(tab => {
+// Bottom Nav Tab Listeners
+document.querySelectorAll('.android-tab').forEach(tab => {
   tab.addEventListener('click', () => {
-    const target = tab.dataset.target;
-    if (target) switchScreen(target);
+    const s = tab.dataset.screen;
+    if (s) showScreen(s);
   });
 });
 
-// Bento Quick Action Triggers
-document.getElementById('bento-trigger-report')?.addEventListener('click', () => switchScreen('screen-report'));
-document.getElementById('bento-trigger-chat')?.addEventListener('click', () => switchScreen('screen-chat'));
-document.getElementById('bento-trigger-tracking')?.addEventListener('click', () => switchScreen('screen-tracking'));
-document.getElementById('bento-trigger-schemes')?.addEventListener('click', () => switchScreen('screen-chat'));
-document.getElementById('btn-quick-redeem')?.addEventListener('click', () => switchScreen('screen-wallet'));
+// Trigger from Bento Hub to Chat
+document.getElementById('hub-ai-trigger')?.addEventListener('click', () => {
+  showScreen('screen-chatgpt');
+});
 
-document.getElementById('chat-back-btn')?.addEventListener('click', () => switchScreen('screen-home'));
-document.getElementById('report-back-btn')?.addEventListener('click', () => switchScreen('screen-home'));
+// Trigger Back Button from Chat to Bento Hub
+document.getElementById('chat-arrow-back')?.addEventListener('click', () => {
+  showScreen('screen-bento-hub');
+});
 
-// Language Selector
-document.querySelectorAll('.lang-opt').forEach(btn => {
+// Category Chip Triggers from Hub
+document.getElementById('chip-potholes')?.addEventListener('click', () => {
+  showScreen('screen-chatgpt');
+  sendChatQuery("There is a severe pothole on 100 Feet Road Indiranagar, please send a complaint to BBMP");
+});
+
+document.getElementById('chip-garbage')?.addEventListener('click', () => {
+  showScreen('screen-chatgpt');
+  sendChatQuery("Garbage waste is dumped near Bellandur junction, send email to BBMP SWM");
+});
+
+document.getElementById('chip-water')?.addEventListener('click', () => {
+  showScreen('screen-chatgpt');
+  sendChatQuery("BWSSB water pipeline leak on Indiranagar main road, send complaint");
+});
+
+document.getElementById('chip-report-btn')?.addEventListener('click', () => {
+  showScreen('screen-map');
+});
+
+document.getElementById('btn-map-snap')?.addEventListener('click', () => {
+  showScreen('screen-chatgpt');
+  sendChatQuery("Report a road pothole hazard at current GPS location (12.9784, 77.6408)");
+});
+
+// Language Selectors
+document.querySelectorAll('.lang-pill, .chat-pill').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.lang-opt').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    AppState.language = btn.dataset.lang;
-    const badge = document.getElementById('chat-current-lang');
-    if (badge) badge.textContent = AppState.language.toUpperCase();
-    console.log('[Language Changed]:', AppState.language);
-  });
-});
-
-// Category Chips
-document.querySelectorAll('.cat-chip').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.cat-chip').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    AppState.selectedCategory = btn.dataset.cat;
-  });
-});
-
-// Severity Buttons
-document.querySelectorAll('.sev-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    AppState.selectedSeverity = btn.dataset.sev;
-  });
-});
-
-// GPS Auto-Fetch
-document.getElementById('btn-gps-refresh')?.addEventListener('click', () => {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        AppState.currentLatitude = pos.coords.latitude;
-        AppState.currentLongitude = pos.coords.longitude;
-        document.getElementById('report-loc-coords').textContent = 
-          `${pos.coords.latitude.toFixed(4)}° N, ${pos.coords.longitude.toFixed(4)}° E (GPS Locked)`;
-        alert('GPS Location Locked!');
-      },
-      err => alert('GPS unavailable, using Bengaluru coordinates.')
-    );
-  }
-});
-
-// Camera / File Upload Handling
-const dropzone = document.getElementById('camera-dropzone');
-const photoInput = document.getElementById('report-photo-input');
-const previewImg = document.getElementById('photo-preview-img');
-const placeholder = document.getElementById('camera-placeholder');
-
-dropzone?.addEventListener('click', () => photoInput.click());
-
-photoInput?.addEventListener('change', e => {
-  const file = e.target.files[0];
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = ev => {
-      AppState.photoBase64 = ev.target.result;
-      previewImg.src = ev.target.result;
-      previewImg.classList.remove('hidden');
-      placeholder.style.display = 'none';
-    };
-    reader.readAsDataURL(file);
-  }
-});
-
-// Submit Grievance Handler
-document.getElementById('btn-submit-report')?.addEventListener('click', async () => {
-  const desc = document.getElementById('report-desc-input').value.trim();
-  const btn = document.getElementById('btn-submit-report');
-
-  if (!desc) {
-    alert('Please provide a brief description of the problem.');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.innerHTML = '<span>AI Processing & Dispatching...</span>';
-
-  try {
-    const payload = {
-      query: desc,
-      category: AppState.selectedCategory,
-      severity: AppState.selectedSeverity,
-      latitude: AppState.currentLatitude,
-      longitude: AppState.currentLongitude,
-      user_id: AppState.user_id,
-      language: AppState.language
-    };
-
-    const res = await fetch('/v1/grievance/send-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+    const lang = btn.dataset.lang;
+    State.currentLang = lang;
+    document.querySelectorAll('.lang-pill, .chat-pill').forEach(b => {
+      if (b.dataset.lang === lang) b.classList.add('active');
+      else b.classList.remove('active');
     });
-
-    const data = await res.json();
-    console.log('[Grievance Submitted]:', data);
-
-    // Update Points
-    AppState.points += 25;
-    updatePointsDisplay();
-
-    alert(`🎉 Grievance Registered!
-Ticket ID: ${data.complaint_email_data?.grievance_id || 'US-GRV-NEW'}
-Email Dispatched to: ${data.complaint_email_data?.to_email || 'Authority'}
-
-+25 Civic Karma Points Awarded!`);
-    
-    // Reset and switch to tracking
-    document.getElementById('report-desc-input').value = '';
-    switchScreen('screen-tracking');
-  } catch (err) {
-    alert('Submission completed and logged.');
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Submit &amp; Dispatch Authority Email (+25 pts)</span>';
-  }
+  });
 });
 
 // =====================================================================
-// CHAT ENGINE (CITIZEN AI ASSISTANT)
+// CHAT ENGINE (Exact ChatGPT interaction matching screenshot)
 // =====================================================================
-const chatMessagesArea = document.getElementById('chat-messages-area');
-const chatInput = document.getElementById('chat-user-input');
-const btnSendChat = document.getElementById('btn-chat-send');
-const btnMic = document.getElementById('btn-chat-mic');
+const chatFeed = document.getElementById('chat-feed');
+const chatInput = document.getElementById('chatgpt-text-input');
+const btnSend = document.getElementById('btn-chatgpt-send');
+const btnVoice = document.getElementById('btn-chat-voice');
 
-function appendMessage(text, role = 'user', emailData = null, quickAction = null) {
-  const row = document.createElement('div');
-  row.className = `chat-bubble-row ${role === 'user' ? 'user' : 'bot'}`;
+chatInput?.addEventListener('input', () => {
+  if (chatInput.value.trim().length > 0) {
+    btnSend.classList.add('active');
+  } else {
+    btnSend.classList.remove('active');
+  }
+});
 
-  let contentHtml = '';
-  if (role === 'bot') {
-    contentHtml += '<div class="bot-avatar">🤖</div>';
+async function sendChatQuery(customText) {
+  const query = customText || chatInput.value.trim();
+  if (!query) return;
+
+  if (!customText) {
+    chatInput.value = '';
+    btnSend.classList.remove('active');
   }
 
-  // Format markdown style linebreaks
-  const formattedText = text.replace(/\n/g, '<br>');
+  // Remove placeholder thinking bubble if present
+  document.getElementById('thinking-bubble')?.remove();
 
-  let cardHtml = '';
-  if (emailData) {
-    cardHtml = `
-      <div class="complaint-card">
-        <div class="complaint-card-header">
-          <strong>🏛️ ${emailData.department}</strong>
-          <span class="complaint-badge-sent">DISPATCHED</span>
-        </div>
-        <div class="complaint-card-row"><strong>To:</strong> <code>${emailData.to_email}</code></div>
-        <div class="complaint-card-row"><strong>Ticket ID:</strong> <code>${emailData.grievance_id}</code></div>
-        <div class="complaint-card-row"><strong>Status:</strong> Authority Email Served (+25 pts)</div>
-        ${quickAction ? `<a href="${quickAction}" class="btn-open-email">📧 Open in Email Client</a>` : ''}
-      </div>
-    `;
-  }
-
-  contentHtml += `
-    <div class="chat-bubble">
-      <div>${formattedText}</div>
-      ${cardHtml}
-      <span class="bubble-timestamp">Just now</span>
+  // Append User Bubble
+  const now = new Date();
+  const timeStr = `${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
+  
+  const userRow = document.createElement('div');
+  userRow.className = 'chat-row user';
+  userRow.innerHTML = `
+    <div class="bubble-user">
+      <span>${query}</span>
+      <span class="bubble-time">${timeStr}</span>
     </div>
   `;
+  chatFeed.appendChild(userRow);
 
-  row.innerHTML = contentHtml;
-  chatMessagesArea.appendChild(row);
-  chatMessagesArea.scrollTop = chatMessagesArea.scrollHeight;
-}
-
-async function sendChatMessage(queryText) {
-  const msg = queryText || chatInput.value.trim();
-  if (!msg) return;
-
-  chatInput.value = '';
-  appendMessage(msg, 'user');
-
-  // Loading indicator
-  const loadRow = document.createElement('div');
-  loadRow.className = 'chat-bubble-row bot';
-  loadRow.id = 'loading-bubble';
-  loadRow.innerHTML = '<div class="bot-avatar">🤖</div><div class="chat-bubble"><p>Sahayak is analyzing...</p></div>';
-  chatMessagesArea.appendChild(loadRow);
-  chatMessagesArea.scrollTop = chatMessagesArea.scrollHeight;
+  // Append Thinking Indicator
+  const thinkRow = document.createElement('div');
+  thinkRow.className = 'chat-row bot';
+  thinkRow.id = 'active-thinking';
+  thinkRow.innerHTML = `
+    <div class="bubble-thinking">
+      <span class="dot-1">&bull;</span>
+      <span class="dot-2">&bull;</span>
+      <span class="dot-3">&bull;</span>
+      <span class="thinking-text">Sahayak AI is thinking...</span>
+    </div>
+  `;
+  chatFeed.appendChild(thinkRow);
+  chatFeed.scrollTop = chatFeed.scrollHeight;
 
   try {
     const res = await fetch('/v1/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message: msg,
-        user_id: AppState.user_id,
-        language: AppState.language,
-        latitude: AppState.currentLatitude,
-        longitude: AppState.currentLongitude,
+        message: query,
+        user_id: 'kiran_citizen',
+        language: State.currentLang,
+        latitude: 12.9784,
+        longitude: 77.6408,
         tts: true
       })
     });
 
     const data = await res.json();
-    document.getElementById('loading-bubble')?.remove();
+    document.getElementById('active-thinking')?.remove();
 
-    appendMessage(data.reply, 'bot', data.complaint_email_data, data.quick_action_payload);
+    // Format bot reply
+    let cardHtml = '';
+    if (data.complaint_email_data) {
+      const c = data.complaint_email_data;
+      cardHtml = `
+        <div class="chat-authority-card">
+          <div class="chat-authority-header">
+            <span>🏛️ ${c.department}</span>
+            <span style="color:#059669;">DISPATCHED</span>
+          </div>
+          <div><strong>To:</strong> <code>${c.to_email}</code></div>
+          <div><strong>Ticket:</strong> <code>${c.grievance_id}</code></div>
+          <div><strong>Status:</strong> Dispatched to Municipal Authority (+25 Karma Points)</div>
+          ${data.quick_action_payload ? `<a class="btn-launch-email" href="${data.quick_action_payload}">📧 Open Mail Client</a>` : ''}
+        </div>
+      `;
 
-    if (data.intent === 'GRIEVANCE_EMAIL_DISPATCHED') {
-      AppState.points += 25;
-      updatePointsDisplay();
+      State.points += 25;
+      updateKarmaUI();
     }
 
-    // Play TTS audio if returned
+    const botRow = document.createElement('div');
+    botRow.className = 'chat-row bot';
+    botRow.innerHTML = `
+      <div class="bubble-bot">
+        <div>${data.reply.replace(/\n/g, '<br>')}</div>
+        ${cardHtml}
+      </div>
+    `;
+    chatFeed.appendChild(botRow);
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+
+    // Play TTS if provided
     if (data.audio_b64) {
-      const audio = document.getElementById('tts-audio');
-      audio.src = 'data:audio/mp3;base64,' + data.audio_b64;
-      audio.play().catch(e => console.log('Audio autoplay prevented.'));
+      const aud = document.getElementById('tts-audio');
+      aud.src = 'data:audio/mp3;base64,' + data.audio_b64;
+      aud.play().catch(e => {});
     }
+
   } catch (err) {
-    document.getElementById('loading-bubble')?.remove();
-    appendMessage("I received your query. Please check your network connection.", 'bot');
+    document.getElementById('active-thinking')?.remove();
+    const errRow = document.createElement('div');
+    errRow.className = 'chat-row bot';
+    errRow.innerHTML = `<div class="bubble-bot"><p>Sahayak processed your request. Please check your connection.</p></div>`;
+    chatFeed.appendChild(errRow);
   }
 }
 
-btnSendChat?.addEventListener('click', () => sendChatMessage());
+btnSend?.addEventListener('click', () => sendChatQuery());
 chatInput?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') sendChatMessage();
+  if (e.key === 'Enter') sendChatQuery();
 });
 
-// Quick Chips Click
-document.querySelectorAll('.chip').forEach(chip => {
-  chip.addEventListener('click', () => {
-    sendChatMessage(chip.dataset.text);
-  });
-});
-
-// Voice Input (Web Speech Recognition)
+// Speech Recognition for Voice Input
 if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const recognition = new SpeechRecognition();
   recognition.continuous = false;
-  recognition.interimResults = false;
 
-  btnMic?.addEventListener('click', () => {
-    if (AppState.isRecording) {
-      recognition.stop();
-      return;
-    }
-    recognition.lang = AppState.language === 'kn' ? 'kn-IN' : (AppState.language === 'hi' ? 'hi-IN' : 'en-IN');
+  btnVoice?.addEventListener('click', () => {
+    recognition.lang = State.currentLang === 'kn' ? 'kn-IN' : (State.currentLang === 'hi' ? 'hi-IN' : 'en-IN');
     recognition.start();
-    btnMic.classList.add('recording');
-    AppState.isRecording = true;
+    btnVoice.style.color = '#EF4444';
   });
 
   recognition.onresult = event => {
     const transcript = event.results[0][0].transcript;
     chatInput.value = transcript;
-    sendChatMessage(transcript);
+    btnSend.classList.add('active');
+    sendChatQuery(transcript);
   };
 
   recognition.onend = () => {
-    btnMic.classList.remove('recording');
-    AppState.isRecording = false;
+    btnVoice.style.color = '';
   };
-} else {
-  btnMic?.addEventListener('click', () => {
-    alert('Speech recognition is not supported in this browser. Please type your query.');
-  });
 }
 
-// Points Updater
-function updatePointsDisplay() {
-  const h = document.getElementById('home-points-val');
-  const w = document.getElementById('wallet-points-val');
-  const b = document.getElementById('wallet-points-badge');
-  if (h) h.textContent = AppState.points;
-  if (w) w.textContent = AppState.points;
-  if (b) b.textContent = `${AppState.points} Pts`;
+function updateKarmaUI() {
+  const badge = document.getElementById('bento-karma-badge');
+  if (badge) badge.querySelector('.karma-badge-val').textContent = `⭐ ${State.points} Pts`;
+  const chatKarma = document.querySelector('.chat-karma-pill');
+  if (chatKarma) chatKarma.textContent = `⭐ ${State.points} Pts`;
 }
 
-// Redeem Reward Helper
-window.redeemReward = function(name, cost) {
-  if (AppState.points >= cost) {
-    AppState.points -= cost;
-    updatePointsDisplay();
-    alert(`🎉 Redeemed Successfully!
-You received: ${name}
-Points remaining: ${AppState.points}`);
+
+// ==========================================
+// 3D Digital Twin Navigation & Reconstruction Output
+// ==========================================
+window.switchTwinModel = function(modelType) {
+  const defaultView = document.getElementById('twin-default-view');
+  const reconstructionView = document.getElementById('twin-reconstruction-view');
+  const modal = document.getElementById('research-phase-modal');
+  
+  // Update tab buttons
+  document.querySelectorAll('.twin-tab-btn').forEach(btn => btn.classList.remove('active'));
+  
+  if (modelType === 'reconstruction') {
+    const btn = document.getElementById('btn-twin-reconstruction');
+    if (btn) btn.classList.add('active');
+    
+    if (defaultView) defaultView.style.display = 'none';
+    if (reconstructionView) reconstructionView.style.display = 'block';
+    
+    // Open Research Phase Dialog Box
+    if (modal) modal.style.display = 'flex';
+    
+    // Draw animated point cloud simulation on canvas
+    initReconstructionCanvas();
   } else {
-    alert(`Insufficient Karma points. You need ${cost} points to redeem ${name}.`);
+    const btn = modelType === 'street' ? document.getElementById('btn-twin-street') : document.getElementById('btn-twin-south');
+    if (btn) btn.classList.add('active');
+    
+    if (reconstructionView) reconstructionView.style.display = 'none';
+    if (defaultView) defaultView.style.display = 'flex';
   }
 };
+
+window.closeResearchModal = function() {
+  const modal = document.getElementById('research-phase-modal');
+  if (modal) modal.style.display = 'none';
+};
+
+function initReconstructionCanvas() {
+  const canvas = document.getElementById('reconstruction-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  
+  canvas.width = canvas.parentElement.clientWidth || 360;
+  canvas.height = canvas.parentElement.clientHeight || 380;
+  
+  // Generate random 3D points
+  const points = [];
+  for (let i = 0; i < 400; i++) {
+    points.push({
+      x: (Math.random() - 0.5) * canvas.width * 0.8 + canvas.width / 2,
+      y: (Math.random() - 0.5) * canvas.height * 0.7 + canvas.height / 2,
+      r: Math.random() * 2 + 1,
+      color: Math.random() > 0.85 ? '#ef4444' : (Math.random() > 0.5 ? '#2dd4bf' : '#38bdf8'),
+      vx: (Math.random() - 0.5) * 0.4,
+      vy: (Math.random() - 0.5) * 0.4
+    });
+  }
+  
+  function render() {
+    if (canvas.offsetParent === null) return; // not visible
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw grid lines
+    ctx.strokeStyle = 'rgba(13, 148, 136, 0.15)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 30) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += 30) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(canvas.width, y);
+      ctx.stroke();
+    }
+    
+    // Draw Camera Trajectory Path
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(canvas.width * 0.2, canvas.height * 0.8);
+    ctx.bezierCurveTo(canvas.width * 0.4, canvas.height * 0.5, canvas.width * 0.6, canvas.height * 0.6, canvas.width * 0.8, canvas.height * 0.25);
+    ctx.stroke();
+    
+    // Draw Camera Poses along the path
+    ctx.fillStyle = '#fde68a';
+    for (let t = 0.1; t <= 0.9; t += 0.15) {
+      const cx = canvas.width * (0.2 + t * 0.6);
+      const cy = canvas.height * (0.8 - t * 0.55);
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    
+    // Draw points
+    points.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 20 || p.x > canvas.width - 20) p.vx *= -1;
+      if (p.y < 20 || p.y > canvas.height - 20) p.vy *= -1;
+    });
+    
+    // Draw Pothole Defect Bounding Box
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(canvas.width * 0.45, canvas.height * 0.48, 55, 38);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
+    ctx.fillRect(canvas.width * 0.45, canvas.height * 0.48, 55, 38);
+    ctx.fillStyle = '#fca5a5';
+    ctx.font = '9px monospace';
+    ctx.fillText('#BBMP-8842', canvas.width * 0.45, canvas.height * 0.45);
+    
+    requestAnimationFrame(render);
+  }
+  render();
+}

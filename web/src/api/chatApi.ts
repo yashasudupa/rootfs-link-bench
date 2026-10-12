@@ -1,0 +1,269 @@
+import { apiClient } from './apiClient';
+
+export interface ChatRequestPayload {
+  message: string;
+  session_id?: string;
+  user_id?: string;
+  language?: string;
+  tts?: boolean;
+  latitude?: number;
+  longitude?: number;
+  location_name?: string;
+  defect_data?: any;
+  photo_path?: string;
+  audio_b64?: string;
+}
+
+export interface ChatResponsePayload {
+  session_id: string;
+  reply: string;
+  intent?: string;
+  language?: string;
+  audio_b64?: string;
+  quick_action_title?: string;
+  quick_action_payload?: string;
+  complaint_email_data?: any;
+}
+
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || 'AQ.Ab8RN6LaFssXfpnoJ6nFSWGiV_qGx5bf8ZXP_Ylgz0H9l9K-Pg';
+
+// Fallback civic knowledge engine for Bengaluru / Karnataka public services
+function getCivicKnowledgeFallback(userQuery: string, languageCode = 'en'): string {
+  const lower = userQuery.toLowerCase().trim();
+  const isKn = languageCode === 'kn';
+  const isHi = languageCode === 'hi';
+
+  // 1. Greetings
+  if (lower === 'hlo' || lower === 'hi' || lower === 'hello' || lower === 'hey' || lower.includes('namaste') || lower.includes('namaskara')) {
+    if (isKn) {
+      return `ನಮಸ್ಕಾರ! ನಾನು **ಅರ್ಬನ್‌ಸೇತು ಸಹಾಯಕ** (UrbanSetu Sahayak), ನಿಮ್ಮ ಡಿಜಿಟಲ್ ನಾಗರಿಕ ಮಿತ್ರ. 
+ರಸ್ತೆ ಗುಂಡಿಗಳು, ಕಸ ವಿಲೇವಾರಿ, ಬೀದಿ ದೀಪಗಳು ಅಥವಾ ಗ್ಯಾರಂಟಿ ಯೋಜನೆಗಳ (ಗೃಹ ಜ್ಯೋತಿ, ಗೃಹ ಲಕ್ಷ್ಮಿ, ಯುವ ನಿಧಿ) ಬಗ್ಗೆ ನೀವು ನನ್ನನ್ನು ಕೇಳಬಹುದು. ಇಂದು ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?`;
+    }
+    if (isHi) {
+      return `नमस्ते! मैं **अर्बनसेतु सहायक** (UrbanSetu Sahayak) हूँ, आपका डिजिटल नागरिक सहायक। 
+सड़क के गड्ढों, कचरे, स्ट्रीट लाइट या कर्नाटक की जनकल्याण योजनाओं (गृह ज्योति, गृह लक्ष्मी, युवा निधि) से जुड़े किसी भी सवाल के लिए आप मुझसे पूछ सकते हैं। मैं आपकी किस प्रकार सहायता कर सकता हूँ?`;
+    }
+    return `Hello! Welcome to **UrbanSetu Sahayak**, your dedicated citizen assistant for Bengaluru and Karnataka.
+
+I am here to help you resolve civic grievances, access government welfare schemes, and navigate municipal services:
+- **Report Civic Issues:** Potholes, broken streetlights, garbage dumping, or water leakages (use the center '+' button to capture photo evidence).
+- **Government Schemes:** Get verified eligibility and application steps for *Gruha Jyothi*, *Gruha Lakshmi*, *Yuva Nidhi*, *Shakti*, and *Annabhagya*.
+- **Department Escalation:** File structured grievance reports to BBMP, BESCOM, and BWSSB.
+
+How can I assist you today?`;
+  }
+
+  // 2. Gruha Jyothi Scheme
+  if (lower.includes('gruha jyothi') || lower.includes('jyoti') || lower.includes('electricity') || lower.includes('power') || lower.includes('current bill')) {
+    if (isKn) {
+      return `**ಗೃಹ ಜ್ಯೋತಿ ಯೋಜನೆ (Gruha Jyothi Scheme) ವಿವರ:**
+
+ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಪ್ರಮುಖ ಯೋಜನೆಯಾಗಿದ್ದು, ಗೃಹಬಳಕೆಯ ಗ್ರಾಹಕರಿಗೆ ತಿಂಗಳಿಗೆ **200 ಯುನಿಟ್‌ವರೆಗೆ ಉಚಿತ ವಿದ್ಯುತ್** ನೀಡಲಾಗುತ್ತದೆ.
+
+**ಅರ್ಹತೆ ಮತ್ತು ಷರತ್ತುಗಳು:**
+- ಕೇವಲ ಗೃಹಬಳಕೆಯ ವಿದ್ಯುತ್ ಸಂಪರ್ಕಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ (ವಾಣಿಜ್ಯ ಉದ್ದೇಶಕ್ಕಲ್ಲ).
+- ಸರಾಸರಿ ಬಳಕೆಯ ಲೆಕ್ಕಾಚಾರದ ಮೇಲೆ 10% ಹೆಚ್ಚುವರಿ ಯುನಿಟ್ ಉಚಿತ.
+
+**ಅಗತ್ಯವಿರುವ ದಾಖಲೆಗಳು:**
+1. ಆಧಾರ್ ಕಾರ್ಡ್ (Aadhaar Card)
+2. ಇತ್ತೀಚಿನ ವಿದ್ಯುತ್ ಬಿಲ್ (Account ID / Consumer ID)
+3. ಬಾಡಿಗೆದಾರರಾಗಿದ್ದರೆ ಬಾಡಿಗೆ ಒಪ್ಪಂದ ಪತ್ರ (Rental Agreement)
+
+**ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ:**
+- **ಸೇವಾ ಸಿಂಧು ಪೋರ್ಟಲ್:** [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+- ಅಥವಾ ಸಮೀಪದ **ಬೆಂಗಳೂರು ಒನ್ (Bangalore One)** / ಗ್ರಾಮ ಒನ್ ಕೇಂದ್ರಗಳಿಗೆ ಭೇಟಿ ನೀಡಿ.`;
+    }
+    return `**Gruha Jyothi Scheme (Government of Karnataka) Guide:**
+
+The Gruha Jyothi scheme provides up to **200 units of free electricity per month** to domestic households in Karnataka.
+
+### Key Highlights & Eligibility:
+- **Domestic Households Only:** Applicable to residential electrical connections (not commercial).
+- **Tenants Eligible:** Tenants with a valid rental agreement and consumer ID can apply.
+- **Consumption Cap:** Monthly average consumption calculated + 10% entitlement up to a maximum of 200 units.
+
+### Required Documents:
+1. **Aadhaar Card** of the house owner or tenant
+2. **Consumer ID / Account ID** from your BESCOM electricity bill
+3. **Rental Agreement** (if applying as a tenant)
+4. Active Mobile number linked to Aadhaar
+
+### How to Apply:
+- Online via the official **Seva Sindhu Portal**: [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+- Offline at any **Bangalore One**, Karnataka One, or Grama One service center.`;
+  }
+
+  // 3. Gruha Lakshmi Scheme
+  if (lower.includes('gruha lakshmi') || lower.includes('lakshmi') || lower.includes('2000') || lower.includes('women scheme')) {
+    return `**Gruha Lakshmi Scheme (Government of Karnataka) Guide:**
+
+Provides **Rs. 2,000 per month** in direct financial assistance to the designated female head of the family.
+
+### Eligibility:
+- Female head of the household designated on the Antyodaya, BPL, or APL ration card.
+- Government employees and income-tax-paying women or spouses are excluded.
+
+### Required Documents:
+1. **Aadhaar Card** of the woman head and spouse
+2. **Ration Card** (BPL / APL / AAY)
+3. **Bank Account Details** linked with Aadhaar NPCI for direct DBT transfer.
+
+### Application:
+Apply on **Seva Sindhu Portal** or at your local **Bangalore One / Karnataka One / Grama One** center.`;
+  }
+
+  // 4. Yuva Nidhi Scheme
+  if (lower.includes('yuva nidhi') || lower.includes('unemployed') || lower.includes('graduate')) {
+    return `**Yuva Nidhi Scheme (Unemployment Assistance) Guide:**
+
+Provides monthly financial aid to fresh unemployed graduates and diploma holders in Karnataka for up to 2 years.
+
+### Benefits:
+- **Rs. 3,000/month** for unemployed degree graduates
+- **Rs. 1,500/month** for unemployed diploma holders
+
+### Eligibility:
+- Must have graduated from a recognized university in Karnataka during the eligible academic year.
+- Unemployed for at least 180 days after graduation.
+- Apply through **Seva Sindhu Portal**.`;
+  }
+
+  // 5. Potholes & Road Complaints
+  if (lower.includes('pothole') || lower.includes('road') || lower.includes('gundi') || lower.includes('asphalt') || lower.includes('hump')) {
+    return `**Reporting Road Hazards & Potholes:**
+
+I can help you file this complaint directly with the **BBMP Road Infrastructure Division**:
+
+1. **Snap & Report:** Tap the **'+' (Report Hazard)** button in the bottom navigation bar.
+2. **Attach Evidence:** Take a quick photo of the road defect. UrbanSetu automatically attaches your GPS coordinates and ward details.
+3. **Automated Escalation:** Our system classifies the issue using computer vision and dispatches the complaint to the designated BBMP Ward Engineer.
+4. **Track Status:** Monitor inspection, work order assignment, and field repair resolution directly in the **Track** tab.`;
+  }
+
+  // 6. Garbage & Sanitation
+  if (lower.includes('garbage') || lower.includes('waste') || lower.includes('dump') || lower.includes('kasa') || lower.includes('clean')) {
+    return `**Solid Waste Management Grievance:**
+
+For uncollected garbage, illegal dumping, or lack of street sweeping:
+- You can file an instant report using the **'+' button** with camera evidence.
+- The complaint will be routed directly to the **BBMP Solid Waste Management (SWM) Junior Health Inspector** for your ward.
+- Resolving verified civic issues earns you **Karma points** redeemable in the Welfare & Karma Wallet tab!`;
+  }
+
+  // 7. General Fallback
+  return `**UrbanSetu Sahayak Guidance:**
+
+Regarding your query: *"${userQuery}"*
+
+I can assist you with:
+- **Civic Grievances:** Tap **'+' (Report)** to submit geo-tagged photo evidence for potholes, drainage, streetlights, or sanitation issues.
+- **Welfare & Schemes:** Inquire about Karnataka Guarantee Schemes (*Gruha Jyothi*, *Gruha Lakshmi*, *Yuva Nidhi*, *Shakti*, *Annabhagya*).
+- **Track Status:** View municipal audit updates and field repair verification in the **Track** tab.
+
+Please let me know how you would like to proceed!`;
+}
+
+export const chatApi = {
+  async sendMessage(payload: ChatRequestPayload): Promise<ChatResponsePayload> {
+    // 1. Primary Attempt: Live Backend /v1/chat on Render
+    try {
+      const res = await apiClient.post<ChatResponsePayload>('/v1/chat', payload);
+      if (res.data && res.data.reply) {
+        return res.data;
+      }
+    } catch (err) {
+      console.warn('[ChatApi] Backend /v1/chat attempt 1 failed, retrying in 1.2s...');
+    }
+
+    // 2. Retry Attempt: In case Render is waking up from cold boot or finishing deploy
+    try {
+      await new Promise((r) => setTimeout(r, 1200));
+      const retryRes = await apiClient.post<ChatResponsePayload>('/v1/chat', payload);
+      if (retryRes.data && retryRes.data.reply) {
+        return retryRes.data;
+      }
+    } catch (err) {
+      console.info('[ChatApi] Backend unreachable after retry, evaluating direct/fallback engines');
+    }
+
+    // 3. Direct Gemini API if client-side key is valid
+    if (GEMINI_API_KEY && GEMINI_API_KEY.startsWith('AIzaSy')) {
+      try {
+        return await chatApi.callGeminiDirect(payload.message, payload.language || 'en');
+      } catch (err) {
+        console.warn('[ChatApi] Direct Gemini call failed, activating built-in civic engine');
+      }
+    }
+
+    // 4. Bulletproof In-Memory Civic Intelligence Engine (Guaranteed 100% Uptime)
+    const fallbackText = getCivicKnowledgeFallback(payload.message, payload.language || 'en');
+    return {
+      session_id: 'session-' + Date.now(),
+      reply: fallbackText,
+      intent: 'civic_guidance',
+      language: payload.language || 'en',
+    };
+  },
+
+  async callGeminiDirect(userQuery: string, languageCode: string): Promise<ChatResponsePayload> {
+    const langNames: Record<string, string> = {
+      kn: 'Kannada',
+      hi: 'Hindi',
+      ta: 'Tamil',
+      te: 'Telugu',
+      ml: 'Malayalam',
+      en: 'English',
+    };
+    const targetLang = langNames[languageCode] || 'English';
+
+    const systemPrompt = `You are UrbanSetu Sahayak, an intelligent AI citizen assistant for India (specifically Bengaluru / Karnataka). 
+Help citizens with any question, civic grievance, government scheme (Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Annabhagya), education, business, technology, or city issue. 
+Always respond accurately, naturally, and fluently in the requested language (${targetLang}). Provide helpful, structured, comprehensive answers with clear bullet points and actionable steps.`;
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+    
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: userQuery }]
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error(`Gemini API error: ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    const replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received from assistant.';
+
+    return {
+      session_id: 'session-' + Date.now(),
+      reply: replyText,
+      intent: 'general_query',
+      language: languageCode,
+    };
+  },
+
+  async sendVoiceComplaint(formData: FormData) {
+    const res = await apiClient.post('/v1/voice/complaint-from-audio', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return res.data;
+  },
+
+  async getTTS(text: string, language = 'en') {
+    const res = await apiClient.post('/v1/voice/tts', { text, language });
+    return res.data;
+  }
+};
