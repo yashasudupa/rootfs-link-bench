@@ -269,7 +269,7 @@ fun DigitalTwinScreen(
                             color = Color(0xFF64748B)
                         )
                         Text(
-                            text = "${"%.4f".format(twinSite.latitude)}° N, ${"%.4f".format(twinSite.longitude)}° E (Silk Board)",
+                            text = "${"%.4f".format(twinSite.latitude)}° N, ${"%.4f".format(twinSite.longitude)}° E (Indiranagar 100ft Road)",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF1E293B)

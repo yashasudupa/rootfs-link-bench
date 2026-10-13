@@ -77,7 +77,7 @@ const INITIAL_PINS: CivicHazardPin[] = [
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   const { profile } = useUserProfile();
   const { getLatestGrievance } = useGrievances();
   const { getExactLocation, loading: isLocating, error: locError } = useGeolocation();
@@ -183,8 +183,21 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Twin Circular Icons: Notification Bell + Profile Avatar */}
-          <div className="flex items-center gap-2">
+                    {/* Instant 1-Tap Vernacular Switcher (English / ಕನ್ನಡ) */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                const nextLang = language === 'en' ? 'kn' : 'en';
+                setLanguage(nextLang);
+                showToast(nextLang === 'kn' ? 'ಭಾಷೆ: ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ' : 'Language switched to English');
+              }}
+              className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-[10.5px] font-bold text-emerald-800 hover:bg-emerald-100 flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
+              title="One-Tap Language Toggle (English / Kannada)"
+            >
+              <span className="text-xs">🌐</span>
+              <span>{language === 'en' ? 'ಕನ್ನಡ' : 'EN'}</span>
+            </button>
+            {/* Notification Bell (36dp circle) */}
             {/* Notification Bell (36dp circle) */}
             <div className="relative">
               <button

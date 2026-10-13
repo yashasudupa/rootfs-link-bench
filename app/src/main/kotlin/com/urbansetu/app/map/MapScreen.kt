@@ -1831,7 +1831,7 @@ fun MapScreenWith3DSimEco(
             // =================================================
             Marker(
                 state = MarkerState(LatLng(primaryTwin.latitude, primaryTwin.longitude)),
-                title = "Silk Board Corridor 3D Digital Twin",
+                title = "Indiranagar 100ft Road 3D Digital Twin",
                 snippet = "Geo-Referenced Defect Site • Tap to open 3D Twin",
                 icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_CYAN),
                 zIndex = 40f,
@@ -2026,7 +2026,7 @@ fun MapScreenWith3DSimEco(
                             if (runningNavigation)
                                 "Stop Navigation"
                             else
-                                "Start 3D Navigation"
+                                "Inspect in 3D Digital Twin"
                         )
                     }
 
@@ -2314,7 +2314,7 @@ fun MapScreenWith3DSimEco(
                 )
                 Spacer(androidx.compose.ui.Modifier.width(8.dp))
                 Text(
-                    text = "Silk Board 3D Twin • Geo-Verified Defect",
+                    text = "Indiranagar 3D Twin • Geo-Verified Defect",
                     color = androidx.compose.ui.graphics.Color.White,
                     fontSize = 11.5.sp,
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold

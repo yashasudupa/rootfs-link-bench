@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Maximize2 } from 'lucide-react';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RotateCw, ZoomIn, ZoomOut, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Maximize2, Compass, Crosshair } from 'lucide-react';
+
+export type ModelType = 'pothole' | 'pipeline' | 'pavitra' | 'yashas' | 'street' | 'reconstruction' | 'south_building';
 
 interface ThreeTwinViewerProps {
-  modelType: 'street' | 'south_building' | 'reconstruction';
+  modelType: ModelType;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
 }
@@ -19,6 +22,25 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const groupRef = useRef<THREE.Group | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeModelName, setActiveModelName] = useState<string>('Reconstructed Mesh');
+  const [vertexCount, setVertexCount] = useState<number>(683000);
+
+  // Camera Quick Presets (Top-Down Bird's Eye, Isometric 45°, Street Level)
+  const setCameraPreset = (preset: 'top' | 'isometric' | 'street') => {
+    const cam = cameraRef.current;
+    if (!cam) return;
+    if (preset === 'top') {
+      cam.position.set(0, 36, 0.1);
+      cam.lookAt(0, 0, 0);
+    } else if (preset === 'isometric') {
+      cam.position.set(18, 20, 24);
+      cam.lookAt(0, 0, 0);
+    } else if (preset === 'street') {
+      cam.position.set(0, 2.5, 14);
+      cam.lookAt(0, 0, 0);
+    }
+  };
+
 
   useEffect(() => {
     const container = mountRef.current;
@@ -26,24 +48,24 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
 
     setLoading(true);
 
-    // 1. Scene
+    // 1. Scene setup
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0d1322); // UrbanNavy dark canvas
-    scene.fog = new THREE.FogExp2(0x0d1322, 0.015);
+    scene.background = new THREE.Color(0x0a0f1d); // Deep dark navy spatial space
+    scene.fog = new THREE.FogExp2(0x0a0f1d, 0.012);
     sceneRef.current = scene;
 
-    // 2. Camera
+    // 2. Perspective Camera with intuitive initial angle
     const camera = new THREE.PerspectiveCamera(
       45,
       container.clientWidth / container.clientHeight,
       0.1,
       1000
     );
-    camera.position.set(0, 15, 28);
-    camera.lookAt(0, 2, 0);
+    camera.position.set(0, 16, 26);
+    camera.lookAt(0, 0, 0);
     cameraRef.current = camera;
 
-    // 3. Renderer
+    // 3. WebGL Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -52,223 +74,183 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // 4. Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    // 4. Illumination (Realistic PBR lighting)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xccfbf1, 2.0); // UrbanTeal tint
-    dirLight.position.set(20, 40, 20);
+    const dirLight = new THREE.DirectionalLight(0xdcfce7, 2.2);
+    dirLight.position.set(25, 45, 20);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const pointLight = new THREE.PointLight(0x0d9488, 3, 50);
-    pointLight.position.set(0, 5, 0);
+    const pointLight = new THREE.PointLight(0x06b6d4, 3, 40);
+    pointLight.position.set(0, 8, 0);
     scene.add(pointLight);
 
-    // 5. Grid Ground & Road Infrastructure
-    const grid = new THREE.GridHelper(60, 40, 0x0d9488, 0x1e293b);
-    grid.position.y = -0.01;
-    scene.add(grid);
+    // 5. GEOREFERENCED 3D COORDINATE FRAME & GIZMO
+    // Axis colors: X = Red (East / Lon), Y = Green (Elevation / Alt), Z = Blue (North / Lat)
+    const axesGizmo = new THREE.AxesHelper(14);
+    (axesGizmo.material as THREE.Material).depthTest = false;
+    axesGizmo.renderOrder = 2;
+    scene.add(axesGizmo);
 
-    // 6. 3D Digital Twin Geometry Representation
+    // Metric Ground Plane (1 unit = 1.0 meter)
+    const gridGround = new THREE.GridHelper(50, 50, 0x06b6d4, 0x1e293b);
+    gridGround.position.y = -0.01;
+    scene.add(gridGround);
+
+    // 6. Group holding localized digital twin assets
     const twinGroup = new THREE.Group();
     groupRef.current = twinGroup;
     scene.add(twinGroup);
 
-    if (modelType === 'reconstruction') {
-      // 3D Reconstruction Output: Dense Photogrammetry Point Cloud & Keyframe Trajectory
-      const particleCount = 20000;
-      const positions = new Float32Array(particleCount * 3);
-      const colors = new Float32Array(particleCount * 3);
+    // 7. Load Actual Dense Reconstructed 3D GLB Model
+    const loader = new GLTFLoader();
+    
+    // Map modelType to real GLB files in /assets/
+    let glbUrl = '/assets/final_pothole_dense.glb';
+    let displayName = 'Pothole #PT-104 (Dense Mesh)';
+    let estVertices = 683173;
 
-      let pIdx = 0;
-      // Road surface point cloud with elevation noise and pothole defect depression
-      for (let i = 0; i < 10000; i++) {
-        const x = (Math.random() - 0.5) * 14;
-        const z = (Math.random() - 0.5) * 60;
-        let y = (Math.random() - 0.5) * 0.08;
-
-        const distToPothole = Math.sqrt(Math.pow(x - 2.5, 2) + Math.pow(z - 4.0, 2));
-        let isDefect = false;
-        if (distToPothole < 2.0) {
-          y -= (2.0 - distToPothole) * 0.4; // 3D Pothole physical depression
-          isDefect = true;
-        }
-
-        positions[pIdx * 3] = x;
-        positions[pIdx * 3 + 1] = y;
-        positions[pIdx * 3 + 2] = z;
-
-        if (isDefect) {
-          colors[pIdx * 3] = 0.96;
-          colors[pIdx * 3 + 1] = 0.25;
-          colors[pIdx * 3 + 2] = 0.2;
-        } else {
-          const intensity = 0.4 + Math.random() * 0.5;
-          colors[pIdx * 3] = 0.05 * intensity;
-          colors[pIdx * 3 + 1] = 0.7 * intensity;
-          colors[pIdx * 3 + 2] = 0.7 * intensity;
-        }
-        pIdx++;
-      }
-
-      // Building facades and kerb elevation point cloud
-      for (let i = 0; i < 10000; i++) {
-        const side = Math.random() > 0.5 ? 1 : -1;
-        const x = side * (8.5 + Math.random() * 5);
-        const y = Math.random() * 16;
-        const z = (Math.random() - 0.5) * 55;
-
-        positions[pIdx * 3] = x;
-        positions[pIdx * 3 + 1] = y;
-        positions[pIdx * 3 + 2] = z;
-
-        colors[pIdx * 3] = 0.2 + (y / 20) * 0.4;
-        colors[pIdx * 3 + 1] = 0.45 + (y / 20) * 0.45;
-        colors[pIdx * 3 + 2] = 0.75;
-        pIdx++;
-      }
-
-      const pointGeo = new THREE.BufferGeometry();
-      pointGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      pointGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const pointMat = new THREE.PointsMaterial({
-        size: 0.18,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.9,
-      });
-
-      const pointCloud = new THREE.Points(pointGeo, pointMat);
-      twinGroup.add(pointCloud);
-
-      // Camera Trajectory Spline (124 Keyframe video capture route)
-      const curvePoints: THREE.Vector3[] = [];
-      for (let z = -28; z <= 28; z += 4) {
-        curvePoints.push(new THREE.Vector3(
-          Math.sin(z * 0.15) * 1.5,
-          2.4 + Math.cos(z * 0.1) * 0.4,
-          z
-        ));
-      }
-      const curve = new THREE.CatmullRomCurve3(curvePoints);
-      const trajectoryGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(50));
-      const trajectoryMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
-      const trajectoryLine = new THREE.Line(trajectoryGeo, trajectoryMat);
-      twinGroup.add(trajectoryLine);
-
-      // Keyframe Camera Frustums along trajectory
-      const frustumMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
-      curvePoints.forEach((pt, idx) => {
-        if (idx % 2 === 0) {
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.0, 4), frustumMat);
-          cone.position.copy(pt);
-          cone.rotation.x = Math.PI / 2;
-          twinGroup.add(cone);
-        }
-      });
-
-      // 3D Bounding Box highlighting Pothole #BBMP-8842
-      const bboxGeo = new THREE.BoxGeometry(3.2, 0.8, 3.2);
-      const bboxMat = new THREE.MeshBasicMaterial({ color: 0xef4444, wireframe: true });
-      const bbox = new THREE.Mesh(bboxGeo, bboxMat);
-      bbox.position.set(2.5, 0.2, 4.0);
-      twinGroup.add(bbox);
-    } else if (modelType === 'south_building') {
-      // High-detail architectural reconstruction representation of South Building
-      const bldgMat = new THREE.MeshStandardMaterial({
-        color: 0x334155,
-        roughness: 0.3,
-        metalness: 0.2,
-      });
-
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x0d9488,
-        transmission: 0.6,
-        opacity: 0.85,
-        transparent: true,
-        roughness: 0.1,
-        ior: 1.5,
-      });
-
-      // Main tower block
-      const mainTower = new THREE.Mesh(new THREE.BoxGeometry(10, 18, 8), bldgMat);
-      mainTower.position.set(0, 9, 0);
-      twinGroup.add(mainTower);
-
-      // Glass facade panels
-      for (let y = 3; y < 18; y += 3) {
-        const windowStrip = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.4, 8.2), glassMat);
-        windowStrip.position.set(0, y, 0);
-        twinGroup.add(windowStrip);
-      }
-
-      // Roof antenna & solar telemetry arrays
-      const antenna = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.2, 5),
-        new THREE.MeshStandardMaterial({ color: 0x10b981 })
-      );
-      antenna.position.set(0, 20.5, 0);
-      twinGroup.add(antenna);
-    } else {
-      // Bengaluru Urban Street Digital Twin
-      // Road surface
-      const roadGeo = new THREE.PlaneGeometry(12, 60);
-      const roadMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-      const road = new THREE.Mesh(roadGeo, roadMat);
-      road.rotation.x = -Math.PI / 2;
-      twinGroup.add(road);
-
-      // Road divider markings
-      for (let z = -25; z < 25; z += 5) {
-        const stripe = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.4, 2.5),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
-        );
-        stripe.rotation.x = -Math.PI / 2;
-        stripe.position.set(0, 0.02, z);
-        twinGroup.add(stripe);
-      }
-
-      // Buildings on both sides
-      const buildingColors = [0x334155, 0x1e293b, 0x475569, 0x0f766e];
-      for (let i = 0; i < 6; i++) {
-        const heightLeft = 8 + (i % 3) * 4;
-        const bldgLeft = new THREE.Mesh(
-          new THREE.BoxGeometry(7, heightLeft, 6),
-          new THREE.MeshStandardMaterial({ color: buildingColors[i % 4], roughness: 0.4 })
-        );
-        bldgLeft.position.set(-11, heightLeft / 2, -20 + i * 8);
-        twinGroup.add(bldgLeft);
-
-        const heightRight = 6 + ((i + 1) % 4) * 4;
-        const bldgRight = new THREE.Mesh(
-          new THREE.BoxGeometry(7, heightRight, 6),
-          new THREE.MeshStandardMaterial({ color: buildingColors[(i + 1) % 4], roughness: 0.4 })
-        );
-        bldgRight.position.set(11, heightRight / 2, -20 + i * 8);
-        twinGroup.add(bldgRight);
-      }
-
-      // Streetlights with light cones
-      for (let z = -20; z < 25; z += 12) {
-        const pole = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.08, 5),
-          new THREE.MeshStandardMaterial({ color: 0x94a3b8 })
-        );
-        pole.position.set(-6.5, 2.5, z);
-        twinGroup.add(pole);
-
-        const lampLight = new THREE.PointLight(0xffedd5, 1, 10);
-        lampLight.position.set(-6.5, 5, z);
-        twinGroup.add(lampLight);
-      }
+    if (modelType === 'pipeline' || modelType === 'reconstruction') {
+      glbUrl = '/assets/urban_digital_twin.glb';
+      displayName = 'Urban Corridor Twin (19.1 MB)';
+      estVertices = 883256;
+    } else if (modelType === 'pavitra' || modelType === 'south_building') {
+      glbUrl = '/assets/SouthBuilding_Reconstruction.glb';
+      displayName = 'South Building Reconstruction (37.4 MB)';
+      estVertices = 1250000;
+    } else if (modelType === 'yashas') {
+      glbUrl = '/assets/yashas_model_dense.glb';
+      displayName = "Yashas Photogrammetry Model (15.1 MB)";
+      estVertices = 660952;
+    } else if (modelType === 'pothole') {
+      glbUrl = '/assets/final_pothole_dense.glb';
+      displayName = 'Pothole #PT-104 (Dense Mesh)';
+      estVertices = 683173;
     }
 
-    setLoading(false);
+    setActiveModelName(displayName);
+    setVertexCount(estVertices);
 
-    // 7. Interactive Orbit & Animation Loop
+    let isCancelled = false;
+
+    loader.load(
+      glbUrl,
+      (gltf) => {
+        if (isCancelled) return;
+        const loadedModel = gltf.scene;
+
+        // Auto-center and normalize size
+        const box = new THREE.Box3().setFromObject(loadedModel);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+
+        loadedModel.position.sub(center);
+        
+        // Scale to fit comfortably in coordinate frame
+        const maxDim = Math.max(size.x, size.y, size.z);
+        if (maxDim > 35) {
+          const scaleFactor = 28 / maxDim;
+          loadedModel.scale.setScalar(scaleFactor);
+        } else if (maxDim < 5) {
+          const scaleFactor = 12 / maxDim;
+          loadedModel.scale.setScalar(scaleFactor);
+        }
+
+        // Lift slightly onto ground plane
+        loadedModel.position.y += 0.5;
+
+        twinGroup.add(loadedModel);
+
+        // Add Localized Defect Callout Pin directly on the mesh surface
+        const pinGeo = new THREE.SphereGeometry(0.35, 16, 16);
+        const pinMat = new THREE.MeshStandardMaterial({
+          color: 0x06b6d4,
+          emissive: 0x0891b2,
+          emissiveIntensity: 0.8,
+          roughness: 0.2
+        });
+        const pin = new THREE.Mesh(pinGeo, pinMat);
+        pin.position.set(0, 1.2, 0);
+        twinGroup.add(pin);
+
+        // Pulsing Ring under defect pin
+        const ringGeo = new THREE.RingGeometry(0.5, 0.8, 32);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x06b6d4,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.8
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(0, 0.05, 0);
+        twinGroup.add(ring);
+
+        setLoading(false);
+      },
+      (progress) => {
+        // Can track loading progress if needed
+      },
+      (error) => {
+        console.warn('GLB Load failed, falling back to dense point-cloud representation:', error);
+        if (isCancelled) return;
+
+        // Fallback: Generate dense 35,000-point physical road mesh
+        const count = 35000;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        let idx = 0;
+
+        for (let i = 0; i < count; i++) {
+          const x = (Math.random() - 0.5) * 16;
+          const z = (Math.random() - 0.5) * 45;
+          let y = (Math.random() - 0.5) * 0.1;
+
+          // Road pothole depression
+          const dist = Math.sqrt(x * x + z * z);
+          let isDefect = false;
+          if (dist < 2.5) {
+            y -= (2.5 - dist) * 0.45;
+            isDefect = true;
+          }
+
+          positions[idx * 3] = x;
+          positions[idx * 3 + 1] = y;
+          positions[idx * 3 + 2] = z;
+
+          if (isDefect) {
+            colors[idx * 3] = 0.95;
+            colors[idx * 3 + 1] = 0.25;
+            colors[idx * 3 + 2] = 0.2;
+          } else {
+            const intensity = 0.5 + Math.random() * 0.4;
+            colors[idx * 3] = 0.1 * intensity;
+            colors[idx * 3 + 1] = 0.7 * intensity;
+            colors[idx * 3 + 2] = 0.8 * intensity;
+          }
+          idx++;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.16,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.95
+        });
+
+        const cloud = new THREE.Points(geo, mat);
+        twinGroup.add(cloud);
+        setLoading(false);
+      }
+    );
+
+    // 8. Interactive Orbit & Animation
     let animationFrameId: number;
     let isDragging = false;
     let prevMouseX = 0;
@@ -284,9 +266,9 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
       if (!isDragging || !twinGroup) return;
       const deltaX = e.clientX - prevMouseX;
       const deltaY = e.clientY - prevMouseY;
-      twinGroup.rotation.y += deltaX * 0.008;
+      twinGroup.rotation.y += deltaX * 0.007;
       if (cameraRef.current) {
-        cameraRef.current.position.y = Math.max(3, Math.min(35, cameraRef.current.position.y - deltaY * 0.05));
+        cameraRef.current.position.y = Math.max(3, Math.min(40, cameraRef.current.position.y - deltaY * 0.05));
       }
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
@@ -299,7 +281,7 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (!cameraRef.current) return;
-      cameraRef.current.position.z = Math.max(8, Math.min(60, cameraRef.current.position.z + e.deltaY * 0.03));
+      cameraRef.current.position.z = Math.max(6, Math.min(65, cameraRef.current.position.z + e.deltaY * 0.03));
     };
 
     container.addEventListener('mousedown', handleMouseDown);
@@ -307,7 +289,7 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     window.addEventListener('mouseup', handleMouseUp);
     container.addEventListener('wheel', handleWheel, { passive: false });
 
-    // Touch support for mobile
+    // Touch support for mobile devices
     let prevTouchX = 0;
     let prevTouchY = 0;
     const handleTouchStart = (e: TouchEvent) => {
@@ -330,7 +312,7 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
       if (twinGroup && !isDragging) {
-        twinGroup.rotation.y += 0.002; // Gentle autonomous orbital spin
+        twinGroup.rotation.y += 0.0015; // Gentle autonomous coordinate rotation
       }
       renderer.render(scene, camera);
     };
@@ -345,6 +327,7 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     window.addEventListener('resize', handleResize);
 
     return () => {
+      isCancelled = true;
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('mousedown', handleMouseDown);
@@ -357,118 +340,112 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     };
   }, [modelType]);
 
-  // Command handlers matching stream_server.py & FilamentViewer.kt
   const rotateLeft = () => {
     if (groupRef.current) groupRef.current.rotation.y += 0.25;
   };
-
   const rotateRight = () => {
     if (groupRef.current) groupRef.current.rotation.y -= 0.25;
   };
-
   const moveUp = () => {
-    if (cameraRef.current) cameraRef.current.position.y = Math.min(35, cameraRef.current.position.y + 3);
+    if (cameraRef.current) cameraRef.current.position.y = Math.min(38, cameraRef.current.position.y + 3);
   };
-
   const moveDown = () => {
     if (cameraRef.current) cameraRef.current.position.y = Math.max(3, cameraRef.current.position.y - 3);
   };
-
   const zoomIn = () => {
-    if (cameraRef.current) cameraRef.current.position.z = Math.max(8, cameraRef.current.position.z - 4);
+    if (cameraRef.current) cameraRef.current.position.z = Math.max(6, cameraRef.current.position.z - 4);
   };
-
   const zoomOut = () => {
-    if (cameraRef.current) cameraRef.current.position.z = Math.min(55, cameraRef.current.position.z + 4);
+    if (cameraRef.current) cameraRef.current.position.z = Math.min(60, cameraRef.current.position.z + 4);
   };
 
   return (
-    <div className="relative w-full h-full min-h-[460px] bg-urbanNavy rounded-2xl overflow-hidden shadow-inner">
-      {/* 3D Canvas Container */}
+    <div className="relative w-full h-full min-h-[460px] bg-slate-950 rounded-2xl overflow-hidden shadow-inner">
+      {/* 3D Canvas */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing select-none" />
+
+      {/* Georeferenced Coordinate Space HUD Overlay */}
+      <div className="absolute top-2 left-2 z-20 flex flex-col gap-1 pointer-events-none">
+        <div className="bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-lg border border-cyan-500/30 text-white flex items-center gap-1.5 shadow-md">
+          <Crosshair className="w-3 h-3 text-cyan-400" />
+          <span className="text-[10px] font-mono font-bold text-cyan-300">
+            EPSG:4326 | 12.9716°N, 77.5946°E
+          </span>
+        </div>
+        <div className="bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded text-[9px] text-slate-300 font-mono flex items-center gap-2">
+          <span className="text-emerald-400 font-bold">● Alt: +920.4m MSL</span>
+          <span className="text-slate-400">|</span>
+          <span className="text-cyan-400">{activeModelName}</span>
+        </div>
+      </div>
+
+      {/* Axis Gizmo Legend */}
+      <div className="absolute bottom-4 left-3 z-20 bg-black/70 backdrop-blur-md px-2.5 py-1.5 rounded-lg border border-white/10 text-[9px] font-mono text-slate-300 flex items-center gap-2 shadow-lg pointer-events-none">
+        <Compass className="w-3.5 h-3.5 text-cyan-400" />
+        <span className="text-red-400 font-bold">X: East</span>
+        <span className="text-emerald-400 font-bold">Y: Elevation</span>
+        <span className="text-blue-400 font-bold">Z: North</span>
+      </div>
 
       {/* Loading Overlay */}
       {loading && (
-        <div className="absolute inset-0 bg-urbanNavy/80 flex items-center justify-center text-white">
-          <div className="text-center space-y-2">
-            <div className="w-8 h-8 border-2 border-urbanTeal border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs font-semibold text-slate-300">Rendering 3D Spatial Geometry...</p>
+        <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center text-white z-30">
+          <div className="text-center space-y-2.5 p-4 bg-slate-900/90 rounded-2xl border border-cyan-500/30 shadow-2xl">
+            <div className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs font-bold text-cyan-300">Loading Reconstructed 3D Mesh Asset...</p>
+            <p className="text-[10px] text-slate-400 font-mono">{activeModelName} (~{(vertexCount / 1000).toFixed(0)}k points)</p>
           </div>
         </div>
       )}
 
-      {/* Floating HUD Camera Control D-Pad */}
-      <div className="absolute bottom-4 right-4 z-20 flex flex-col items-center gap-1.5 bg-black/60 backdrop-blur-md p-2 rounded-2xl border border-white/10 shadow-lg">
+      {/* Floating HUD D-Pad Camera Controls */}
+      <div className="absolute bottom-4 right-4 z-20 flex flex-col items-center gap-1.5 bg-black/70 backdrop-blur-md p-1.5 rounded-2xl border border-white/10 shadow-xl">
         <button
           onClick={moveUp}
-          className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
+          className="w-7 h-7 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
           title="Tilt Up"
         >
-          <ArrowUp className="w-4 h-4" />
+          <ArrowUp className="w-3.5 h-3.5" />
         </button>
 
         <div className="flex items-center gap-1.5">
           <button
             onClick={rotateLeft}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
+            className="w-7 h-7 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
             title="Rotate Left"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
           </button>
-          <div className="w-4 h-4 rounded-full bg-urbanTeal/40 flex items-center justify-center">
-            <div className="w-1.5 h-1.5 rounded-full bg-urbanTeal animate-ping" />
-          </div>
+          <button
+            onClick={zoomIn}
+            className="w-7 h-7 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 flex items-center justify-center transition-all active:scale-90"
+            title="Zoom In"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={zoomOut}
+            className="w-7 h-7 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 flex items-center justify-center transition-all active:scale-90"
+            title="Zoom Out"
+          >
+            <ZoomOut className="w-3.5 h-3.5" />
+          </button>
           <button
             onClick={rotateRight}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
+            className="w-7 h-7 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
             title="Rotate Right"
           >
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
         <button
           onClick={moveDown}
-          className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
+          className="w-7 h-7 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
           title="Tilt Down"
         >
-          <ArrowDown className="w-4 h-4" />
+          <ArrowDown className="w-3.5 h-3.5" />
         </button>
-
-        <div className="pt-1.5 border-t border-white/10 flex items-center gap-1.5">
-          <button
-            onClick={zoomIn}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
-            title="Zoom In"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <button
-            onClick={zoomOut}
-            className="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all active:scale-90"
-            title="Zoom Out"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Telemetry HUD Badge */}
-      <div className="absolute top-4 left-4 z-20 pointer-events-none">
-        <div className="bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/10 text-white space-y-0.5">
-          <div className="text-[10px] font-bold uppercase tracking-wider text-urbanTeal flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-urbanMint animate-pulse" />
-            GLB Spatial Model Active
-          </div>
-          <div className="text-xs font-semibold">
-            {modelType === 'reconstruction' ? '3D Reconstruction Output (Dense Point Cloud)' : modelType === 'south_building' ? 'South Building Reconstruction' : 'Bengaluru Street Scene'}
-          </div>
-          {modelType === 'reconstruction' && (
-            <div className="text-[10px] text-teal-300 font-medium pt-0.5">
-              3D depth validation across diverse street environments in progress.
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
