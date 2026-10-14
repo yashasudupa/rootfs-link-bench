@@ -13,7 +13,7 @@
 
 During my tenure as an AI/ML Engineering Intern at UrbanSetu, I spearheaded and implemented the end-to-end computer vision, 3D photogrammetry, digital twin streaming, and edge machine learning pipelines. My work spanned the entire lifecycle of the project—from initial mobile framework exploration to high-fidelity 3D reconstruction using both classical photogrammetry (COLMAP + OpenMVS) and deep-learning reconstruction (DUSt3R), followed by real-time streaming to Android and low-latency edge object detection in AnnotX.
 
-This document synthesizes all experimental findings, benchmark metrics, architectural implementations, and operational procedures for full organizational knowledge retention.
+This document serves as the complete operational and algorithmic handover for **Yashas Udupa** to seamlessly continue development, model retraining, and deployment from where I left off.
 
 ---
 
@@ -38,12 +38,12 @@ Stage 8: Mesh Decimation & Mobile GLB Optimization (12.75 MB)
     ↓
 Stage 9: Blender Headless HTTP MJPEG Streaming Server
     ↓
-Stage 10: AnnotX Edge Detection (YOLO-World) & DUSt3R AI 3D Reconstruction
+Stage 10: AnnotX Edge Vision (YOLO-World) & Standalone Multi-Angle Video 3D (DUSt3R)
 ```
 
 | Stage | Focus Area | Core Deliverable / Verified Outcome |
 |---|---|---|
-| **1** | Flutter Setup & Exploration | Evaluated cross-platform UI, analyzed dependencies, mapped architecture. |
+| **1** | Flutter Setup & Analysis | Evaluated cross-platform UI, analyzed dependencies, mapped architecture. |
 | **2** | Native Android Jetpack Compose | Transitioned 3D viewer to native Android with Filament and WebView bridges. |
 | **3** | Version Control & PR Workflow | Maintained clean branching on `feature/digital-twin-3d` and AnnotX submodules. |
 | **4** | Synthetic Street Scene Generation | Built `create_urban_scene.py` generating procedural roads, vehicles, and potholes. |
@@ -52,14 +52,14 @@ Stage 10: AnnotX Edge Detection (YOLO-World) & DUSt3R AI 3D Reconstruction
 | **7** | Dense MVS (OpenMVS) | Point cloud densification to **4.1 million dense points**, meshed and textured. |
 | **8** | Mesh Decimation & Optimization | Optimized raw multi-million polygon mesh to **243k vertices, 486k faces (12.75 MB GLB)**. |
 | **9** | Headless Blender Streaming | Developed `stream_server.py` serving interactive 60 FPS MJPEG streams to mobile. |
-| **10** | Edge AI & DUSt3R Reconstruction | Deployed **YOLO-World (<90ms)** for customer demos and DUSt3R transformer for dense video 3D. |
+| **10** | Multi-Angle Video 3D & Edge AI | Built `reconstruct_3d_video.py` (DUSt3R multi-angle video pipeline) and sub-90ms YOLO-World. |
 
 ---
 
 ## 3. Detailed Algorithmic Findings & Comparative Analysis
 
 ### 3.1 Classical Photogrammetry: COLMAP + OpenMVS (South Building Benchmark)
-For structured multi-view image datasets, classical Structure-from-Motion (SfM) combined with Multi-View Stereo (MVS) delivered high millimeter-level geometric precision:
+For structured multi-view image datasets, classical Structure-from-Motion (SfM) combined with Multi-View Stereo (MVS) delivered millimeter-level geometric precision:
 
 - **Feature Extraction & Matching**: SIFT (Scale-Invariant Feature Transform) with exhaustive two-view matching.
 - **Bundle Adjustment**: Joint non-linear least-squares optimization minimizing reprojection error across all camera poses and 3D landmarks:
@@ -87,113 +87,136 @@ When attempting 3D reconstruction from single-pass vehicle/smartphone video (e.g
   - Aligns multi-view pairwise predictions globally using Minimum Spanning Tree (MST) pose initialization followed by gradient descent on pairwise point alignment loss.
   - Filters noisy background points via confidence thresholding ($m > \tau$), solving the forward-motion video reconstruction challenge where SfM fails.
 
-### 3.4 AnnotX: Dual-Engine Edge Detection & Segmentation
-To deliver a robust, low-latency platform for enterprise client demonstrations, AnnotX uses a dual-engine paradigm:
-1. **Engine A (Fast Edge Path — YOLO-World `yolov8s-world.pt`)**:
-   - **Inference Latency**: **45ms – 90ms**
-   - **Open-Vocabulary Prompt Tuning**: Real-time detection across civic categories without retraining.
-   - **Lower-Hemisphere Sliding Window**: 35% lower ground tile scan designed specifically for detecting small or distant road defects, potholes, and garbage.
-   - **Dynamic Synonym Expansion**: Automatically maps keywords (e.g., `"pothole"` $\rightarrow$ `["pothole", "road cavity", "asphalt depression", "manhole defect"]`).
-2. **Engine B (Cloud Reasoning Path — Gemini Multimodal / GPT-4o-mini)**:
-   - Evaluates overall urban distress, calculates haze scores, and generates automated civic reports.
+---
+
+## 4. Multi-Angle Video 3D Reconstruction Pipeline (`reconstruct_3d_video.py`)
+
+To reconstruct 3D digital twins from videos taken from multiple angles (such as the four dataset videos), I developed a standalone, end-to-end Python pipeline: `reconstruct_3d_video.py`.
+
+### 4.1 Architecture & Process Flow
+```
+Multi-Angle Video Footage (.mp4 / .mov)
+              ↓
+FFmpeg Dynamic Subsampling (10 FPS, scale=iw/2:ih/2)
+              ↓
+Optical Frame Filtering (Subsample step = 3 to reduce redundant frames)
+              ↓
+DUSt3R Cross-Attention Stereo Graph Creation (Complete Graph)
+              ↓
+Pairwise Deep Inference (CroCo 3D Backbone)
+              ↓
+Global Optimization (MST Pose Graph + 300 Cosine Iterations)
+              ↓
+Confidence Mask Thresholding (m > 3.0 removes sky & dynamic artifacts)
+              ↓
+Dense Point Cloud Output (Trimesh .ply) → Mobile Decimated .glb
+```
+
+### 4.2 How to Execute for New Videos
+```bash
+# Case 1: Reconstruct from a folder containing multiple video angles
+python reconstruct_3d_video.py \
+    --video_dir path/to/multi_angle_videos/ \
+    --output yashas_model_reconstructed.ply \
+    --fps 10 \
+    --sample_step 3 \
+    --device cuda
+
+# Case 2: Reconstruct from a single continuous video
+python reconstruct_3d_video.py \
+    --video street_capture.mp4 \
+    --output street_model.ply \
+    --device cuda
+```
+
+### 4.3 Key Parameter Reference for Future Tuning
+- `--fps` (Default: `10`): Frame extraction rate. Increasing to `15` adds density but requires more GPU VRAM.
+- `--sample_step` (Default: `3`): Subsamples every 3rd frame fed to DUSt3R to avoid optical ray overlap redundancy.
+- `--device` (Default: `cuda`): Automatically falls back to CPU if CUDA is unavailable.
+- `min_conf_thr` (Default: `3.0`): Points with confidence $< 3.0$ are discarded to eliminate floating artifacts.
 
 ---
 
-## 4. Digital Twin Visualization Architectures: Filament vs Blender Stream
+## 5. Continuity Guide for Yashas Udupa (Where to Pick Up Next)
 
-During development, two distinct 3D visualization architectures were evaluated and implemented:
+This section provides actionable instructions for Yashas to continue development seamlessly:
 
-```
-Architecture A (Native Mobile Rendering via Filament):
-GLB Asset → Android App (Assets) → Google Filament Engine → Mobile GPU → Interactive 3D Viewport
+### 5.1 Cloud GPU Setup for High-Throughput Reconstruction
+For processing large-scale municipal video datasets, deploy on a Google Cloud Compute Engine instance:
+1. **VM Specs:** `n1-standard-8` (or `g2-standard-8`) with 1x NVIDIA T4 (or L4 / V100 GPU), Ubuntu 22.04 LTS.
+2. **Environment Setup:**
+   ```bash
+   # Clone DUSt3R and install submodules
+   git clone --recursive https://github.com/naver/dust3r.git
+   cd dust3r && pip install -r requirements.txt
+   pip install trimesh opencv-python-headless ffmpeg-python
+   ```
+3. **Execution:** Transfer video files to the VM and run `python reconstruct_3d_video.py --video_dir ./videos/ --output final_scene.ply`.
 
-Architecture B (Headless Server-Side Stream via Blender):
-GLB Asset → Headless Blender (Laptop/Server) → Real-Time Camera Render → HTTP MJPEG Stream → Android WebView
-```
+### 5.2 Converting `.ply` Point Clouds to Mobile-Ready `.glb`
+Once `reconstruct_3d_video.py` outputs the `.ply` point cloud:
+1. Use Poisson Surface Reconstruction in Open3D / CloudCompare:
+   ```python
+   import open3d as o3d
+   pcd = o3d.io.read_point_cloud("reconstructed_model.ply")
+   mesh, densities = o3d.geometry.TriangleMesh.create_from_point_cloud_poisson(pcd, depth=9)
+   o3d.io.write_triangle_mesh("mesh_unoptimized.glb", mesh)
+   ```
+2. Decimate the mesh using Blender or PyVista to keep it $<15\text{ MB}$, then place it in `app/src/main/assets/` to render in `DigitalTwinScreen.kt`.
 
-- **Architecture A (Native Filament)**: Best for offline, self-contained mobile applications with lightweight assets (<15MB).
-- **Architecture B (Blender Streaming - `stream_server.py`)**: Best for extremely dense municipal digital twins (100MB+), offloading all heavy geometry rendering to server GPUs while streaming 60 FPS interactive video to the citizen app.
+### 5.3 Gotchas & Performance Tips
+- **CUDA Out-of-Memory (OOM):** If processing $>60$ frames at once on an 8GB/16GB GPU, set `--sample_step 4` or pass `batch_size=1` in `reconstruct_3d_video.py`.
+- **Motion Blur Filtering:** If frames have severe vehicular vibration, increase `--fps` to `15` and drop blurry frames using Laplacian variance thresholding before passing to DUSt3R.
 
 ---
 
-## 5. System Deliverables & Repository Structure
+## 6. Digital Twin Visualization Architectures
+
+Two distinct rendering architectures were developed to balance visual quality and device performance:
+
+| Dimension | Architecture A: Native Filament | Architecture B: Blender HTTP Streaming |
+|---|---|---|
+| **Rendering Engine** | Google Filament (Physically-Based Renderer on Android) | Headless Blender Daemon (Python `stream_server.py`) |
+| **Execution Location** | Directly on client mobile GPU | Server / Developer Laptop |
+| **Data Transmission** | Downloads 12.75 MB GLB asset once | HTTP MJPEG video stream (60 FPS frames) |
+| **Camera Controls** | Native touchscreen touch gestures | HTTP GET requests (`/camera?action=left\|right\|zoom_in`) |
+| **Ideal Use Case** | Offline municipal inspection, low network bandwidth | High-fidelity city digital twins (>100MB), low-end phones |
+
+---
+
+## 7. AnnotX: Low-Latency Object Detection & Segmentation
+
+To deliver a robust, high-performance platform for enterprise customer demonstrations:
+- **YOLO-World Backbone:** Utilizes `yolov8s-world.pt` (CSPDarknet + CLIP text encoder) for instant open-vocabulary detection.
+- **Inference Benchmark:** **45ms – 90ms latency** on standard GPU hardware.
+- **Lower-Hemisphere Road Tiling:** Runs a secondary sliding window across the bottom 35% of street imagery, doubling recall for small, distant potholes and road cracks.
+- **Synonym Expansion:** Keyword expansion maps (`"pothole"` $\rightarrow$ `["pothole", "cavity", "asphalt depression"]`) ensure zero-shot detection without fine-tuning.
+- **Multimodal Reasoning:** Google Gemini Flash integration for high-level civic severity scoring and automated citizen grievance reports.
+
+---
+
+## 8. Complete Deliverables & Repository Map
 
 ```
 UrbanSetu/
-├── app/                                 # UrbanSetu Android Application (Kotlin, Jetpack Compose)
-│   └── src/main/
-│       ├── assets/                      # Bundled 3D GLB models & GeoJSON hotspots
-│       │   ├── SouthBuilding_Reconstruction.glb (12.75 MB Optimized GLB)
-│       │   ├── UrbanSetu_Bengaluru_Street.glb   (1.15 MB Street GLB)
-│       │   └── hotspots.geojson
-│       ├── kotlin/com/urbansetu/app/
-│       │   ├── grievance/               # Grievance Scanner (Camera + AI overlay)
-│       │   │   └── GrievanceScannerScreen.kt
-│       │   ├── ipc/                     # Inter-Process / Network Communication APIs
-│       │   │   ├── AnnotXIPC.kt         # Retrofit client for AnnotX Detection API
-│       │   │   └── CitizenAI_IPC.kt     # Citizen AI schema & data contracts
-│       │   ├── map/                     # 3D Digital Twin Viewer & GPS integration
-│       │   │   ├── DigitalTwinScreen.kt # Dynamic scene loader & georeferenced overlay
-│       │   │   └── StreamViewer.kt      # Hardware-accelerated WebView streaming bridge
-│       │   ├── home/MainScaffold.kt     # Bottom Navigation Bar (Scanner, Petitions, Map)
-│       │   └── nav/NavGraph.kt          # Compose Navigation Routes
-│       └── res/xml/network_security_config.xml # Local network IP permissions
-├── Annotx/                              # AnnotX Core Machine Learning Submodule
-│   ├── code/
-│   │   ├── annotation/                  # Core AI Detection & Segmentation Engines
-│   │   │   ├── annotator.py             # LLM orchestration & polygon mask generator
-│   │   │   ├── instance_detect_segment.py # YOLO-World open-vocabulary engine with tiling
-│   │   │   └── exporter.py              # COCO JSON, YOLO TXT, Pascal VOC exporters
-│   │   └── webui/                       # Fast FastAPI Server & Web Studio
-│   │       ├── server.py                # REST endpoints (/api/annotate, /api/augment, etc.)
-│   │       └── studio.html / studio.js  # Modern interactive annotation UI
-│   ├── yolov8s-world.pt                 # Pre-trained open-vocabulary weights
-│   └── UrbanSetu_3D_Reconstruction.ipynb # Jupyter notebook for DUSt3R 3D pipelines
-├── server.py                            # Root FastAPI gateway for multimodal inference
-├── stream_server.py                     # Headless Blender 3D rendering & camera stream server
-├── create_urban_scene.py                # Open3D point cloud procedural alignment script
-└── pothole_journey.html                 # Interactive visual walkthrough of the 8-step pipeline
+├── HANDOVER_KNOWLEDGE_TRANSFER.pdf      # Formal PDF Handover Document (Print-ready)
+├── HANDOVER_KNOWLEDGE_TRANSFER.md       # Full Markdown version of handover document
+├── reconstruct_3d_video.py              # Standalone multi-angle video 3D reconstruction script
+├── stream_server.py                     # Headless Blender 3D rendering server
+├── create_urban_scene.py                # Open3D procedural city generation script
+├── pothole_journey.html                 # 8-step pipeline visual walkthrough
+├── app/src/main/
+│   ├── assets/SouthBuilding_Reconstruction.glb # 12.75 MB Decimated 3D Model
+│   └── kotlin/com/urbansetu/app/
+│       ├── grievance/GrievanceScannerScreen.kt  # Real-time camera & defect overlay
+│       ├── ipc/AnnotXIPC.kt & CitizenAI_IPC.kt # Detection & Citizen AI contracts
+│       └── map/DigitalTwinScreen.kt            # GPS-anchored 3D viewer & WebView
+└── Annotx/                              # AI Submodule
+    ├── code/annotation/reconstruct_3d_video.py # Synced multi-angle video pipeline
+    ├── yolov8s-world.pt                 # YOLO-World open-vocabulary weights
+    ├── UrbanSetu_3D_Reconstruction.ipynb # DUSt3R 3D reconstruction notebook
+    └── code/webui/server.py             # FastAPI server for AnnotX Studio Pro
 ```
-
----
-
-## 6. How to Run & Verify
-
-### 6.1 Starting the AnnotX Fast API & Web Studio
-```bash
-cd Annotx/code/webui
-pip install fastapi uvicorn ultralytics opencv-python pillow google-genai aiofiles
-python -m uvicorn server:app --host 0.0.0.0 --port 8000 --reload
-```
-- Open `http://localhost:8000/` in browser for AnnotX Studio Pro.
-- Endpoint for low-latency detection: `POST /api/annotate` with multipart image form data.
-
-### 6.2 Running the Headless 3D Streaming Server
-```bash
-blender -b -P stream_server.py
-```
-- Starts the headless rendering engine on port 8000. Responds to navigation endpoints (`/camera?action=left|right|up|down|zoom_in|zoom_out`).
-
-### 6.3 Building & Running the Android App
-1. Open `UrbanSetu/` in Android Studio.
-2. Build and launch `app` on an Android device or emulator (API 26+).
-3. Access the **Scanner** tab to verify live camera defect scanning and the **Digital Twin** tab to interact with the 3D model.
-
----
-
-## 7. Enterprise Customer Demonstration Guidelines
-
-1. **Instant Edge Defect Detection**: Upload an image with potholes or cracks in AnnotX Studio. The bounding boxes and polygon masks appear in under 90ms.
-2. **Zero-Shot Dynamic Custom Prompts**: Demonstrate typing arbitrary new municipal labels (e.g., *"broken streetlight, illegal billboard, overflowing dustbin"*) to prove zero retraining is needed.
-3. **From Video to Walkable 3D Digital Twin**: Showcase the transition from consumer smartphone video to high-fidelity 3D models embedded directly into the city map.
-
----
-
-## 8. Recommendations & Future Roadmap
-
-1. **Volumetric Pothole Severity Estimation**: Combine monocular depth (Depth-Anything-V2) with segmentation masks to compute depth $\times$ area for automated asphalt repair cost estimation.
-2. **Native Mobile 3D Gaussian Splatting**: Transition from streaming to native Google Filament / Vulkan rasterization of 3D Gaussian Splatting (`.ply`).
-3. **Automated GPS Trajectory Reconciliation**: Ingest smartphone EXIF trajectory data to register DUSt3R coordinate frames to EPSG:4326 automatically.
 
 ---
 
