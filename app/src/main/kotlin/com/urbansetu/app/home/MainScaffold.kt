@@ -5,10 +5,12 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
+
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -135,6 +137,30 @@ fun MainScaffold() {
                     }
                 )
 
+                // GRIEVANCE SCANNER
+                NavigationBarItem(
+                    selected = currentRoute == Route.Grievance.r,
+                    onClick = {
+                        currentRoute = Route.Grievance.r
+                        nav.navigate(Route.Grievance.r) {
+                            popUpTo(nav.graph.startDestinationId) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            Icons.Filled.CameraAlt,
+                            contentDescription = "Scanner"
+                        )
+                    },
+                    label = {
+                        Text("Scanner")
+                    }
+                )
+
                 // PETITION
                 NavigationBarItem(
                     selected = currentRoute == Route.Petition.r,
@@ -150,14 +176,15 @@ fun MainScaffold() {
                     },
                     icon = {
                         Icon(
-                            Icons.Filled.Flag,
-                            contentDescription = "Petition"
+                            Icons.Filled.Assignment,
+                            contentDescription = "Petitions"
                         )
                     },
                     label = {
-                        Text("Petition")
+                        Text("Petitions")
                     }
                 )
+
             }
         }
     ) { innerPadding ->

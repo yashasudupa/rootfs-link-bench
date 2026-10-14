@@ -21,12 +21,56 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
+import androidx.compose.ui.platform.LocalContext
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.urbansetu.app.ipc.AnnotXIPC
+import com.urbansetu.app.ipc.SceneMetadata
+import kotlinx.coroutines.launch
 
 @Composable
 fun DigitalTwinScreen(navController: NavController) {
     var showFullScreen by remember { mutableStateOf(false) }
     var selectedAsset by remember { mutableStateOf<AssetMetadata?>(null) }
     var currentModel by remember { mutableStateOf("SouthBuilding_Reconstruction.glb") }
+    var nearbyScenes by remember { mutableStateOf<List<SceneMetadata>>(emptyList()) }
+    var gpsStatus by remember { mutableStateOf("Locating...") }
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                if (location != null) {
+                    gpsStatus = "GPS: ${location.latitude}, ${location.longitude}"
+                    coroutineScope.launch {
+                        try {
+                            val scenes = AnnotXIPC.api.getNearbyScenes(location.latitude, location.longitude, 5000.0)
+                            nearbyScenes = scenes
+                            if (scenes.isNotEmpty()) {
+                                currentModel = scenes.first().asset_url
+                            }
+                        } catch (e: Exception) {
+                            gpsStatus = "API Error: ${e.message}"
+                        }
+                    }
+                } else {
+                    gpsStatus = "Using simulated location (Bangalore)"
+                    coroutineScope.launch {
+                        try {
+                            // Fallback to Bangalore simulation
+                            val scenes = AnnotXIPC.api.getNearbyScenes(12.9716, 77.5946, 5000.0)
+                            nearbyScenes = scenes
+                        } catch (e: Exception) {}
+                    }
+                }
+            }
+        }
+    }
 
     if (showFullScreen) {
         Dialog(
@@ -126,7 +170,7 @@ fun DigitalTwinScreen(navController: NavController) {
                 )
             }
             
-            // Model Selector Overlay
+            // Model Selector Overlay (Now Dynamic)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -134,11 +178,14 @@ fun DigitalTwinScreen(navController: NavController) {
                     .background(Color.Black.copy(alpha = 0.5f), MaterialTheme.shapes.small)
                     .padding(4.dp)
             ) {
-                TextButton(onClick = { currentModel = "UrbanSetu_Bengaluru_Street.glb" }) {
-                    Text("City", color = if (currentModel.contains("Street")) Color.Cyan else Color.White)
-                }
-                TextButton(onClick = { currentModel = "SouthBuilding_Reconstruction.glb" }) {
-                    Text("South Building", color = if (currentModel.contains("South")) Color.Cyan else Color.White)
+                if (nearbyScenes.isEmpty()) {
+                    Text("Searching for 3D Scenes...", color = Color.White, modifier = Modifier.padding(8.dp))
+                } else {
+                    nearbyScenes.forEach { scene ->
+                        TextButton(onClick = { currentModel = scene.asset_url }) {
+                            Text(scene.name, color = if (currentModel == scene.asset_url) Color.Cyan else Color.White)
+                        }
+                    }
                 }
             }
 

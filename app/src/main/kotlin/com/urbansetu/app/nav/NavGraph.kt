@@ -12,8 +12,9 @@ import com.urbansetu.app.map.MapScreen
 import com.urbansetu.app.map.DigitalTwinScreen
 
 import com.urbansetu.app.hotspots.HotspotsScreen
-import com.urbansetu.app.petition.PetitionScreen
+import com.urbansetu.app.grievance.GrievanceScannerScreen
 import com.urbansetu.app.brands.BrandsScreen
+import com.urbansetu.app.petition.PetitionScreen
 
 sealed class Route(val r: String) {
   object DigitalTwin : Route("digital_twin")
@@ -22,6 +23,7 @@ sealed class Route(val r: String) {
 
 
   object Hotspots : Route("hotspots")
+  object Grievance : Route("grievance")
   object Petition : Route("petition")
 }
 
@@ -59,6 +61,10 @@ fun NavGraph(
       HotspotsScreen()
     }
 
+    composable(Route.Grievance.r) {
+      GrievanceScannerScreen()
+    }
+    
     composable(Route.Petition.r) {
       PetitionScreen()
     }

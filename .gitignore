@@ -20,3 +20,10 @@ local.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Archives & Logs
+*.zip
+*.log
+Annotx_light/
+colmap/
+videos/
