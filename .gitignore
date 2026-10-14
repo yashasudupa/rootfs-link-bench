@@ -20,6 +20,14 @@ local.properties
 # OS files
 .DS_Store
 Thumbs.db
+
+# Archives & Logs
+*.zip
+*.log
+Annotx_light/
+colmap/
+videos/
+
 # Python & Virtual Environments
 __pycache__/
 *.py[cod]
@@ -43,5 +51,3 @@ dist/
 !backend/dist/**
 web/.env
 web/*.local
-
-
