@@ -129,6 +129,8 @@ export const HomeMap: React.FC<HomeMapProps> = ({
       attributionControl: false,
       fadeAnimation: true,
       zoomAnimation: true,
+      scrollWheelZoom: false,
+      touchZoom: false,
     });
 
     // Google Maps tiles (Roadmap 'm', Satellite 's', or Hybrid 'y')

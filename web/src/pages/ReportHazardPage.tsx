@@ -6,6 +6,9 @@ import {
   Crosshair,
   Camera,
   Upload,
+  Mic,
+  Radio,
+  WifiOff,
   Sparkles,
   X,
   CheckCircle,
@@ -15,6 +18,7 @@ import {
   Share2
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useSpeech } from '../hooks/useSpeech';
 import { useGrievances } from '../context/GrievanceContext';
 import { useWallet } from '../context/WalletContext';
 import { useGeolocation, reverseGeocodeCoords, BENGALURU_DEFAULT } from '../hooks/useGeolocation';
@@ -32,7 +36,10 @@ const CIVIC_CATEGORIES = [
 
 export const ReportHazardPage: React.FC = () => {
   const navigate = useNavigate();
-  const { strings } = useLanguage();
+  const { language, strings } = useLanguage();
+  const { isListening, startListening } = useSpeech(language);
+  const [upvotedNearby, setUpvotedNearby] = useState(false);
+  const [isOfflineQueued, setIsOfflineQueued] = useState(false);
   const { addGrievance } = useGrievances();
   const { addPoints } = useWallet();
   const { getExactLocation, loading: isLocating } = useGeolocation();
@@ -48,6 +55,21 @@ export const ReportHazardPage: React.FC = () => {
   });
   const [description, setDescription] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
+
+  
+  const handleVoiceWalkieTalkie = () => {
+    startListening((transcript) => {
+      setDescription((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      if (transcript.toLowerCase().includes('pothole') || transcript.toLowerCase().includes('hole')) {
+        setSelectedCategory('Pothole');
+      } else if (transcript.toLowerCase().includes('light') || transcript.toLowerCase().includes('bulb')) {
+        setSelectedCategory('Broken Streetlight');
+      } else if (transcript.toLowerCase().includes('garbage') || transcript.toLowerCase().includes('waste')) {
+        setSelectedCategory('Garbage Dump');
+      }
+      setAiAnalysisNote(`🎙️ Voice Transcribed: "${transcript}"`);
+    });
+  };
 
   // Photo capture / upload states
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -183,6 +205,25 @@ export const ReportHazardPage: React.FC = () => {
 
     setIsSubmitting(true);
     const categoryToSave = isCustom ? (customCategory.trim() || 'Civic Issue') : selectedCategory;
+
+    // Check if network is offline -> Queue to LocalStorage Optimistically
+    if (!navigator.onLine) {
+      const offlineQueue = JSON.parse(localStorage.getItem('urbansetu_offline_queue') || '[]');
+      const offlineItem = {
+        id: `#US-OFFLINE-${Date.now().toString(36).toUpperCase()}`,
+        category: categoryToSave,
+        location: address,
+        description,
+        timestamp: new Date().toISOString()
+      };
+      offlineQueue.push(offlineItem);
+      localStorage.setItem('urbansetu_offline_queue', JSON.stringify(offlineQueue));
+      addPoints(30);
+      setIsOfflineQueued(true);
+      setSubmittedCaseId(offlineItem.id);
+      setIsSubmitting(false);
+      return;
+    }
 
     // 1. Submit to local context manager
     const newId = addGrievance(categoryToSave, address, description, photoPreview || undefined);

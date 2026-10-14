@@ -22,6 +22,7 @@ export const TrackingPage: React.FC = () => {
   const { strings } = useLanguage();
   const { grievances } = useGrievances();
 
+  const [sliderPos, setSliderPos] = useState(50);
   const [selectedCaseId, setSelectedCaseId] = useState<string>(
     grievances[0]?.id || '#BBMP-8842'
   );
@@ -143,19 +144,78 @@ export const TrackingPage: React.FC = () => {
                 "{activeGrievance.description}"
               </p>
 
-              {/* Photo Evidence if present */}
-              {activeGrievance.photoUri && (
-                <div className="rounded-xl overflow-hidden border border-urbanBorder max-h-48 bg-slate-100">
+              {/* Interactive Draggable "Before vs After" Split-Screen Slider */}
+              <div className="rounded-2xl overflow-hidden border border-urbanBorder bg-slate-900 relative shadow-sm">
+                <div className="px-3 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-white">
+                  <div className="flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[10px] font-bold uppercase tracking-wider font-mono">
+                      Interactive Quality Audit Slider
+                    </span>
+                  </div>
+                  <span className="text-[10px] text-slate-400">Drag handle left/right ◄►</span>
+                </div>
+
+                <div className="relative w-full h-52 select-none overflow-hidden touch-none">
+                  {/* AFTER Image (Background full: Repaired Asphalt) */}
                   <img
-                    src={activeGrievance.photoUri}
-                    alt="Civic Defect Proof"
-                    className="w-full h-44 object-cover"
+                    src="/asphalt_repair_after.jpg"
+                    alt="After: BBMP Hot-Mix Road Repair"
+                    className="absolute inset-0 w-full h-full object-cover"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/pothole_evidence.jpg';
+                      (e.target as HTMLImageElement).src = '/SouthBuilding_preview.png';
                     }}
                   />
+                  <div className="absolute top-2 right-2 px-2 py-0.5 rounded bg-emerald-700/90 text-white text-[9px] font-bold uppercase tracking-wider shadow">
+                    ✓ AFTER (REPAIRED)
+                  </div>
+
+                  {/* BEFORE Image (Clipped overlay: Original Pothole) */}
+                  <div
+                    className="absolute inset-0 overflow-hidden"
+                    style={{ clipPath: `polygon(0 0, ${sliderPos}% 0, ${sliderPos}% 100%, 0 100%)` }}
+                  >
+                    <img
+                      src={activeGrievance.photoUri || '/pothole_evidence.jpg'}
+                      alt="Before: Original Pothole Hazard"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/pothole_evidence.jpg';
+                      }}
+                    />
+                    <div className="absolute top-2 left-2 px-2 py-0.5 rounded bg-red-600/90 text-white text-[9px] font-bold uppercase tracking-wider shadow">
+                      ⚠ BEFORE (HAZARD)
+                    </div>
+                  </div>
+
+                  {/* Central Divider Line and Grab Handle */}
+                  <div
+                    className="absolute top-0 bottom-0 w-1 bg-white cursor-ew-resize shadow-[0_0_10px_rgba(0,0,0,0.5)] z-20 flex items-center justify-center"
+                    style={{ left: `${sliderPos}%` }}
+                  >
+                    <div className="w-7 h-7 rounded-full bg-white text-urbanNavy border-2 border-urbanTeal shadow-lg flex items-center justify-center text-xs font-bold">
+                      ↔
+                    </div>
+                  </div>
+
+                  {/* Transparent Drag Input Overlay */}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={sliderPos}
+                    onChange={(e) => setSliderPos(Number(e.target.value))}
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30"
+                    title="Slide to compare Before and After"
+                  />
                 </div>
-              )}
+
+                <div className="px-3 py-1.5 bg-slate-900 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-300">
+                  <span>Defect: Indiranagar 100ft Road</span>
+                  <span className="text-emerald-400 font-bold">BBMP Grade-A Bitumen Applied</span>
+                </div>
+              </div>
+
             </div>
 
             {/* Dynamic Real-Time Resolution Timeline */}
