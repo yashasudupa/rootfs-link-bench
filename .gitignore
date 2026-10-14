@@ -26,4 +26,28 @@ Thumbs.db
 *.log
 Annotx_light/
 colmap/
-videos/
+videos/
+
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+backend/.venv/
+.env
+backend/.env
+*.env
+*.db
+backend/urbansetu.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Web Frontend
+web/node_modules/
+node_modules/
+web/dist/
+dist/
+!backend/dist/
+!backend/dist/**
+web/.env
+web/*.local

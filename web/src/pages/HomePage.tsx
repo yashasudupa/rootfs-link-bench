@@ -1,0 +1,556 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Bell,
+  User,
+  Crosshair,
+  Camera,
+  Mic,
+  Send,
+  X,
+  ArrowRight,
+  Sparkles,
+  Flame,
+  Award,
+  Store,
+  Compass,
+  FileSignature,
+  HeartHandshake,
+  CheckCircle,
+  AlertTriangle,
+  ChevronRight
+} from 'lucide-react';
+import { HomeMap } from '../components/home/HomeMap';
+import { useLanguage } from '../context/LanguageContext';
+import { useUserProfile } from '../context/UserProfileContext';
+import { useGrievances } from '../context/GrievanceContext';
+import { useGeolocation, BENGALURU_DEFAULT } from '../hooks/useGeolocation';
+import { useSpeech } from '../hooks/useSpeech';
+import { CivicHazardPin } from '../types';
+
+const INITIAL_PINS: CivicHazardPin[] = [
+  {
+    id: '#BBMP-8842',
+    title: 'Deep Pothole on 100ft Road',
+    category: 'POTHOLES',
+    lat: 12.9792,
+    lng: 77.6415,
+    status: 'BBMP ASSIGNED',
+    timeAgo: '15m ago',
+    accentColor: '#EF4444',
+    description: 'Severe road defect causing traffic slowdown and two-wheeler hazard.',
+  },
+  {
+    id: '#BBMP-8839',
+    title: 'Streetlight Failure near 12th Main',
+    category: 'LIGHTING',
+    lat: 12.9765,
+    lng: 77.6438,
+    status: 'UNDER REPAIR',
+    timeAgo: '40m ago',
+    accentColor: '#F59E0B',
+    description: 'Blacked out section of street affecting pedestrian safety.',
+  },
+  {
+    id: '#BBMP-8821',
+    title: 'BWSSB Water Main Leakage',
+    category: 'WATER',
+    lat: 12.9805,
+    lng: 77.6450,
+    status: 'INSPECTING',
+    timeAgo: '2h ago',
+    accentColor: '#2563EB',
+    description: 'Clean water line rupture creating minor flooding.',
+  },
+  {
+    id: '#BBMP-8810',
+    title: 'Garbage Blackspot Cleared',
+    category: 'WASTE',
+    lat: 12.9730,
+    lng: 77.6390,
+    status: 'RESOLVED',
+    timeAgo: '4h ago',
+    accentColor: '#10B981',
+    description: 'Sanitation team collected and sanitized the waste area.',
+  },
+];
+
+export const HomePage: React.FC = () => {
+  const navigate = useNavigate();
+  const { language, setLanguage } = useLanguage();
+  const { profile } = useUserProfile();
+  const { getLatestGrievance } = useGrievances();
+  const { getExactLocation, loading: isLocating, error: locError } = useGeolocation();
+  const { isListening, startListening } = useSpeech(language);
+
+  const [selectedFilter, setSelectedFilter] = useState<string>('ALL');
+  const [selectedPin, setSelectedPin] = useState<CivicHazardPin | null>(null);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showServices, setShowServices] = useState(false);
+  const [messengerText, setMessengerText] = useState('');
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>({
+    lat: BENGALURU_DEFAULT.lat,
+    lng: BENGALURU_DEFAULT.lng,
+  });
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    getExactLocation().then((pos) => {
+      if (pos) {
+        setUserLocation(pos);
+      }
+    });
+  }, []);
+
+  const latestGrievance = getLatestGrievance();
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
+
+  const handleRecenterGPS = async () => {
+    showToast('Acquiring live GPS fix...');
+    const pos = await getExactLocation(true);
+    if (pos) {
+      setUserLocation(pos);
+      showToast('Centered to your exact GPS location!');
+    } else if (locError) {
+      showToast(locError);
+    }
+  };
+
+  const handleVoiceInput = () => {
+    startListening((text) => {
+      setMessengerText(text);
+      showToast(`Heard: "${text}"`);
+    });
+  };
+
+  const handleSendMessage = () => {
+    const text = messengerText.trim();
+    navigate('/chat', { state: text ? { initialPrompt: text } : undefined });
+  };
+
+  const filteredPins =
+    selectedFilter === 'ALL'
+      ? INITIAL_PINS
+      : INITIAL_PINS.filter((p) => p.category === selectedFilter);
+
+  return (
+    <div className="relative w-full h-full flex flex-col overflow-hidden bg-urbanSurface select-none">
+      {/* Toast Alert Notification */}
+      {toastMsg && (
+        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-50 bg-urbanNavy text-white px-4 py-2 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2 pointer-events-none animate-fade-in whitespace-nowrap">
+          <CheckCircle className="w-3.5 h-3.5 text-urbanTeal" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* 1. MAIN INTERACTIVE CIVIC MAP (FILLS BACKGROUND 100%) */}
+      {/* ==================================================== */}
+      <div className="absolute inset-0 z-0 w-full h-full">
+        <HomeMap
+          userLocation={userLocation}
+          pins={filteredPins}
+          selectedPin={selectedPin}
+          onSelectPin={setSelectedPin}
+        />
+      </div>
+
+      {/* ==================================================== */}
+      {/* 2. TOP FLOATING APP BAR (Brand + Twin Icons + Filters) */}
+      {/* ==================================================== */}
+      <header className="absolute top-0 left-0 right-0 z-20 bg-white/95 backdrop-blur-md border-b border-urbanBorder px-3.5 pt-3 pb-2 shadow-sm flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          {/* Logo + Brand Name + Ward Tag */}
+          <div
+            onClick={() => navigate('/profile')}
+            className="flex items-center gap-2 cursor-pointer select-none"
+          >
+            <div className="w-8 h-8 rounded-lg bg-white border border-urbanBorder shadow-xs flex items-center justify-center p-0.5">
+              <img src="/urbansetu_logo.png" alt="UrbanSetu Logo" className="w-full h-full object-contain" />
+            </div>
+            <div>
+              <div className="text-sm font-bold font-serif text-urbanNavy leading-tight">
+                UrbanSetu
+              </div>
+              <div className="flex items-center gap-1 text-[8.5px] font-bold text-urbanTealDark uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-urbanTeal animate-pulse shrink-0" />
+                <span>WARD 112 • INDIRANAGAR, BENGALURU • LIVE</span>
+              </div>
+            </div>
+          </div>
+
+                    {/* Instant 1-Tap Vernacular Switcher (English / ಕನ್ನಡ) */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => {
+                const nextLang = language === 'en' ? 'kn' : 'en';
+                setLanguage(nextLang);
+                showToast(nextLang === 'kn' ? 'ಭಾಷೆ: ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ' : 'Language switched to English');
+              }}
+              className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-[10.5px] font-bold text-emerald-800 hover:bg-emerald-100 flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
+              title="One-Tap Language Toggle (English / Kannada)"
+            >
+              <span className="text-xs">🌐</span>
+              <span>{language === 'en' ? 'ಕನ್ನಡ' : 'EN'}</span>
+            </button>
+            {/* Notification Bell (36dp circle) */}
+            {/* Notification Bell (36dp circle) */}
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications(true)}
+                className="w-9 h-9 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanNavy hover:bg-slate-100 transition-colors shadow-sm"
+                title="Notifications"
+              >
+                <Bell className="w-4 h-4 text-urbanNavy" />
+              </button>
+              <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white" />
+            </div>
+
+            {/* Profile Avatar (36dp circle with language badge) */}
+            <div className="relative">
+              <button
+                onClick={() => navigate('/profile')}
+                className="w-9 h-9 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanNavy hover:bg-slate-100 transition-colors shadow-sm"
+                title="Profile & Preferences"
+              >
+                <User className="w-4 h-4 text-urbanNavy" />
+              </button>
+              <span className="absolute -top-1 -right-1 px-1 py-0.5 rounded bg-urbanTeal text-white text-[7.5px] font-extrabold uppercase tracking-tight shadow-sm">
+                {language.toUpperCase()}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Horizontal Category Filters Row */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none select-none">
+          {[
+            { id: 'ALL', label: `All Issues (${INITIAL_PINS.length})` },
+            { id: 'POTHOLES', label: '🕳️ Potholes' },
+            { id: 'LIGHTING', label: '💡 Streetlights' },
+            { id: 'WATER', label: '💧 Water' },
+            { id: 'WASTE', label: '🗑️ Garbage' },
+          ].map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setSelectedFilter(cat.id)}
+              className={`px-3 py-1 rounded-full text-[9.5px] font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
+                selectedFilter === cat.id
+                  ? 'bg-urbanNavy text-white shadow-sm'
+                  : 'bg-urbanSurface text-urbanTextSecondary hover:text-urbanNavy border border-urbanBorder'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* ==================================================== */}
+      {/* 3. FLOATING MAP ACTION CONTROLS & SELECTED PIN POPUP */}
+      {/* ==================================================== */}
+      {/* Floating Recenter GPS Button */}
+      <div className="absolute right-3 bottom-[222px] z-20">
+        <button
+          onClick={handleRecenterGPS}
+          disabled={isLocating}
+          className="w-9 h-9 rounded-full bg-white text-urbanNavy border border-urbanBorder shadow-md hover:bg-slate-50 flex items-center justify-center transition-all active:scale-95 disabled:opacity-50"
+          title="My GPS Location"
+        >
+          <Crosshair className={`w-4 h-4 text-urbanTealDark ${isLocating ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {/* Selected Pin Information Card (Popup) */}
+      {selectedPin && (
+        <div className="absolute left-2.5 right-2.5 bottom-[222px] z-30 animate-slide-up">
+          <div className="bg-white rounded-2xl border border-urbanBorder shadow-2xl p-3">
+            <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: selectedPin.accentColor }}
+                />
+                <span className="text-xs font-bold font-mono" style={{ color: selectedPin.accentColor }}>
+                  {selectedPin.id}
+                </span>
+                <span className="text-[10px] text-urbanTextMuted">{selectedPin.timeAgo}</span>
+              </div>
+              <button
+                onClick={() => setSelectedPin(null)}
+                className="w-5 h-5 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+
+            <h4 className="mt-1.5 text-xs font-bold text-urbanNavy">{selectedPin.title}</h4>
+            <p className="text-[11px] text-urbanTextSecondary mt-0.5 line-clamp-2">{selectedPin.description}</p>
+
+            <div className="mt-2 flex items-center justify-between pt-1">
+              <span
+                className="px-2 py-0.5 rounded text-[8.5px] font-bold uppercase tracking-wider"
+                style={{
+                  backgroundColor: `${selectedPin.accentColor}18`,
+                  color: selectedPin.accentColor,
+                }}
+              >
+                {selectedPin.status}
+              </span>
+
+              <button
+                onClick={() => navigate('/explore')}
+                className="px-3 py-1 rounded-full bg-urbanNavy hover:bg-urbanNavySurface text-white text-[10.5px] font-semibold flex items-center gap-1 transition-colors shadow-sm"
+              >
+                <span>Inspect on 3D Twin</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* 4. HIGH-IMPACT WIDGET 1: 1-TAP REPORT CIVIC HAZARD   */}
+      {/* ==================================================== */}
+      <div className="absolute left-2.5 right-2.5 bottom-[164px] z-20">
+        <div
+          onClick={() => navigate('/report')}
+          className="w-full h-[48px] rounded-full bg-urbanNavy border-1.5 border-red-500 shadow-lg shadow-red-500/20 px-3 flex items-center justify-between cursor-pointer hover:bg-urbanNavySurface transition-all active:scale-[0.98] select-none group"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white shadow-sm shrink-0">
+              <span className="text-sm">🚨</span>
+            </div>
+            <div className="text-left">
+              <div className="text-xs font-bold text-white tracking-tight flex items-center gap-1 leading-tight">
+                1-TAP REPORT CIVIC HAZARD
+              </div>
+              <div className="text-[8px] font-semibold text-urbanTeal leading-tight">
+                📸 Auto-detects GPS & Analyzes Photo with AI
+              </div>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-white group-hover:translate-x-1 transition-transform" />
+        </div>
+      </div>
+
+      {/* ==================================================== */}
+      {/* 5. HIGH-IMPACT WIDGET 2: LIVE GRIEVANCE TICKER       */}
+      {/* ==================================================== */}
+      <div className="absolute left-2.5 right-2.5 bottom-[122px] z-20">
+        <div className="w-full h-[36px] bg-white/95 backdrop-blur-md rounded-xl border border-urbanBorder shadow-sm px-2.5 flex items-center justify-between gap-1.5">
+          {latestGrievance ? (
+            <div
+              onClick={() => navigate('/track')}
+              className="flex items-center gap-1.5 flex-1 cursor-pointer overflow-hidden text-left"
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0 animate-pulse" />
+              <div className="truncate">
+                <div className="text-[11px] font-bold text-urbanNavy truncate leading-tight">
+                  Active: {latestGrievance.id} • {latestGrievance.category}
+                </div>
+                <div className="text-[8px] text-amber-700 font-semibold truncate leading-tight">
+                  Status: {latestGrievance.status} · Progress logged
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 flex-1 text-left">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+              <span className="text-[10.5px] text-urbanNavy font-medium truncate">
+                BBMP Ward 112: 12 Active Civic Patrols Ready
+              </span>
+            </div>
+          )}
+
+          <button
+            onClick={() => setShowServices(true)}
+            className="px-2 py-0.5 rounded-lg bg-urbanSurface border border-urbanBorder text-[9px] font-bold text-urbanTealDark hover:bg-slate-100 shrink-0 uppercase tracking-wider"
+          >
+            Services ▴
+          </button>
+        </div>
+      </div>
+
+      {/* ==================================================== */}
+      {/* 6. PERSISTENT MESSENGER ACTION BAR (WHATSAPP STYLE)  */}
+      {/* ==================================================== */}
+      <div className="absolute bottom-[70px] left-2.5 right-2.5 z-30">
+        <div className="w-full h-[44px] rounded-full bg-white border border-urbanBorder px-2 flex items-center gap-1.5 shadow-md">
+          {/* Quick Camera Launcher */}
+          <button
+            onClick={() => navigate('/report')}
+            className="w-8 h-8 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanTealDark hover:bg-slate-100 transition-colors shrink-0 shadow-xs"
+            title="Take Photo of Hazard"
+          >
+            <Camera className="w-3.5 h-3.5 text-urbanTealDark" />
+          </button>
+
+          {/* Text Input */}
+          <div className="flex-1 relative flex items-center">
+            <input
+              type="text"
+              value={messengerText}
+              onChange={(e) => setMessengerText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSendMessage();
+              }}
+              placeholder="Tell us what's wrong or ask AI..."
+              className="w-full h-8 pl-2 pr-7 rounded-full bg-transparent text-[11px] text-urbanNavy placeholder:text-slate-400 focus:outline-none"
+            />
+
+            {/* Voice Mic Trigger */}
+            <button
+              onClick={handleVoiceInput}
+              className={`absolute right-1.5 w-5 h-5 rounded-full flex items-center justify-center transition-colors ${
+                isListening ? 'bg-red-500 text-white animate-pulse' : 'text-urbanTeal hover:bg-slate-200'
+              }`}
+              title="Voice Dictation"
+            >
+              <Mic className="w-3 h-3" />
+            </button>
+          </div>
+
+          {/* Send / AI Action Button */}
+          <button
+            onClick={handleSendMessage}
+            className="w-8 h-8 rounded-full bg-urbanNavy hover:bg-urbanNavySurface text-white flex items-center justify-center transition-colors shrink-0 shadow-xs"
+            title="Send to AI Assistant"
+          >
+            {messengerText.trim() ? (
+              <Send className="w-3.5 h-3.5 text-white" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* ==================================================== */}
+      {/* 6. EXPANDABLE SERVICES BOTTOM SHEET MODAL             */}
+      {/* ==================================================== */}
+      {showServices && (
+        <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col justify-end animate-fade-in">
+          <div className="bg-urbanSurface rounded-t-[28px] max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl animate-slide-up border-t border-urbanBorder">
+            <div className="flex items-center justify-between pb-2 border-b border-urbanBorder">
+              <div>
+                <h3 className="text-base font-bold font-serif text-urbanNavy">Citizen Services & Rewards</h3>
+                <p className="text-xs text-urbanTextSecondary">Ward 112 • Indiranagar Civic Portal</p>
+              </div>
+              <button
+                onClick={() => setShowServices(false)}
+                className="w-8 h-8 rounded-full bg-white border border-urbanBorder flex items-center justify-center text-slate-500 hover:text-urbanNavy"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {[
+                { title: 'Karma Civic Wallet', desc: 'Redeem eco-points for Namma Metro & BESCOM', icon: Award, path: '/wallet', color: 'text-amber-600' },
+                { title: 'Verified Citizen Schemes', desc: 'Karnataka Guarantee & National Direct Benefits', icon: HeartHandshake, path: '/welfare', color: 'text-teal-600' },
+                { title: '3D Spatial Twin Explorer', desc: 'Inspect photogrammetric street reconstruction', icon: Compass, path: '/explore', color: 'text-blue-600' },
+                { title: 'Local Geo-fenced Brands', desc: 'Discounts from verified Indiranagar merchants', icon: Store, path: '/brands', color: 'text-purple-600' },
+                { title: 'Civic Demands & Petitions', desc: 'Community petitions for road & lighting repairs', icon: FileSignature, path: '/petitions', color: 'text-indigo-600' },
+                { title: 'Cleanliness Hotspots', desc: 'Telemetry of waste blackspots & cleaning schedules', icon: Flame, path: '/hotspots', color: 'text-rose-600' },
+              ].map((service) => {
+                const Icon = service.icon;
+                return (
+                  <div
+                    key={service.path}
+                    onClick={() => {
+                      setShowServices(false);
+                      navigate(service.path);
+                    }}
+                    className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm flex items-center justify-between cursor-pointer hover:border-urbanTeal transition-colors"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-urbanSurface border border-urbanBorder flex items-center justify-center">
+                        <Icon className={`w-5 h-5 ${service.color}`} />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-urbanNavy">{service.title}</div>
+                        <div className="text-[10px] text-urbanTextSecondary">{service.desc}</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================================================== */}
+      {/* 7. NOTIFICATIONS BOTTOM SHEET MODAL                  */}
+      {/* ==================================================== */}
+      {showNotifications && (
+        <div className="absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex flex-col justify-end animate-fade-in">
+          <div className="bg-urbanSurface rounded-t-[28px] max-h-[80vh] overflow-y-auto p-5 space-y-4 shadow-2xl animate-slide-up border-t border-urbanBorder">
+            <div className="flex items-center justify-between pb-2 border-b border-urbanBorder">
+              <div>
+                <h3 className="text-base font-bold font-serif text-urbanNavy">Ward Alerts & Notices</h3>
+                <p className="text-xs text-urbanTextSecondary">BBMP East Zone Command Center</p>
+              </div>
+              <button
+                onClick={() => setShowNotifications(false)}
+                className="w-8 h-8 rounded-full bg-white border border-urbanBorder flex items-center justify-center text-slate-500 hover:text-urbanNavy"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full uppercase">
+                    Resolution Notice
+                  </span>
+                  <span className="text-[10px] text-slate-400">20m ago</span>
+                </div>
+                <div className="text-xs font-bold text-urbanNavy mt-1.5">
+                  Garbage Blackspot Cleared at 14th Main
+                </div>
+                <p className="text-[11px] text-urbanTextSecondary mt-0.5">
+                  BBMP sanitation team completed waste evacuation and bleaching. Earn +20 Karma by verifying!
+                </p>
+                <button
+                  onClick={() => {
+                    setShowNotifications(false);
+                    navigate('/verify-resolution');
+                  }}
+                  className="mt-2 text-[10px] font-bold text-urbanTeal hover:underline"
+                >
+                  Verify Resolution & Claim 20 Pts ➔
+                </button>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full uppercase">
+                    Public Works Advisory
+                  </span>
+                  <span className="text-[10px] text-slate-400">2h ago</span>
+                </div>
+                <div className="text-xs font-bold text-urbanNavy mt-1.5">
+                  BWSSB Pipeline Maintenance on 100ft Road
+                </div>
+                <p className="text-[11px] text-urbanTextSecondary mt-0.5">
+                  Scheduled water supply interruption between 2:00 PM and 5:00 PM for valve replacement.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default HomePage;

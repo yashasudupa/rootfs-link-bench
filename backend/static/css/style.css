@@ -1,0 +1,1147 @@
+/* UrbanSetu Android App Exact Match Design System */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: #000000;
+  color: #1e293b;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+/* Phone Stage Container */
+.phone-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+  width: 100%;
+}
+
+/* Phone Hardware Bezel */
+.phone-frame {
+  width: 412px;
+  height: 870px;
+  background: #11141A;
+  border-radius: 48px;
+  padding: 12px;
+  position: relative;
+  box-shadow: 
+    0 0 0 3px #2D3340,
+    0 0 0 7px #0A0D14,
+    0 30px 80px rgba(0, 0, 0, 0.95);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hardware Notch */
+.phone-notch {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 22px;
+  background: #000;
+  border-radius: 14px;
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.notch-speaker {
+  width: 42px;
+  height: 3.5px;
+  background: #1e293b;
+  border-radius: 3px;
+}
+
+.notch-camera {
+  width: 9px;
+  height: 9px;
+  background: #0f172a;
+  border: 1.5px solid #1e293b;
+  border-radius: 50%;
+}
+
+/* Inside Phone Screen (Light Android Theme like in bento_hub_verified.png) */
+.phone-screen {
+  flex: 1;
+  background: #F8FAFC;
+  border-radius: 38px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Status Bar */
+.android-status-bar {
+  height: 40px;
+  padding: 8px 24px 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1e293b;
+  background: #F8FAFC;
+  z-index: 50;
+}
+
+.status-clock {
+  font-size: 0.82rem;
+  letter-spacing: -0.2px;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.battery-capsule {
+  width: 20px;
+  height: 10px;
+  border: 1.5px solid #1e293b;
+  border-radius: 3px;
+  padding: 1px;
+  position: relative;
+}
+
+.battery-capsule::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 2px;
+  width: 2px;
+  height: 4px;
+  background: #1e293b;
+  border-radius: 0 1px 1px 0;
+}
+
+.battery-capsule span {
+  display: block;
+  height: 100%;
+  width: 80%;
+  background: #1e293b;
+  border-radius: 1px;
+}
+
+/* App Screens */
+.app-screen {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-screen.active {
+  display: flex;
+}
+
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.screen-content::-webkit-scrollbar { display: none; }
+
+/* ===================================================================== */
+/* BENTO HUB STYLING (Exact match to bento_hub_verified.png)             */
+/* ===================================================================== */
+.bento-profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #254053;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  flex: 1;
+}
+
+.profile-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.profile-ward {
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.karma-badge-card {
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  border-radius: 16px;
+  padding: 6px 12px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.karma-badge-val {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #B45309;
+}
+
+.karma-badge-lbl {
+  font-size: 0.65rem;
+  color: #D97706;
+}
+
+/* Language Selection Pills Scroll */
+.lang-pills-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.lang-pills-scroll::-webkit-scrollbar { display: none; }
+
+.lang-pill {
+  background: #fff;
+  border: 1px solid #E2E8F0;
+  color: #334155;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+
+.lang-pill.active {
+  background: #1E293B;
+  color: #fff;
+  border-color: #1E293B;
+}
+
+/* Card 1: Citizen AI Assistant */
+.card-citizen-ai {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.ai-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ai-sparkle-icon {
+  width: 40px;
+  height: 40px;
+  background: #1E293B;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.ai-title-col {
+  flex: 1;
+}
+
+.ai-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ai-sub {
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.live-engine-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #059669;
+  background: #ECFDF5;
+  border: 1px solid #A7F3D0;
+  padding: 4px 10px;
+  border-radius: 16px;
+}
+
+.ai-input-pill {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 16px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.ai-input-pill:hover {
+  border-color: #94A3B8;
+}
+
+.chat-placeholder-icon { font-size: 0.9rem; }
+
+.chat-placeholder-text {
+  flex: 1;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.hub-mic-icon { font-size: 0.9rem; cursor: pointer; }
+
+.btn-chat-launch {
+  background: #1E293B;
+  color: #fff;
+  border: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* Card 2: Civic Action Hub */
+.card-civic-hub {
+  background: #FFFBEB;
+  border: 1px solid #FEF3C7;
+  border-radius: 22px;
+  padding: 16px;
+}
+
+.civic-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.civic-badge-yellow {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #D97706;
+  background: #FEF3C7;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+
+.civic-points-gain {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #B45309;
+  background: #FDE68A;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.civic-hub-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 4px;
+}
+
+.civic-hub-desc {
+  font-size: 0.74rem;
+  color: #475569;
+  line-height: 1.4;
+  margin-bottom: 12px;
+}
+
+.civic-chips-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.civic-chip {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.civic-chip.btn-report-orange {
+  background: #EA580C;
+  color: #fff;
+  border-color: #EA580C;
+  font-weight: 700;
+  margin-left: auto;
+}
+
+/* 2-Column Bento Grid */
+.bento-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.col-card {
+  background: #FFFFFF;
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-schemes {
+  border: 1px solid #DBEAFE;
+  background: #F8FAFC;
+}
+
+.col-icon-blue {
+  width: 38px;
+  height: 38px;
+  background: #DBEAFE;
+  color: #2563EB;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+}
+
+.col-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 3px;
+}
+
+.col-desc {
+  font-size: 0.68rem;
+  color: #64748b;
+  line-height: 1.35;
+  margin-bottom: 12px;
+}
+
+.col-link-blue {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+.card-health {
+  border: 1px solid #DCFCE7;
+  background: #F8FAFC;
+}
+
+.health-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.col-icon-green {
+  width: 38px;
+  height: 38px;
+  background: #DCFCE7;
+  color: #16A34A;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.tag-108 {
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: #FEE2E2;
+  color: #DC2626;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.col-link-green {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #16A34A;
+}
+
+/* Karma Rewards Strip Card */
+.card-karma-strip {
+  background: #FAF5FF;
+  border: 1px solid #F3E8FF;
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.karma-star-icon {
+  width: 38px;
+  height: 38px;
+  background: #E9D5FF;
+  color: #7E22CE;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.karma-strip-col { flex: 1; }
+.karma-strip-title { font-size: 0.88rem; font-weight: 700; color: #0f172a; }
+.karma-strip-sub { font-size: 0.68rem; color: #64748b; margin-top: 1px; }
+
+.btn-redeem-purple {
+  background: #7E22CE;
+  color: #fff;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* ===================================================================== */
+/* CHATGPT STYLE SCREEN (Exact match to chatgpt_active_chat.png)         */
+/* ===================================================================== */
+.chat-topbar {
+  padding: 10px 16px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chat-back-arrow {
+  background: none;
+  border: none;
+  color: #0f172a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+}
+
+.chat-sparkle-avatar {
+  width: 36px;
+  height: 36px;
+  background: #233849;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.chat-title-group {
+  flex: 1;
+}
+
+.chat-name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.chat-green-dot {
+  color: #10B981;
+  font-size: 1.2rem;
+}
+
+.chat-engine-status {
+  font-size: 0.68rem;
+  color: #64748b;
+}
+
+.chat-add-btn {
+  background: none;
+  border: none;
+  color: #1E293B;
+  cursor: pointer;
+}
+
+.chat-karma-pill {
+  background: #FEF3C7;
+  border: 1px solid #FDE68A;
+  color: #B45309;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+.chat-lang-strip {
+  padding: 8px 16px;
+  background: #FFFFFF;
+  border-bottom: 1px solid #F1F5F9;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.chat-lang-strip::-webkit-scrollbar { display: none; }
+
+.chat-pill {
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.chat-pill.active {
+  background: #1E293B;
+  color: #fff;
+  border-color: #1E293B;
+}
+
+.chat-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-row {
+  display: flex;
+  width: 100%;
+}
+
+.chat-row.user { justify-content: flex-end; }
+.chat-row.bot { justify-content: flex-start; }
+
+.bubble-user {
+  max-width: 82%;
+  background: #243B53;
+  color: #FFFFFF;
+  border-radius: 18px;
+  border-top-right-radius: 4px;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+}
+
+.bubble-time {
+  display: block;
+  font-size: 0.62rem;
+  color: #94A3B8;
+  margin-top: 4px;
+  text-align: right;
+}
+
+.bubble-thinking {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #475569;
+}
+
+.bubble-thinking .dot-1 { color: #0284C7; font-size: 1.2rem; }
+.bubble-thinking .dot-2 { color: #10B981; font-size: 1.2rem; }
+.bubble-thinking .dot-3 { color: #F59E0B; font-size: 1.2rem; }
+
+/* Bot Message Content with Authority Dispatch Box */
+.bubble-bot {
+  max-width: 86%;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  border-top-left-radius: 4px;
+  padding: 14px;
+  font-size: 0.82rem;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.bubble-bot p { margin-bottom: 6px; }
+
+.chat-authority-card {
+  margin-top: 10px;
+  background: #FFFFFF;
+  border: 1px solid #10B981;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 0.78rem;
+}
+
+.chat-authority-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: #065F46;
+}
+
+.btn-launch-email {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  background: #2563EB;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 700;
+  text-align: center;
+  padding: 8px;
+  border-radius: 10px;
+}
+
+/* Bottom ChatGPT Input Bar */
+.chatgpt-input-bar {
+  padding: 8px 12px;
+  background: #FFFFFF;
+  border-top: 1px solid #F1F5F9;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.input-action-icon {
+  background: #F1F5F9;
+  border: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.chatgpt-input-box {
+  flex: 1;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 24px;
+  padding: 10px 16px;
+  font-size: 0.84rem;
+  color: #0f172a;
+  outline: none;
+  font-family: inherit;
+}
+
+.btn-chatgpt-send {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #E2E8F0;
+  border: none;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-chatgpt-send.active {
+  background: #1E293B;
+  color: #fff;
+}
+
+/* ===================================================================== */
+/* SCREEN 3: BRANDS (Exact match to urban_app_clear.png)                 */
+/* ===================================================================== */
+.brand-hero-card {
+  background: #1F363D;
+  border-radius: 24px;
+  padding: 22px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+
+.brand-hero-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.brand-hero-sub {
+  font-size: 0.82rem;
+  color: #94A3B8;
+  margin-bottom: 14px;
+}
+
+.btn-view-offer {
+  background: #F59E0B;
+  border: none;
+  color: #000;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.brand-gift-icon {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  font-size: 2.4rem;
+  opacity: 0.6;
+}
+
+.brand-filter-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.brand-filter-row::-webkit-scrollbar { display: none; }
+
+.brand-filter-chip {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.brand-filter-chip.active {
+  background: #1E293B;
+  color: #fff;
+  border-color: #1E293B;
+}
+
+.section-heading-dark {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.featured-card {
+  background: #F1F5F9;
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.feat-brand { font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+.feat-offer { font-size: 0.74rem; font-weight: 600; color: #1e293b; margin: 2px 0; }
+.feat-terms { font-size: 0.65rem; color: #64748b; margin-bottom: 8px; }
+
+.feat-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.tag-pill {
+  font-size: 0.62rem;
+  background: #E2E8F0;
+  color: #475569;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.brand-owners-section {
+  margin-top: 10px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.owners-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.btn-outlined-brand {
+  width: 100%;
+  background: none;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1e293b;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.owners-btn-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-soft-brand {
+  flex: 1;
+  background: #E2E8F0;
+  border: none;
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+}
+
+/* ===================================================================== */
+/* MAP & 3D TWIN SCREENS                                                 */
+/* ===================================================================== */
+.map-container-mock {
+  flex: 1;
+  background: #E2E8F0 url('https://images.unsplash.com/photo-1524661135-423995f22d0b?w=600&auto=format&fit=crop&q=80') center/cover;
+  position: relative;
+}
+
+.map-pin-overlay {
+  position: absolute;
+  cursor: pointer;
+}
+
+.pin-marker {
+  font-size: 1.8rem;
+  filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+}
+
+.pin-popup {
+  position: absolute;
+  bottom: 35px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1E293B;
+  color: #fff;
+  font-size: 0.68rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.pin-popup span { color: #10B981; font-size: 0.62rem; }
+
+.btn-map-report-float {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1E293B;
+  color: #fff;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 24px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.twin-header-card {
+  background: #1E293B;
+  color: #fff;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.twin-viewer-mock {
+  height: 320px;
+  background: #0F172A;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.twin-wireframe-cube {
+  width: 100px;
+  height: 100px;
+  border: 2px dashed #38BDF8;
+  transform: rotate(45deg);
+  animation: spin 10s infinite linear;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.twin-telemetry-badge {
+  position: absolute;
+  bottom: 12px;
+  background: rgba(0,0,0,0.6);
+  color: #38BDF8;
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+
+.petition-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.petition-tag { font-size: 0.68rem; color: #64748b; font-weight: 700; margin-bottom: 4px; }
+.petition-title { font-size: 0.88rem; font-weight: 700; color: #0f172a; margin-bottom: 10px; }
+.petition-progress-bar { height: 6px; background: #E2E8F0; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.petition-progress-bar .fill { height: 100%; background: #2563EB; }
+.petition-meta { display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; color: #475569; }
+.btn-sign-petition { background: #2563EB; color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 0.7rem; cursor: pointer; }
+
+/* ===================================================================== */
+/* BOTTOM ANDROID NAVIGATION BAR (Exact match to all screenshots)        */
+/* ===================================================================== */
+.android-bottom-nav {
+  height: 64px;
+  background: #FFFFFF;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 6px;
+  z-index: 50;
+}
+
+.android-tab {
+  background: none;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: #475569;
+  cursor: pointer;
+  flex: 1;
+}
+
+.android-tab span {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.tab-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab-indicator-pill {
+  width: 52px;
+  height: 28px;
+  background: #E8E5FF;
+  color: #4338CA;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.android-tab.active {
+  color: #4338CA;
+}
+.android-tab.active .tab-icon {
+  color: #4338CA;
+}
+
+/* Android Home Navigation Indicator Bar */
+.android-home-bar {
+  height: 20px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-indicator-pill {
+  width: 72px;
+  height: 4px;
+  background: #0f172a;
+  border-radius: 4px;
+}
+
+.twin-tab-btn {
+  flex: 1;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.twin-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+.twin-tab-btn.active {
+  background: #0d9488 !important;
+  color: #ffffff !important;
+  border-color: #0d9488 !important;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.4);
+}
