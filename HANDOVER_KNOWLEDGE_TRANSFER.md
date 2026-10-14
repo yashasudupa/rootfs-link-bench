@@ -3,7 +3,7 @@
 **Author:** Pavitra Yaligar  
 **Role:** AI / ML Engineering Intern  
 **Project:** UrbanSetu & AnnotX Ecosystem  
-**Target Audience:** Yashas Udupa, Tarun, Kiran Laxman Gadekar, and the Engineering Team  
+**Supervisor & Project Lead:** Yashas Udupa  
 **Date:** October 2026  
 **Document Status:** Complete Handover for Technical Relieving Clearance  
 
@@ -28,7 +28,7 @@ Stage 3: Git/GitHub Branching & Submodule Workflow
     ↓
 Stage 4: Synthetic 3D Street Generation (Blender Python)
     ↓
-Stage 5: Silk Board Real-World Video Reconstruction Challenges
+Stage 5: Mobile Video Photogrammetry Limitations
     ↓
 Stage 6: Multi-View SfM (COLMAP) of South Building (128 Views)
     ↓
@@ -52,7 +52,7 @@ Stage 10: AnnotX Edge Detection (YOLO-World) & DUSt3R AI 3D Reconstruction
 | **7** | Dense MVS (OpenMVS) | Point cloud densification to **4.1 million dense points**, meshed and textured. |
 | **8** | Mesh Decimation & Optimization | Optimized raw multi-million polygon mesh to **243k vertices, 486k faces (12.75 MB GLB)**. |
 | **9** | Headless Blender Streaming | Developed `stream_server.py` serving interactive 60 FPS MJPEG streams to mobile. |
-| **10** | Edge AI & DUSt3R Reconstruction | Deployed **YOLO-World (<90ms)** for civic demo and DUSt3R transformer for dense video 3D. |
+| **10** | Edge AI & DUSt3R Reconstruction | Deployed **YOLO-World (<90ms)** for customer demos and DUSt3R transformer for dense video 3D. |
 
 ---
 
@@ -88,7 +88,7 @@ When attempting 3D reconstruction from single-pass vehicle/smartphone video (e.g
   - Filters noisy background points via confidence thresholding ($m > \tau$), solving the forward-motion video reconstruction challenge where SfM fails.
 
 ### 3.4 AnnotX: Dual-Engine Edge Detection & Segmentation
-To provide **Tarun** with a robust, low-latency platform for enterprise client demonstrations, AnnotX uses a dual-engine paradigm:
+To deliver a robust, low-latency platform for enterprise client demonstrations, AnnotX uses a dual-engine paradigm:
 1. **Engine A (Fast Edge Path — YOLO-World `yolov8s-world.pt`)**:
    - **Inference Latency**: **45ms – 90ms**
    - **Open-Vocabulary Prompt Tuning**: Real-time detection across civic categories without retraining.
@@ -131,7 +131,7 @@ UrbanSetu/
 │       │   │   └── GrievanceScannerScreen.kt
 │       │   ├── ipc/                     # Inter-Process / Network Communication APIs
 │       │   │   ├── AnnotXIPC.kt         # Retrofit client for AnnotX Detection API
-│       │   │   └── KiranIPC.kt          # Citizen AI schema & data contracts
+│       │   │   └── CitizenAI_IPC.kt     # Citizen AI schema & data contracts
 │       │   ├── map/                     # 3D Digital Twin Viewer & GPS integration
 │       │   │   ├── DigitalTwinScreen.kt # Dynamic scene loader & georeferenced overlay
 │       │   │   └── StreamViewer.kt      # Hardware-accelerated WebView streaming bridge
@@ -181,7 +181,7 @@ blender -b -P stream_server.py
 
 ---
 
-## 7. Customer Demonstration Guidelines (For Tarun)
+## 7. Enterprise Customer Demonstration Guidelines
 
 1. **Instant Edge Defect Detection**: Upload an image with potholes or cracks in AnnotX Studio. The bounding boxes and polygon masks appear in under 90ms.
 2. **Zero-Shot Dynamic Custom Prompts**: Demonstrate typing arbitrary new municipal labels (e.g., *"broken streetlight, illegal billboard, overflowing dustbin"*) to prove zero retraining is needed.
