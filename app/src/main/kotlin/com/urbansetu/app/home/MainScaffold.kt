@@ -15,7 +15,7 @@ object BottomBarController {
 }
 
 @Composable
-fun MainScaffold() {
+fun MainScaffold(startRoute: String = Route.Home.r) {
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination?.route ?: Route.Home.r
@@ -88,7 +88,8 @@ fun MainScaffold() {
     ) { innerPadding ->
         NavGraph(
             navController = nav,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding),
+            start = startRoute
         )
     }
 }

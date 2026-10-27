@@ -204,6 +204,33 @@ fun ExploreCityScreen(
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        // Option 2: Smart Traffic & Mobility
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFFEF3C7))
+                                .clickable { navController?.navigate("traffic") }
+                                .padding(vertical = 9.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = "🚦 Mobility",
+                                    style = UrbanBodyBold.copy(
+                                        fontSize = 12.sp,
+                                        color = Color(0xFFB45309),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -241,17 +268,18 @@ fun ExploreCityScreen(
                 }
             }
 
-            // Bottom Floating Civic Telemetry Bar
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                    .shadow(8.dp, RoundedCornerShape(16.dp)),
-                shape = RoundedCornerShape(16.dp),
-                color = UrbanNavy.copy(alpha = 0.94f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
-            ) {
+            // Bottom Floating Civic Telemetry Bar (Shown ONLY in 2D Map mode)
+            if (selectedMode == 0) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                        .shadow(8.dp, RoundedCornerShape(16.dp)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = UrbanNavy.copy(alpha = 0.94f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.15f))
+                ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -280,4 +308,5 @@ fun ExploreCityScreen(
             }
         }
     }
+}
 }

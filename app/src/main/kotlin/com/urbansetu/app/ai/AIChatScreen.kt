@@ -78,7 +78,7 @@ fun AIChatScreen(
     var inputText by remember { mutableStateOf("") }
     var isGenerating by remember { mutableStateOf(false) }
     var currentlySpeakingId by remember { mutableStateOf<String?>(null) }
-    var ttsInstance by remember { mutableStateOf<TextToSpeech?>(null) }
+    val sahayakVoice = remember { SahayakVoice.getInstance(context) }
     var attachedPhoto by remember { mutableStateOf<Bitmap?>(null) }
     var showClearConfirm by remember { mutableStateOf(false) }
 
@@ -156,18 +156,6 @@ fun AIChatScreen(
         }
     }
 
-    DisposableEffect(Unit) {
-        val tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsInstance?.language = Locale.forLanguageTag("en-IN")
-            }
-        }
-        ttsInstance = tts
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
 
     fun sendMessage(query: String) {
         val trimmed = query.trim()
@@ -367,12 +355,11 @@ fun AIChatScreen(
 
     fun toggleSpeech(id: String, text: String) {
         if (currentlySpeakingId == id) {
-            ttsInstance?.stop()
+            sahayakVoice.stop()
             currentlySpeakingId = null
         } else {
-            ttsInstance?.stop()
-            val clean = text.replace(Regex("[-*#_]"), "")
-            ttsInstance?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, id)
+            sahayakVoice.stop()
+            sahayakVoice.speak(text)
             currentlySpeakingId = id
         }
     }

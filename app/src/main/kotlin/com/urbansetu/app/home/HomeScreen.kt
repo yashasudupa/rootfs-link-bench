@@ -83,6 +83,7 @@ fun HomeScreen(
     onOpenPetitions: () -> Unit = {},
     onOpenBrands: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenTraffic: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -422,7 +423,7 @@ fun HomeScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "${UserProfileManager.ward.uppercase()} • LIVE",
+                                    text = "WARD 112 • LIVE",
                                     style = UrbanMicroUppercase.copy(
                                         fontSize = 8.sp,
                                         color = UrbanTealDark,
@@ -433,17 +434,43 @@ fun HomeScreen(
                         }
                     }
 
-                    // Notification Bell + Avatar Profile Button (Twin Matched Circular Icons)
+                    // 🚦 Mobility Action Pill + Notification Bell + Avatar Profile Button
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        // 1. Notification Icon (36dp circle)
+                        // Prominent 🚦 Mobility Button (Matching ExploreCityScreen pill styling)
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .clickable(onClick = onOpenTraffic),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color(0xFFFEF3C7),
+                            border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                            shadowElevation = 1.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "🚦 Mobility",
+                                    style = UrbanBodyBold.copy(
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFB45309),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
+
+                        // 1. Notification Icon (32dp circle)
                         Box(contentAlignment = Alignment.TopEnd) {
                             IconButton(
                                 onClick = { showNotificationsSheet = true },
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(UrbanSurface)
                                     .border(1.dp, UrbanBorder, CircleShape)
@@ -452,14 +479,14 @@ fun HomeScreen(
                                     imageVector = if (unreadAlertsCount > 0) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
                                     contentDescription = "Notifications",
                                     tint = if (unreadAlertsCount > 0) UrbanNavy else UrbanTextSecondary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
 
                             if (unreadAlertsCount > 0) {
                                 Box(
                                     modifier = Modifier
-                                        .size(9.dp)
+                                        .size(8.dp)
                                         .offset(x = (-2).dp, y = 2.dp)
                                         .clip(CircleShape)
                                         .background(Color(0xFFEF4444))
@@ -468,12 +495,12 @@ fun HomeScreen(
                             }
                         }
 
-                        // 2. Profile Icon (EXACT same 36dp circle, same background and border)
+                        // 2. Profile Icon (EXACT same 32dp circle)
                         Box(contentAlignment = Alignment.TopEnd) {
                             IconButton(
                                 onClick = onOpenProfile,
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(32.dp)
                                     .clip(CircleShape)
                                     .background(UrbanSurface)
                                     .border(1.dp, UrbanBorder, CircleShape)
@@ -482,7 +509,7 @@ fun HomeScreen(
                                     imageVector = Icons.Default.PersonOutline,
                                     contentDescription = "Profile & Language",
                                     tint = UrbanNavy,
-                                    modifier = Modifier.size(19.dp)
+                                    modifier = Modifier.size(17.dp)
                                 )
                             }
 
@@ -518,6 +545,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val filters = listOf(
+                        Pair("TRAFFIC", "🚦 Traffic Mobility"),
                         Pair("ALL", "All Issues (4)"),
                         Pair("POTHOLES", "🕳️ Potholes"),
                         Pair("LIGHTING", "💡 Streetlights"),
@@ -526,21 +554,28 @@ fun HomeScreen(
                     )
 
                     filters.forEach { (catKey, label) ->
+                        val isTraffic = catKey == "TRAFFIC"
                         val isSelected = selectedCategoryFilter == catKey
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(14.dp))
-                                .clickable { selectedCategoryFilter = catKey },
+                                .clickable {
+                                    if (isTraffic) {
+                                        onOpenTraffic()
+                                    } else {
+                                        selectedCategoryFilter = catKey
+                                    }
+                                },
                             shape = RoundedCornerShape(14.dp),
-                            color = if (isSelected) UrbanNavy else UrbanSurface,
-                            border = BorderStroke(1.dp, if (isSelected) UrbanNavy else UrbanBorder)
+                            color = if (isTraffic) Color(0xFFFEF3C7) else if (isSelected) UrbanNavy else UrbanSurface,
+                            border = BorderStroke(1.dp, if (isTraffic) Color(0xFFF59E0B) else if (isSelected) UrbanNavy else UrbanBorder)
                         ) {
                             Text(
                                 text = label,
                                 style = UrbanMicroUppercase.copy(
                                     fontSize = 8.sp,
-                                    color = if (isSelected) UrbanCard else UrbanTextSecondary,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    color = if (isTraffic) Color(0xFFB45309) else if (isSelected) UrbanCard else UrbanTextSecondary,
+                                    fontWeight = FontWeight.Bold
                                 ),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
@@ -1200,6 +1235,48 @@ fun HomeScreen(
                         }
 
                         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = UrbanTeal, modifier = Modifier.size(18.dp))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Service Card 4B: Smart Traffic & Intersection Intelligence (PRD v1.0)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .clickable {
+                            showServicesSheet = false
+                            onOpenTraffic()
+                        },
+                    shape = RoundedCornerShape(20.dp),
+                    color = UrbanCard,
+                    border = BorderStroke(1.dp, UrbanBorder),
+                    shadowElevation = 2.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(UrbanAmberLight),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.DirectionsCar, contentDescription = null, tint = UrbanAmber, modifier = Modifier.size(24.dp))
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column {
+                                Text("Smart Traffic & Rider Intelligence", style = UrbanCardTitle.copy(fontSize = 15.sp))
+                                Text("Junction Wait Estimates, Car Card & Bike Voice", style = UrbanBody.copy(fontSize = 12.sp, color = UrbanTextSecondary))
+                            }
+                        }
+
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = UrbanAmber, modifier = Modifier.size(18.dp))
                     }
                 }
 
