@@ -61,13 +61,14 @@ fun DigitalTwinScreen(
     // Engine selector: Native Filament 3D Viewer or Stream/Web Viewer
     var useFilamentEngine by remember { mutableStateOf(true) }
     
-    // Civic Evaluation Approval status state
+    // Stage 3 Civic Digital Twin Asset Lifecycle State
     var approvalStatusMap by remember { 
         mutableStateOf(
             mapOf(
-                "POTHOLE" to "Pending Municipal Action",
-                "GARBAGE" to "Dispatched to BBMP",
-                "PATCH_WORK" to "Flagged for Contractor",
+                "POTHOLE" to "Requires Verification (3 Surveys)",
+                "DRAIN" to "Desilting Work Order Dispatched",
+                "MANHOLE" to "Collar Leveling Scheduled",
+                "PATCH_WORK" to "Contractor Rectification Assigned",
                 "TRANSFORMER" to "Verified Compliant"
             )
         ) 
@@ -480,22 +481,27 @@ fun DigitalTwinScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FloatingHotspotBadge(
-                        label = "🕳️ #PT-104 (4.2cm)",
+                        label = "🕳️ US-ROAD-001 (4.2cm)",
                         isSelected = selectedAsset?.id == "POTHOLE",
                         onClick = { selectedAsset = AssetRegistry.potholeAsset }
                     )
                     FloatingHotspotBadge(
-                        label = "🗑️ #GB-209 (1.25m³)",
-                        isSelected = selectedAsset?.id == "GARBAGE",
-                        onClick = { selectedAsset = AssetRegistry.garbageAsset }
+                        label = "🌊 US-DRAIN-002 (Drain)",
+                        isSelected = selectedAsset?.id == "DRAIN",
+                        onClick = { selectedAsset = AssetRegistry.drainAsset }
                     )
                     FloatingHotspotBadge(
-                        label = "🛣️ #PW-052 (Trench)",
+                        label = "⚙️ US-UTIL-003 (Manhole)",
+                        isSelected = selectedAsset?.id == "MANHOLE",
+                        onClick = { selectedAsset = AssetRegistry.manholeAsset }
+                    )
+                    FloatingHotspotBadge(
+                        label = "🛣️ US-PATCH-004 (Trench)",
                         isSelected = selectedAsset?.id == "PATCH_WORK",
                         onClick = { selectedAsset = AssetRegistry.patchWorkAsset }
                     )
                     FloatingHotspotBadge(
-                        label = "⚡ #TR-018 (BESCOM)",
+                        label = "⚡ US-TRANS-005 (BESCOM)",
                         isSelected = selectedAsset?.id == "TRANSFORMER",
                         onClick = { selectedAsset = AssetRegistry.transformerAsset }
                     )
@@ -574,29 +580,36 @@ fun DigitalTwinScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LocalizedAssetChip(
-                label = "Pothole Defect #PT-104",
+                label = "Road Depression #US-ROAD-001",
                 tag = "4.2cm Depth • P1 Critical",
                 iconEmoji = "🕳️",
                 isSelected = selectedAsset?.id == "POTHOLE",
                 onClick = { selectedAsset = if (selectedAsset?.id == "POTHOLE") null else AssetRegistry.potholeAsset }
             )
             LocalizedAssetChip(
-                label = "Solid Waste / Dump #GB-209",
-                tag = "1.25 m³ • Sanitation",
-                iconEmoji = "🗑️",
-                isSelected = selectedAsset?.id == "GARBAGE",
-                onClick = { selectedAsset = if (selectedAsset?.id == "GARBAGE") null else AssetRegistry.garbageAsset }
+                label = "Stormwater Drain #US-DRAIN-002",
+                tag = "0.85m Culvert • SWD",
+                iconEmoji = "🌊",
+                isSelected = selectedAsset?.id == "DRAIN",
+                onClick = { selectedAsset = if (selectedAsset?.id == "DRAIN") null else AssetRegistry.drainAsset }
             )
             LocalizedAssetChip(
-                label = "Trench Patch Work #PW-052",
+                label = "Utility Manhole #US-UTIL-003",
+                tag = "0.48m Dia • BWSSB",
+                iconEmoji = "⚙️",
+                isSelected = selectedAsset?.id == "MANHOLE",
+                onClick = { selectedAsset = if (selectedAsset?.id == "MANHOLE") null else AssetRegistry.manholeAsset }
+            )
+            LocalizedAssetChip(
+                label = "Trench Cut Patch #US-PATCH-004",
                 tag = "3.2m × 1.1m • Contractor",
                 iconEmoji = "🛣️",
                 isSelected = selectedAsset?.id == "PATCH_WORK",
                 onClick = { selectedAsset = if (selectedAsset?.id == "PATCH_WORK") null else AssetRegistry.patchWorkAsset }
             )
             LocalizedAssetChip(
-                label = "Distribution Transformer #TR-018",
-                tag = "11 kV BESCOM Substation",
+                label = "BESCOM Substation #US-TRANS-005",
+                tag = "11 kV Substation • BESCOM",
                 iconEmoji = "⚡",
                 isSelected = selectedAsset?.id == "TRANSFORMER",
                 onClick = { selectedAsset = if (selectedAsset?.id == "TRANSFORMER") null else AssetRegistry.transformerAsset }
@@ -606,7 +619,7 @@ fun DigitalTwinScreen(
         Spacer(modifier = Modifier.height(18.dp))
 
         // ====================================================
-        // MUNICIPAL CIVIC AUDIT CARD
+        // MUNICIPAL CIVIC AUDIT CARD (STAGE 3 CIVIC DIGITAL TWIN)
         // ====================================================
         selectedAsset?.let { asset ->
             Card(
@@ -616,6 +629,35 @@ fun DigitalTwinScreen(
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    // Stage 3 Header Indicator
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color(0xFF0D9488).copy(alpha = 0.1f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF0D9488).copy(alpha = 0.3f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "STAGE 3 • CIVIC DIGITAL TWIN",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF0D9488)
+                            )
+                            Text(
+                                text = "Code: ${asset.code}",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -640,7 +682,8 @@ fun DigitalTwinScreen(
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = when {
-                                approvalStatusMap[asset.id]?.contains("Approved") == true -> Color(0xFFECFDF5)
+                                approvalStatusMap[asset.id]?.contains("Repaired") == true -> Color(0xFFECFDF5)
+                                approvalStatusMap[asset.id]?.contains("Dispatched") == true || approvalStatusMap[asset.id]?.contains("Assigned") == true -> Color(0xFFFEF3C7)
                                 asset.id == "POTHOLE" -> Color(0xFFFEF2F2)
                                 else -> Color(0xFFEFF6FF)
                             }
@@ -650,7 +693,8 @@ fun DigitalTwinScreen(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
-                                    approvalStatusMap[asset.id]?.contains("Approved") == true -> Color(0xFF059669)
+                                    approvalStatusMap[asset.id]?.contains("Repaired") == true -> Color(0xFF059669)
+                                    approvalStatusMap[asset.id]?.contains("Dispatched") == true || approvalStatusMap[asset.id]?.contains("Assigned") == true -> Color(0xFFD97706)
                                     asset.id == "POTHOLE" -> Color(0xFFDC2626)
                                     else -> Color(0xFF2563EB)
                                 },
@@ -714,38 +758,158 @@ fun DigitalTwinScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
+                    Spacer(Modifier.height(10.dp))
 
-                    // Action buttons for Municipal Panel
+                    // ====================================================
+                    // STAGE 3: REPEAT SURVEY OBSERVATION TIMELINE
+                    // ====================================================
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Survey Observation History (${asset.surveyHistory.size})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF334155)
+                        )
+                        Text(
+                            text = "First: ${asset.firstObservedDate}",
+                            fontSize = 10.sp,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    if (asset.surveyHistory.isEmpty()) {
+                        Text(
+                            text = "No repeat street surveys recorded yet for this asset.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF94A3B8)
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            asset.surveyHistory.forEachIndexed { index, obs ->
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFFF8FAFC),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "Survey #${index + 1} • ${obs.date}",
+                                                fontSize = 10.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF0F172A)
+                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = Color(0xFF0D9488).copy(alpha = 0.15f)
+                                            ) {
+                                                Text(
+                                                    text = obs.status,
+                                                    fontSize = 9.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF0D9488),
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = obs.details,
+                                            fontSize = 11.sp,
+                                            color = Color(0xFF475569)
+                                        )
+
+                                        Spacer(Modifier.height(4.dp))
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                text = "Confidence: ${obs.evidenceConfidence}",
+                                                fontSize = 9.5.sp,
+                                                color = Color(0xFF059669),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                text = obs.surveyorBadge,
+                                                fontSize = 9.5.sp,
+                                                color = Color(0xFF64748B)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+
+                    // Lifecycle Actions
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Button(
                             onClick = {
-                                approvalStatusMap = approvalStatusMap + (asset.id to "Approved for Remediation")
-                                showSuccessToast = "Work order dispatched for ${asset.name}"
+                                approvalStatusMap = approvalStatusMap + (asset.id to "Verified (Repeat Survey Confirmed)")
+                                showSuccessToast = "Repeat survey confirmed for ${asset.code}! Status: Verified Active Defect."
                             },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF0D9488)
-                            ),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Approve Fix", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Log Repeat Survey", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Button(
+                            onClick = {
+                                approvalStatusMap = approvalStatusMap + (asset.id to "Work Order Dispatched to BBMP")
+                                showSuccessToast = "Work order dispatched for ${asset.code}!"
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Dispatch Fix", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
 
                         OutlinedButton(
                             onClick = {
-                                if (onBackToMap != null) onBackToMap.invoke() else { navController?.popBackStack() }
+                                approvalStatusMap = approvalStatusMap + (asset.id to "Repaired & Closed (AEE Verified)")
+                                showSuccessToast = "Asset ${asset.code} verified as repaired and closed!"
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Locate on 2D Map", fontSize = 11.sp)
+                            Text("Mark Repaired", fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            if (onBackToMap != null) onBackToMap.invoke() else { navController?.popBackStack() }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Locate ${asset.code} on 2D Map", fontSize = 11.sp)
                     }
                 }
             }
@@ -917,7 +1081,7 @@ private fun AssetOverlay(
                     }
 
                     Text(
-                        text = "${asset.category.label} • $approvalStatus",
+                        text = "${asset.code} • ${asset.category.label} • $approvalStatus",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF0D9488),
                         fontWeight = FontWeight.SemiBold
