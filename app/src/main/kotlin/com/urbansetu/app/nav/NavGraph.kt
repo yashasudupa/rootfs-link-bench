@@ -25,6 +25,7 @@ import com.urbansetu.app.report.VerifyResolutionScreen
 import com.urbansetu.app.welfare.VerifiedSchemesScreen
 import com.urbansetu.app.wallet.KarmaWalletScreen
 import com.urbansetu.app.profile.ProfileScreen
+import com.urbansetu.app.traffic.TrafficMobilityScreen
 
 object AIChatBridge {
     var pendingPrompt: String? = null
@@ -48,6 +49,7 @@ sealed class Route(val r: String) {
     object DigitalTwin : Route("digital_twin")
     object Hotspots : Route("hotspots")
     object Petition : Route("petition")
+    object Traffic : Route("traffic")
 }
 
 @Composable
@@ -75,7 +77,8 @@ fun NavGraph(
                 onOpenExplore = { navController.navigate(Route.Explore.r) },
                 onOpenPetitions = { navController.navigate(Route.Petition.r) },
                 onOpenBrands = { navController.navigate(Route.Brands.r) },
-                onOpenProfile = { navController.navigate(Route.Profile.r) }
+                onOpenProfile = { navController.navigate(Route.Profile.r) },
+                onOpenTraffic = { navController.navigate(Route.Traffic.r) }
             )
         }
 
@@ -183,6 +186,10 @@ fun NavGraph(
 
         composable(Route.Petition.r) {
             PetitionScreen()
+        }
+
+        composable(Route.Traffic.r) {
+            TrafficMobilityScreen(onBack = { navController.popBackStack() })
         }
     }
 }

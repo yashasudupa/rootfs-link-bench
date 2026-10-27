@@ -174,14 +174,14 @@ object AssetRegistry {
     // Primary Georeferenced Digital Twin for the Bangalore Corridor
     val primaryTwin = GeoreferencedDigitalTwin(
         id = "DT-BLR-01",
-        title = "Silk Board Corridor 3D Digital Twin",
-        locationName = "Outer Ring Road, Silk Board Junction, Bengaluru",
-        latitude = 12.9172,
-        longitude = 77.6228,
-        modelGlbPath = "SouthBuilding_Reconstruction.glb",
-        description = "Georeferenced 3D point cloud & photogrammetry digital twin with single verified defect #PT-104 for municipal action.",
+        title = "Bengaluru Street 3D Digital Twin",
+        locationName = "100 Feet Road, Indiranagar, Bengaluru",
+        latitude = 12.9792,
+        longitude = 77.6415,
+        modelGlbPath = "street_scene_v3.glb",
+        description = "Georeferenced 3D digital twin street scene with verified civic defects for municipal action.",
         localizedAssets = listOf(potholeAsset),
-        wardName = "Ward 174 (HSR - Silk Board)",
+        wardName = "Ward 112 (Indiranagar)",
         auditId = "BLR-2026-TWIN-01"
     )
 

@@ -110,21 +110,8 @@ fun CitizenAIScreen(
     var citizenPoints by remember { mutableStateOf(340) }
     var currentlySpeakingId by remember { mutableStateOf<String?>(null) }
 
-    // TTS Engine for Natural Audio playback
-    var ttsInstance by remember { mutableStateOf<TextToSpeech?>(null) }
-
-    DisposableEffect(Unit) {
-        val tts = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ttsInstance?.language = Locale.forLanguageTag("en-IN")
-            }
-        }
-        ttsInstance = tts
-        onDispose {
-            tts.stop()
-            tts.shutdown()
-        }
-    }
+    // Unified AI Sahayak Voice Engine
+    val sahayakVoice = remember { SahayakVoice.getInstance(context) }
 
     // ChatGPT Style: Initially empty list! No old sticky message!
     val messages = remember { mutableStateListOf<ChatMessage>() }
@@ -316,14 +303,14 @@ fun CitizenAIScreen(
     }
 
     // Toggle Voice playback
+    // Toggle Voice playback using unified SahayakVoice
     fun toggleSpeech(messageId: String, text: String) {
         if (currentlySpeakingId == messageId) {
-            ttsInstance?.stop()
+            sahayakVoice.stop()
             currentlySpeakingId = null
         } else {
-            ttsInstance?.stop()
-            val clean = text.replace(Regex("[*#_\\-]"), "")
-            ttsInstance?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, messageId)
+            sahayakVoice.stop()
+            sahayakVoice.speak(text)
             currentlySpeakingId = messageId
         }
     }
@@ -488,7 +475,7 @@ fun CitizenAIScreen(
                                 IconButton(
                                     onClick = {
                                         messages.clear()
-                                        ttsInstance?.stop()
+                                        sahayakVoice.stop()
                                         currentlySpeakingId = null
                                         Toast.makeText(context, "New chat started", Toast.LENGTH_SHORT).show()
                                     }
@@ -531,7 +518,7 @@ fun CitizenAIScreen(
                                     border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFE2E8F0)),
                                     modifier = Modifier.clickable {
                                         selectedLang = lang.code
-                                        ttsInstance?.language = Locale.forLanguageTag(lang.langTag)
+                                        sahayakVoice.setLanguage(Locale.forLanguageTag(lang.langTag))
                                         Toast.makeText(context, "Language: ${lang.label}", Toast.LENGTH_SHORT).show()
                                     }
                                 ) {
@@ -925,7 +912,7 @@ fun CitizenAIScreen(
                                 border = if (isSelected) null else BorderStroke(1.dp, Color(0xFFE2E8F0)),
                                 modifier = Modifier.clickable {
                                     selectedLang = lang.code
-                                    ttsInstance?.language = Locale.forLanguageTag(lang.langTag)
+                                    sahayakVoice.setLanguage(Locale.forLanguageTag(lang.langTag))
                                     Toast.makeText(context, "Selected ${lang.label}", Toast.LENGTH_SHORT).show()
                                 }
                             ) {

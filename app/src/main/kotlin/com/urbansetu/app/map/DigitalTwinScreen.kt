@@ -39,14 +39,17 @@ fun DigitalTwinScreen(
     var showFullScreen by remember { mutableStateOf(false) }
     var selectedAsset by remember { 
         mutableStateOf<AssetMetadata?>(
-            if (initialAssetId != null) AssetRegistry.assets[initialAssetId] ?: AssetRegistry.potholeAsset
-            else AssetRegistry.potholeAsset
+            if (initialAssetId != null) AssetRegistry.assets[initialAssetId]
+            else null
         ) 
     }
     
-    // Model selection: Pavitra's reconstructed model, our pipeline dense twin, or city street
-    var currentModel by remember { mutableStateOf("SouthBuilding_Reconstruction.glb") }
+    // Model selection: Indian Street Scene V3 (street_scene_v3.glb)
+    var currentModel by remember { mutableStateOf("street_scene_v3.glb") }
     
+    // Camera Perspective: 2.5D Top-Down, 2.5D Isometric, 3D Street
+    var currentCameraView by remember { mutableStateOf(TwinCameraView.ISOMETRIC) }
+
     // Engine selector: Native Filament 3D Viewer or Stream/Web Viewer
     var useFilamentEngine by remember { mutableStateOf(true) }
     
@@ -86,6 +89,7 @@ fun DigitalTwinScreen(
                             modifier = Modifier.fillMaxSize(),
                             isFullScreen = true,
                             modelPath = currentModel,
+                            cameraView = currentCameraView,
                             onAssetSelected = { asset -> selectedAsset = asset }
                         )
                     } else {
@@ -168,163 +172,165 @@ fun DigitalTwinScreen(
     ) {
 
         // ====================================================
-        // CIVIC DIGITAL TWIN TOP BADGE & NAV
+        // UNIFIED 2.5D / 3D SPATIAL TWIN TOOLBAR
         // ====================================================
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFF0F172A),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = Color(0xFF0D9488)
-                        ) {
-                            Text(
-                                text = "CIVIC PANEL",
-                                color = Color.White,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "3D Digital Twin Evaluation",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = "Bengaluru Urban Corridor • ${twinSite.wardName}",
-                        color = Color(0xFF94A3B8),
-                        fontSize = 11.sp
-                    )
-                }
-
-                // Quick Back to 2D Map Button
-                OutlinedButton(
-                    onClick = {
-                        if (onBackToMap != null) onBackToMap.invoke() else { navController?.popBackStack() }
-                    },
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Color(0xFF14B8A6)
-                    ),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF0D9488)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    modifier = Modifier.height(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text("2D Map", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // ====================================================
-        // GEOREFERENCING TELEMETRY STRIP
-        // ====================================================
-        Surface(
-            shape = RoundedCornerShape(10.dp),
             color = Color.White,
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.LocationOn,
-                        contentDescription = null,
-                        tint = Color(0xFFEF4444),
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Column {
-                        Text(
-                            text = "Georeferenced Map Origin",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFF64748B)
+                // Row 1: Georeferenced Location & Active Asset Count
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = Color(0xFFEF4444),
+                            modifier = Modifier.size(15.dp)
                         )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "${"%.4f".format(twinSite.latitude)}° N, ${"%.4f".format(twinSite.longitude)}° E (Indiranagar 100ft Road)",
-                            fontSize = 12.sp,
+                            text = "Indiranagar Ward 112 • 12.9792° N, 77.6415° E",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF1E293B)
                         )
                     }
+
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFFECFDF5),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFA7F3D0))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF10B981))
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "4 Assets",
+                                color = Color(0xFF065F46),
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFECFDF5),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFA7F3D0))
+                // Row 2: Model Switcher (Option A Corridor, Khronos City, Dense Mesh)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
+                    val availableModels = listOf(
+                        Triple("street_scene_v3.glb", "Indian Street Scene V3", "🇮🇳"),
+                        Triple("corridor_model.glb", "Indian Road Corridor (BBMP)", "🛣️"),
+                        Triple("option_a_25d_twin.glb", "2.5D City Twin", "🏙️")
+                    )
+                    availableModels.forEach { (path, title, emoji) ->
+                        val isSelected = currentModel == path
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = if (isSelected) Color(0xFF0F172A) else Color(0xFFF1F5F9),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Color(0xFF0F172A) else Color(0xFFE2E8F0)),
+                            modifier = Modifier.clickable { currentModel = path }
+                        ) {
+                            Text(
+                                text = "$emoji $title",
+                                color = if (isSelected) Color.White else Color(0xFF334155),
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.5.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Row 3: Projection Modes (Top, 2.5D Isometric, 3D Street)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TwinCameraView.values().forEach { viewOption ->
+                        val isSelected = currentCameraView == viewOption
+                        val shortLabel = when (viewOption) {
+                            TwinCameraView.TOP_DOWN -> "Top View"
+                            TwinCameraView.ISOMETRIC -> "2.5D Isometric"
+                            TwinCameraView.STREET -> "3D Street"
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(7.dp),
+                            color = if (isSelected) Color(0xFF0D9488) else Color(0xFFF1F5F9),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Color(0xFF0F766E) else Color(0xFFE2E8F0)),
                             modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF10B981))
-                        )
-                        Spacer(Modifier.width(5.dp))
-                        Text(
-                            text = "1 Geo-Referenced Defect",
-                            color = Color(0xFF065F46),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                                .weight(1f)
+                                .clickable { currentCameraView = viewOption }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 4.5.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${viewOption.icon} $shortLabel",
+                                    color = if (isSelected) Color.White else Color(0xFF334155),
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         // ====================================================
         // 3D DIGITAL TWIN VIEWPORT (FILAMENT ENGINE)
+        // Cinematic 330dp height with high contrast architectural styling
         // ====================================================
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(380.dp)
+                .height(330.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFF334155).copy(alpha = 0.6f), RoundedCornerShape(16.dp))
         ) {
             Card(
                 modifier = Modifier.fillMaxSize(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0F172A)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0B0F19)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
                 if (useFilamentEngine) {
                     FilamentGlbViewer(
                         modifier = Modifier.fillMaxSize(),
                         modelPath = currentModel,
+                        cameraView = currentCameraView,
                         onAssetSelected = { asset -> selectedAsset = asset }
                     )
                 } else {
@@ -332,103 +338,122 @@ fun DigitalTwinScreen(
                 }
             }
 
-            // Top-Left: Model & Engine Selector
-            Row(
+            // Top-Left: Live Engine & Model Status HUD
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF0B132B).copy(alpha = 0.82f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF14B8A6).copy(alpha = 0.4f)),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .padding(10.dp)
             ) {
-                TextButton(
-                    onClick = { currentModel = "SouthBuilding_Reconstruction.glb" },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                Row(
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        "Pavitra's Model",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (currentModel.contains("South")) Color(0xFF2DD4BF) else Color.White
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF10B981))
                     )
-                }
-
-                TextButton(
-                    onClick = { currentModel = "UrbanSetu_Reconstruction.glb" },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                ) {
                     Text(
-                        "Pipeline Twin",
+                        text = "Live 60 FPS • PBR Engine",
+                        color = Color(0xFFE2E8F0),
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (currentModel.contains("UrbanSetu_Reconstruction")) Color(0xFF2DD4BF) else Color.White
-                    )
-                }
-
-                TextButton(
-                    onClick = { currentModel = "UrbanSetu_Bengaluru_Street.glb" },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        "Street",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (currentModel.contains("Street")) Color(0xFF2DD4BF) else Color.White
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            // Top-Right: Fullscreen & Engine Toggle Buttons
+            // Top-Right: Fullscreen & Engine Toggle Buttons (Glassmorphic Circles)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(8.dp),
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Engine Switch (Filament / Stream)
-                IconButton(
-                    onClick = { useFilamentEngine = !useFilamentEngine },
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.70f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .clickable { useFilamentEngine = !useFilamentEngine }
                 ) {
-                    Icon(
-                        imageVector = if (useFilamentEngine) Icons.Default.AutoAwesome else Icons.Default.Refresh,
-                        contentDescription = "Toggle Engine",
-                        tint = Color(0xFF2DD4BF),
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = if (useFilamentEngine) Icons.Default.AutoAwesome else Icons.Default.Refresh,
+                            contentDescription = "Toggle Engine",
+                            tint = Color(0xFF2DD4BF),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
 
-                Spacer(Modifier.width(6.dp))
-
-                IconButton(
-                    onClick = { showFullScreen = true },
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Black.copy(alpha = 0.70f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
+                        .clickable { showFullScreen = true }
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Fullscreen,
-                        contentDescription = "Fullscreen",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                        Icon(
+                            imageVector = Icons.Default.Fullscreen,
+                            contentDescription = "Fullscreen",
+                            tint = Color.White,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                 }
             }
 
-            // Floating 3D Hotspot Badges directly hovering over the 3D Scene
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 10.dp)
-            ) {
-                FloatingHotspotBadge(
-                    label = "🕳️ Pothole #PT-104 (4.2cm)",
-                    isSelected = selectedAsset?.id == "POTHOLE",
-                    onClick = { selectedAsset = AssetRegistry.potholeAsset }
+            // Floating 3D Hotspot Badges with soft gradient scrim
+            if (selectedAsset == null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(64.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f))
+                            )
+                        )
                 )
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 10.dp, bottom = 10.dp, end = 10.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FloatingHotspotBadge(
+                        label = "🕳️ #PT-104 (4.2cm)",
+                        isSelected = selectedAsset?.id == "POTHOLE",
+                        onClick = { selectedAsset = AssetRegistry.potholeAsset }
+                    )
+                    FloatingHotspotBadge(
+                        label = "🗑️ #GB-209 (1.25m³)",
+                        isSelected = selectedAsset?.id == "GARBAGE",
+                        onClick = { selectedAsset = AssetRegistry.garbageAsset }
+                    )
+                    FloatingHotspotBadge(
+                        label = "🛣️ #PW-052 (Trench)",
+                        isSelected = selectedAsset?.id == "PATCH_WORK",
+                        onClick = { selectedAsset = AssetRegistry.patchWorkAsset }
+                    )
+                    FloatingHotspotBadge(
+                        label = "⚡ #TR-018 (BESCOM)",
+                        isSelected = selectedAsset?.id == "TRANSFORMER",
+                        onClick = { selectedAsset = AssetRegistry.transformerAsset }
+                    )
+                }
             }
 
             // Bottom Asset Card Overlay on 3D viewport
@@ -504,10 +529,31 @@ fun DigitalTwinScreen(
         ) {
             LocalizedAssetChip(
                 label = "Pothole Defect #PT-104",
-                tag = "4.2cm Depth",
+                tag = "4.2cm Depth • P1 Critical",
                 iconEmoji = "🕳️",
                 isSelected = selectedAsset?.id == "POTHOLE",
-                onClick = { selectedAsset = AssetRegistry.potholeAsset }
+                onClick = { selectedAsset = if (selectedAsset?.id == "POTHOLE") null else AssetRegistry.potholeAsset }
+            )
+            LocalizedAssetChip(
+                label = "Solid Waste / Dump #GB-209",
+                tag = "1.25 m³ • Sanitation",
+                iconEmoji = "🗑️",
+                isSelected = selectedAsset?.id == "GARBAGE",
+                onClick = { selectedAsset = if (selectedAsset?.id == "GARBAGE") null else AssetRegistry.garbageAsset }
+            )
+            LocalizedAssetChip(
+                label = "Trench Patch Work #PW-052",
+                tag = "3.2m × 1.1m • Contractor",
+                iconEmoji = "🛣️",
+                isSelected = selectedAsset?.id == "PATCH_WORK",
+                onClick = { selectedAsset = if (selectedAsset?.id == "PATCH_WORK") null else AssetRegistry.patchWorkAsset }
+            )
+            LocalizedAssetChip(
+                label = "Distribution Transformer #TR-018",
+                tag = "11 kV BESCOM Substation",
+                iconEmoji = "⚡",
+                isSelected = selectedAsset?.id == "TRANSFORMER",
+                onClick = { selectedAsset = if (selectedAsset?.id == "TRANSFORMER") null else AssetRegistry.transformerAsset }
             )
         }
 
@@ -717,7 +763,7 @@ fun DigitalTwinScreen(
             description = "Built upon Pavitra's reconstructed 3D point cloud architecture with Filament GLB rendering and spatial indexing."
         )
 
-        Spacer(modifier = Modifier.height(80.dp))
+        Spacer(modifier = Modifier.height(100.dp))
     }
 }
 

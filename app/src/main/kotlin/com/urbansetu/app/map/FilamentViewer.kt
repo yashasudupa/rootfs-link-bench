@@ -23,11 +23,18 @@ import java.nio.ByteBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+enum class TwinCameraView(val label: String, val icon: String) {
+    TOP_DOWN("2.5D Top-Down", "🗺️"),
+    ISOMETRIC("2.5D Isometric", "📐"),
+    STREET("3D Street", "🏙️")
+}
+
 @Composable
 fun FilamentGlbViewer(
     modifier: Modifier = Modifier.fillMaxSize(),
     isFullScreen: Boolean = false,
-    modelPath: String = "UrbanSetu_Bengaluru_Street.glb",
+    modelPath: String = "street_scene_v3.glb",
+    cameraView: TwinCameraView = TwinCameraView.ISOMETRIC,
     onViewClick: (() -> Unit)? = null,
     onAssetSelected: ((AssetMetadata) -> Unit)? = null
 ) {
@@ -50,6 +57,10 @@ fun FilamentGlbViewer(
     val roadTraffic = UrbanIntelligence.roadTraffic
     LaunchedEffect(roadTraffic) {
         updateRoadColors(modelViewer, roadTraffic)
+    }
+
+    LaunchedEffect(cameraView, modelPath) {
+        applyCameraPerspective(modelViewer, cameraView, modelPath)
     }
 
     var highlightedEntity by remember { mutableIntStateOf(0) }
@@ -113,92 +124,53 @@ fun FilamentGlbViewer(
 
                     modelViewer.loadModelGlb(buffer)
                     
-                    // 1. AUTOMATIC ORIENTATION & BOUNDING BOX FOCUS
-                    modelViewer.transformToUnitCube()
+                    // 1. AUTOMATIC ORIENTATION, PERSPECTIVE & BOUNDING BOX FOCUS
+                    applyCameraPerspective(modelViewer, cameraView, modelPath)
+
+                    // 2. BALANCED PBR & CAMERA EXPOSURE (Vibrant daylight, zero white blowout)
+                    modelViewer.view.isPostProcessingEnabled = true
                     
-                    modelViewer.asset?.let { asset ->
-                        val tm = modelViewer.engine.transformManager
-                        val rootInstance = tm.getInstance(asset.root)
-                        val m = FloatArray(16)
-                        tm.getTransform(rootInstance, m)
-                        
-                        // Fix for "-x axis" problem: Rotate 90 degrees around Y and flip X if needed
-                        // This uses a standard rotation matrix to ensure the model faces forward
-                        val rot = floatArrayOf(
-                            0f, 0f, 1f, 0f,
-                            0f, 1f, 0f, 0f,
-                            -1f, 0f, 0f, 0f,
-                            0f, 0f, 0f, 1f
-                        )
-                        val res = FloatArray(16)
-                        android.opengl.Matrix.multiplyMM(res, 0, m, 0, rot, 0)
-                        tm.setTransform(rootInstance, res)
-                    }
+                    val aspect = surfaceView.width.toDouble() / surfaceView.height.toDouble().coerceAtLeast(1.0)
+                    modelViewer.camera.setLensProjection(45.0, aspect, 0.1, 1000.0)
+                    // Calibrated daylight exposure: f/14 for enhanced facade clarity & shadow depth
+                    modelViewer.camera.setExposure(14.0f, 1.0f / 125.0f, 100.0f)
 
-                    // 2. PHOTOGRAMMETRY OPTIMIZATION Presets
-                    modelViewer.view.apply {
-                        isPostProcessingEnabled = true
-                        
-                        // Disable Tone Mapping to prevent it from crushing dark textures to black
-                        // toneMapping = com.google.android.filament.View.ToneMapping.LINEAR 
-                        
-                        // Boost Exposure (Lower EV100 = Brighter scene)
-                        camera?.let { cam ->
-                            cam.setLensProjection(45.0, surfaceView.width.toDouble() / surfaceView.height.toDouble().coerceAtLeast(1.0), 0.1, 1000.0)
-                            cam.setExposure(10.0f) // Professional daylight/indoor brightness
-                        }
-                    }
-
-                    // Brightened Professional Background
+                    // Architectural Deep Slate/Navy Skybox for high-contrast presentation
                     modelViewer.scene.skybox = Skybox.Builder()
-                        .color(0.15f, 0.15f, 0.2f, 1.0f)
+                        .color(0.07f, 0.09f, 0.13f, 1.0f)
                         .build(modelViewer.engine)
 
-                    // 3. CINEMATIC MULTI-DIRECTIONAL LIGHTING
-                    // This "wraps" the building in light so no side is black
-                    val sun = com.google.android.filament.EntityManager.get().create()
-                    com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
-                        .color(1.0f, 0.95f, 0.9f).intensity(150000.0f).direction(0.5f, -1.0f, 0.5f).build(modelViewer.engine, sun)
-                    modelViewer.scene.addEntity(sun)
+                    // 3. SUNLIGHT & DIRECTIONAL PBR ILLUMINATION
+                    val lm = modelViewer.engine.lightManager
+                    val defaultLightInstance = lm.getInstance(modelViewer.light)
+                    if (defaultLightInstance != 0) {
+                        lm.setColor(defaultLightInstance, 1.0f, 0.98f, 0.94f)
+                        lm.setIntensity(defaultLightInstance, 120000.0f) // 120,000 lux warm daylight sun
+                        lm.setDirection(defaultLightInstance, 0.45f, -1.0f, -0.55f)
+                    }
 
+                    // Soft Sky Fill Light from opposite angle to illuminate building facades and shadows
                     val fill = com.google.android.filament.EntityManager.get().create()
                     com.google.android.filament.LightManager.Builder(com.google.android.filament.LightManager.Type.DIRECTIONAL)
-                        .color(0.9f, 0.9f, 1.0f).intensity(80000.0f).direction(-0.5f, -0.5f, -1.0f).build(modelViewer.engine, fill)
+                        .color(0.85f, 0.92f, 1.0f)
+                        .intensity(36000.0f)
+                        .direction(-0.45f, -0.6f, 0.55f)
+                        .build(modelViewer.engine, fill)
                     modelViewer.scene.addEntity(fill)
 
-                    // 4. SHADOW-LESS AMBIENT (IBL Substitute)
+                    // 4. SOFT SKY AMBIENT (IBL)
                     val sh = floatArrayOf(
-                        1.5f, 1.5f, 1.5f, 
+                        0.70f, 0.80f, 0.90f, 
                         0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f, 0f,0f,0f
                     )
                     val ibl = com.google.android.filament.IndirectLight.Builder()
                         .irradiance(3, sh)
-                        .intensity(60000.0f) 
+                        .intensity(28000.0f) 
                         .build(modelViewer.engine)
                     modelViewer.scene.indirectLight = ibl
 
-                    // 5. MATERIAL "SAFE CLARITY" FIX
-                    modelViewer.asset?.let { asset ->
-                        val rm = modelViewer.engine.renderableManager
-                        asset.entities.forEach { entity ->
-                            val instance = rm.getInstance(entity)
-                            if (instance != 0) {
-                                for (i in 0 until rm.getPrimitiveCount(instance)) {
-                                    val mi = rm.getMaterialInstanceAt(instance, i)
-                                    try {
-                                        // Force roughness to be visible (prevents the "shiny black" look)
-                                        mi.setParameter("roughnessFactor", 0.6f)
-                                        mi.setParameter("metallicFactor", 0.0f)
-                                        // Lightly glow the original textures to ensure they are visible
-                                        mi.setParameter("emissiveFactor", 0.15f, 0.15f, 0.15f)
-                                    } catch (e: Exception) {}
-                                }
-                            }
-                        }
-                    }
-
                     updateRoadColors(modelViewer, UrbanIntelligence.roadTraffic)
-                    android.util.Log.d("UrbanSetu3D", "Model re-processed with orientation and clarity fix.")
+                    android.util.Log.d("UrbanSetu3D", "Model loaded with enhanced PBR lighting.")
                 }
             } catch (e: Exception) {
                 android.util.Log.e("UrbanSetu3D", "Critical load error", e)
@@ -259,12 +231,6 @@ fun FilamentGlbViewer(
             factory = { surfaceView },
             modifier = Modifier.fillMaxSize()
         )
-        // VISUAL FEEDBACK OVERLAY
-        Text(
-            text = "Digital Twin: Advanced Clarity Mode",
-            color = Color.Cyan,
-            modifier = Modifier.padding(16.dp).background(Color.Black.copy(alpha = 0.6f))
-        )
     }
 }
 
@@ -275,13 +241,13 @@ fun updateRoadColors(modelViewer: ModelViewer, status: TrafficStatus) {
 
     asset.entities.forEach { entity ->
         val name = asset.getName(entity) ?: ""
-        if (name.contains("MAIN_ROAD", ignoreCase = true)) {
+        if (name.equals("MAIN_ROAD_ASPHALT", ignoreCase = true)) {
             val instance = rm.getInstance(entity)
             if (instance != 0) {
                 for (i in 0 until rm.getPrimitiveCount(instance)) {
                     val mi = rm.getMaterialInstanceAt(instance, i)
                     try {
-                        mi.setParameter("baseColorFactor", color.red, color.green, color.blue, 1.0f)
+                        mi.setParameter("baseColorFactor", color.red * 0.45f, color.green * 0.45f, color.blue * 0.45f, 1.0f)
                     } catch (e: Exception) {}
                 }
             }
@@ -306,3 +272,68 @@ fun setEntityHighlight(modelViewer: ModelViewer, entity: Int, highlight: Boolean
         }
     }
 }
+
+fun applyCameraPerspective(modelViewer: ModelViewer, view: TwinCameraView, modelPath: String = "") {
+    try {
+        val asset = modelViewer.asset ?: return
+        val tm = modelViewer.engine.transformManager
+        val rootInstance = tm.getInstance(asset.root)
+        if (rootInstance == 0) return
+
+        modelViewer.transformToUnitCube()
+        val baseTransform = FloatArray(16)
+        tm.getTransform(rootInstance, baseTransform)
+
+        val alignedBase = FloatArray(16)
+        val isYUp = modelPath.contains("option_a", ignoreCase = true) || 
+                    modelPath.contains("corridor", ignoreCase = true) || 
+                    modelPath.contains("street_scene", ignoreCase = true) ||
+                    modelPath.contains("VirtualCity", ignoreCase = true)
+
+        if (isYUp) {
+            // Standard glTF upright orientation (Y-up)
+            System.arraycopy(baseTransform, 0, alignedBase, 0, 16)
+        } else {
+            // Photogrammetry / corridor raw scan: Fix Z-up coordinate axis
+            val baseRot = floatArrayOf(
+                0f, 0f, 1f, 0f,
+                0f, 1f, 0f, 0f,
+                -1f, 0f, 0f, 0f,
+                0f, 0f, 0f, 1f
+            )
+            android.opengl.Matrix.multiplyMM(alignedBase, 0, baseTransform, 0, baseRot, 0)
+        }
+
+        val perspectiveMatrix = FloatArray(16)
+        android.opengl.Matrix.setIdentityM(perspectiveMatrix, 0)
+
+        when (view) {
+            TwinCameraView.TOP_DOWN -> {
+                // 2.5D Top-Down aerial view: 75 degrees pitch, 1.35x zoom looking straight down
+                android.opengl.Matrix.rotateM(perspectiveMatrix, 0, 75f, 1f, 0f, 0f)
+                android.opengl.Matrix.scaleM(perspectiveMatrix, 0, 1.35f, 1.35f, 1.35f)
+            }
+            TwinCameraView.ISOMETRIC -> {
+                // Architectural 2.5D Isometric view: 28 deg pitch, 38 deg yaw, zoomed 1.48x to fill frame
+                android.opengl.Matrix.rotateM(perspectiveMatrix, 0, 28f, 1f, 0f, 0f)
+                android.opengl.Matrix.rotateM(perspectiveMatrix, 0, 38f, 0f, 1f, 0f)
+                android.opengl.Matrix.translateM(perspectiveMatrix, 0, 0f, -0.05f, 0f)
+                android.opengl.Matrix.scaleM(perspectiveMatrix, 0, 1.48f, 1.48f, 1.48f)
+            }
+            TwinCameraView.STREET -> {
+                // 3D Street perspective: Ground level (8 deg pitch), zoomed 1.65x for immersive street view
+                android.opengl.Matrix.rotateM(perspectiveMatrix, 0, 8f, 1f, 0f, 0f)
+                android.opengl.Matrix.rotateM(perspectiveMatrix, 0, 18f, 0f, 1f, 0f)
+                android.opengl.Matrix.translateM(perspectiveMatrix, 0, 0f, 0.04f, 0f)
+                android.opengl.Matrix.scaleM(perspectiveMatrix, 0, 1.65f, 1.65f, 1.65f)
+            }
+        }
+
+        val finalTransform = FloatArray(16)
+        android.opengl.Matrix.multiplyMM(finalTransform, 0, alignedBase, 0, perspectiveMatrix, 0)
+        tm.setTransform(rootInstance, finalTransform)
+    } catch (e: Exception) {
+        android.util.Log.e("UrbanSetu3D", "Error applying camera perspective", e)
+    }
+}
+

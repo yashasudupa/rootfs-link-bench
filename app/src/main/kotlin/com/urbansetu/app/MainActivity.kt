@@ -23,9 +23,12 @@ enum class OnboardingStep {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val targetRoute = intent?.getStringExtra("route")
         setContent {
             UrbanSetuTheme {
-                var currentStep by remember { mutableStateOf(OnboardingStep.SPLASH) }
+                var currentStep by remember {
+                    mutableStateOf(if (targetRoute != null) OnboardingStep.MAIN else OnboardingStep.SPLASH)
+                }
 
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Crossfade(
@@ -45,7 +48,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             OnboardingStep.MAIN -> {
-                                MainScaffold()
+                                MainScaffold(startRoute = targetRoute ?: com.urbansetu.app.nav.Route.Home.r)
                             }
                         }
                     }
