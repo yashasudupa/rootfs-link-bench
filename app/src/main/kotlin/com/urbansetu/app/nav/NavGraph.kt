@@ -14,8 +14,9 @@ import com.urbansetu.app.map.MapScreen
 import com.urbansetu.app.map.DigitalTwinScreen
 import com.urbansetu.app.map.ExploreCityScreen
 import com.urbansetu.app.hotspots.HotspotsScreen
-import com.urbansetu.app.petition.PetitionScreen
+import com.urbansetu.app.grievance.GrievanceScannerScreen
 import com.urbansetu.app.brands.BrandsScreen
+import com.urbansetu.app.petition.PetitionScreen
 import com.urbansetu.app.ai.CitizenAIScreen
 import com.urbansetu.app.ai.AIChatScreen
 import com.urbansetu.app.home.HomeScreen
@@ -42,7 +43,8 @@ sealed class Route(val r: String) {
     object VerifyResolution : Route("verify_resolution")
     object Profile : Route("profile")
 
-    // Existing routes preserved
+    // Additional & Grievance routes
+    object Grievance : Route("grievance")
     object CitizenAI : Route("citizen_ai")
     object Brands : Route("brands")
     object Map : Route("map")
@@ -158,6 +160,11 @@ fun NavGraph(
                 },
                 onReopen = { navController.popBackStack() }
             )
+        }
+
+        // GRIEVANCE SCANNER
+        composable(Route.Grievance.r) {
+            GrievanceScannerScreen()
         }
 
         // PRESERVED ROUTES

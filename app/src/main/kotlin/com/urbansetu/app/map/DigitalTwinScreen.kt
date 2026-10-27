@@ -28,6 +28,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.navigation.NavController
+import androidx.compose.ui.platform.LocalContext
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import com.google.android.gms.location.LocationServices
+import com.urbansetu.app.ipc.AnnotXIPC
+import com.urbansetu.app.ipc.SceneMetadata
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +77,44 @@ fun DigitalTwinScreen(
 
     // Georeferenced site info
     val twinSite = AssetRegistry.primaryTwin
+
+    var nearbyScenes by remember { mutableStateOf<List<SceneMetadata>>(emptyList()) }
+    var gpsStatus by remember { mutableStateOf("Locating...") }
+
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+            fusedLocationClient.lastLocation.addOnSuccessListener { location ->
+                if (location != null) {
+                    gpsStatus = "GPS: ${location.latitude}, ${location.longitude}"
+                    coroutineScope.launch {
+                        try {
+                            val scenes = AnnotXIPC.api.getNearbyScenes(location.latitude, location.longitude, 5000.0)
+                            nearbyScenes = scenes
+                            if (scenes.isNotEmpty()) {
+                                currentModel = scenes.first().asset_url
+                            }
+                        } catch (e: Exception) {
+                            gpsStatus = "API Error: ${e.message}"
+                        }
+                    }
+                } else {
+                    gpsStatus = "Using simulated location (Bangalore)"
+                    coroutineScope.launch {
+                        try {
+                            // Fallback to Bangalore simulation
+                            val scenes = AnnotXIPC.api.getNearbyScenes(12.9716, 77.5946, 5000.0)
+                            nearbyScenes = scenes
+                        } catch (e: Exception) {}
+                    }
+                }
+            }
+        }
+    }
+
 
     if (showFullScreen) {
         Dialog(
@@ -172,10 +218,10 @@ fun DigitalTwinScreen(
     ) {
 
         // ====================================================
-        // UNIFIED 2.5D / 3D SPATIAL TWIN TOOLBAR
+        // GEOREFERENCING TELEMETRY STRIP
         // ====================================================
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(10.dp),
             color = Color.White,
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
