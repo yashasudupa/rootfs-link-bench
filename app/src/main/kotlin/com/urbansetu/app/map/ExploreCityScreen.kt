@@ -242,30 +242,20 @@ fun ExploreCityScreen(
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            Crossfade(
-                targetState = selectedMode,
-                animationSpec = tween(300),
-                modifier = Modifier.fillMaxSize(),
-                label = "ExploreViewSwitch"
-            ) { mode ->
-                when (mode) {
-                    0 -> {
-                        MapScreen(
-                            modifier = Modifier.fillMaxSize(),
-                            onOpenDigitalTwin = {
-                                selectedMode = 1
-                            }
-                        )
+            if (selectedMode == 0) {
+                MapScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onOpenDigitalTwin = {
+                        selectedMode = 1
                     }
-                    1 -> {
-                        DigitalTwinScreen(
-                            navController = navController,
-                            onBackToMap = {
-                                selectedMode = 0
-                            }
-                        )
+                )
+            } else {
+                DigitalTwinScreen(
+                    navController = navController,
+                    onBackToMap = {
+                        selectedMode = 0
                     }
-                }
+                )
             }
 
             // Bottom Floating Civic Telemetry Bar (Shown ONLY in 2D Map mode)

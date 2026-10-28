@@ -36,6 +36,9 @@ import com.google.android.gms.location.LocationServices
 import com.urbansetu.app.ipc.AnnotXIPC
 import com.urbansetu.app.ipc.SceneMetadata
 import kotlinx.coroutines.launch
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.unit.Dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +98,7 @@ fun DigitalTwinScreen(
                         try {
                             val scenes = AnnotXIPC.api.getNearbyScenes(location.latitude, location.longitude, 5000.0)
                             nearbyScenes = scenes
-                            if (scenes.isNotEmpty()) {
+                            if (scenes.isNotEmpty() && !scenes.first().asset_url.isNullOrBlank() && !scenes.first().asset_url.startsWith("http")) {
                                 currentModel = scenes.first().asset_url
                             }
                         } catch (e: Exception) {
@@ -137,6 +140,7 @@ fun DigitalTwinScreen(
                             isFullScreen = true,
                             modelPath = currentModel,
                             cameraView = currentCameraView,
+                            selectedAsset = selectedAsset,
                             onAssetSelected = { asset -> selectedAsset = asset }
                         )
                     } else {
@@ -154,7 +158,7 @@ fun DigitalTwinScreen(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = Color.Black.copy(alpha = 0.7f),
+                            color = Color.Black.copy(alpha = 0.75f),
                             border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF0D9488))
                         ) {
                             Row(
@@ -185,6 +189,108 @@ fun DigitalTwinScreen(
                             )
                         ) {
                             Icon(Icons.Default.Close, contentDescription = "Exit Fullscreen")
+                        }
+                    }
+
+                    // Top Pinpoint Zoom Callout Overlay in Fullscreen
+                    if (selectedAsset != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF0B132B).copy(alpha = 0.95f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF14B8A6).copy(alpha = 0.5f)),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 68.dp, start = 16.dp, end = 16.dp)
+                                .fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        text = "📍 PINPOINT ZOOM • ${selectedAsset?.code ?: ""}",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = Color(0xFF14B8A6).copy(alpha = 0.2f)
+                                    ) {
+                                        Text(
+                                            text = selectedAsset?.physicalDimensions ?: "",
+                                            fontSize = 9.5.sp,
+                                            color = Color(0xFF5EEAD4),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { selectedAsset = null },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Zoom Out",
+                                        tint = Color(0xFF94A3B8),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Bottom Hotspot Badges in Fullscreen
+                    if (selectedAsset == null) {
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 16.dp, bottom = 18.dp, end = 16.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FloatingHotspotBadge(
+                                label = "🕳️ #PT-104 (4.2cm)",
+                                isSelected = selectedAsset?.id == "POTHOLE",
+                                onClick = {
+                                    selectedAsset = if (selectedAsset?.id == "POTHOLE") null else AssetRegistry.potholeAsset
+                                }
+                            )
+                            FloatingHotspotBadge(
+                                label = "🗑️ #GB-209 (1.25m²)",
+                                isSelected = selectedAsset?.id == "DRAIN",
+                                onClick = {
+                                    selectedAsset = if (selectedAsset?.id == "DRAIN") null else AssetRegistry.drainAsset
+                                }
+                            )
+                            FloatingHotspotBadge(
+                                label = "🛣️ #PW-052 (Trench)",
+                                isSelected = selectedAsset?.id == "PATCH_WORK",
+                                onClick = {
+                                    selectedAsset = if (selectedAsset?.id == "PATCH_WORK") null else AssetRegistry.patchWorkAsset
+                                }
+                            )
+                            FloatingHotspotBadge(
+                                label = "⚙️ #MH-032 (Manhole)",
+                                isSelected = selectedAsset?.id == "MANHOLE",
+                                onClick = {
+                                    selectedAsset = if (selectedAsset?.id == "MANHOLE") null else AssetRegistry.manholeAsset
+                                }
+                            )
+                            FloatingHotspotBadge(
+                                label = "⚡ #TR-018 (11kV)",
+                                isSelected = selectedAsset?.id == "TRANSFORMER",
+                                onClick = {
+                                    selectedAsset = if (selectedAsset?.id == "TRANSFORMER") null else AssetRegistry.transformerAsset
+                                }
+                            )
                         }
                     }
 
@@ -373,14 +479,15 @@ fun DigitalTwinScreen(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF0B0F19)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
-                if (useFilamentEngine) {
+                if (useFilamentEngine && !showFullScreen) {
                     FilamentGlbViewer(
                         modifier = Modifier.fillMaxSize(),
                         modelPath = currentModel,
                         cameraView = currentCameraView,
+                        selectedAsset = selectedAsset,
                         onAssetSelected = { asset -> selectedAsset = asset }
                     )
-                } else {
+                } else if (!showFullScreen) {
                     UrbanSetuStreamViewer(modifier = Modifier.fillMaxSize())
                 }
             }
@@ -481,30 +588,95 @@ fun DigitalTwinScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FloatingHotspotBadge(
-                        label = "🕳️ US-ROAD-001 (4.2cm)",
+                        label = "🕳️ #PT-104 (4.2cm)",
                         isSelected = selectedAsset?.id == "POTHOLE",
-                        onClick = { selectedAsset = AssetRegistry.potholeAsset }
+                        onClick = {
+                            selectedAsset = if (selectedAsset?.id == "POTHOLE") null else AssetRegistry.potholeAsset
+                        }
                     )
                     FloatingHotspotBadge(
-                        label = "🌊 US-DRAIN-002 (Drain)",
+                        label = "🗑️ #GB-209 (1.25m²)",
                         isSelected = selectedAsset?.id == "DRAIN",
-                        onClick = { selectedAsset = AssetRegistry.drainAsset }
+                        onClick = {
+                            selectedAsset = if (selectedAsset?.id == "DRAIN") null else AssetRegistry.drainAsset
+                        }
                     )
                     FloatingHotspotBadge(
-                        label = "⚙️ US-UTIL-003 (Manhole)",
-                        isSelected = selectedAsset?.id == "MANHOLE",
-                        onClick = { selectedAsset = AssetRegistry.manholeAsset }
-                    )
-                    FloatingHotspotBadge(
-                        label = "🛣️ US-PATCH-004 (Trench)",
+                        label = "🛣️ #PW-052 (Trench)",
                         isSelected = selectedAsset?.id == "PATCH_WORK",
-                        onClick = { selectedAsset = AssetRegistry.patchWorkAsset }
+                        onClick = {
+                            selectedAsset = if (selectedAsset?.id == "PATCH_WORK") null else AssetRegistry.patchWorkAsset
+                        }
                     )
                     FloatingHotspotBadge(
-                        label = "⚡ US-TRANS-005 (BESCOM)",
-                        isSelected = selectedAsset?.id == "TRANSFORMER",
-                        onClick = { selectedAsset = AssetRegistry.transformerAsset }
+                        label = "⚙️ #MH-032 (Manhole)",
+                        isSelected = selectedAsset?.id == "MANHOLE",
+                        onClick = {
+                            selectedAsset = if (selectedAsset?.id == "MANHOLE") null else AssetRegistry.manholeAsset
+                        }
                     )
+                    FloatingHotspotBadge(
+                        label = "⚡ #TR-018 (11kV)",
+                        isSelected = selectedAsset?.id == "TRANSFORMER",
+                        onClick = {
+                            selectedAsset = if (selectedAsset?.id == "TRANSFORMER") null else AssetRegistry.transformerAsset
+                        }
+                    )
+                }
+            }
+
+            // Top Pinpoint Zoom Callout Overlay
+            if (selectedAsset != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF0B132B).copy(alpha = 0.95f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF14B8A6).copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 46.dp, start = 10.dp, end = 10.dp)
+                        .fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "📍 PINPOINT ZOOM • ${selectedAsset?.code ?: ""}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFF14B8A6).copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    text = selectedAsset?.physicalDimensions ?: "",
+                                    fontSize = 9.sp,
+                                    color = Color(0xFF5EEAD4),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { selectedAsset = null },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Zoom Out",
+                                tint = Color(0xFF94A3B8),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1162,6 +1334,177 @@ private fun TechCard(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFF475569)
+            )
+        }
+    }
+}
+
+@Composable
+fun CivicPinpointsOverlay(
+    selectedAsset: AssetMetadata?,
+    isFullScreen: Boolean = false,
+    onSelectAsset: (AssetMetadata?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scale = if (isFullScreen) 1.25f else 0.85f
+
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        // 1. Pothole Defect #PT-104 (Center Carriageway)
+        CivicPinpointMarker(
+            icon = "🕳️",
+            code = "#PT-104",
+            color = Color(0xFFEF4444),
+            isSelected = selectedAsset?.id == "POTHOLE",
+            offsetX = (15 * scale).dp,
+            offsetY = (50 * scale).dp,
+            onClick = { onSelectAsset(if (selectedAsset?.id == "POTHOLE") null else AssetRegistry.potholeAsset) }
+        )
+
+        // 2. Storm Drain & Silt #GB-209 (Left Curb)
+        CivicPinpointMarker(
+            icon = "🗑️",
+            code = "#GB-209",
+            color = Color(0xFF06B6D4),
+            isSelected = selectedAsset?.id == "DRAIN",
+            offsetX = (-70 * scale).dp,
+            offsetY = (0 * scale).dp,
+            onClick = { onSelectAsset(if (selectedAsset?.id == "DRAIN") null else AssetRegistry.drainAsset) }
+        )
+
+        // 3. Exposed Manhole #MH-032 (Upper Driving Lane)
+        CivicPinpointMarker(
+            icon = "⚙️",
+            code = "#MH-032",
+            color = Color(0xFF8B5CF6),
+            isSelected = selectedAsset?.id == "MANHOLE",
+            offsetX = (55 * scale).dp,
+            offsetY = (-60 * scale).dp,
+            onClick = { onSelectAsset(if (selectedAsset?.id == "MANHOLE") null else AssetRegistry.manholeAsset) }
+        )
+
+        // 4. Degraded Trench Cut #PW-052 (Lower Intersection)
+        CivicPinpointMarker(
+            icon = "🛣️",
+            code = "#PW-052",
+            color = Color(0xFF0D9488),
+            isSelected = selectedAsset?.id == "PATCH_WORK",
+            offsetX = (-25 * scale).dp,
+            offsetY = (110 * scale).dp,
+            onClick = { onSelectAsset(if (selectedAsset?.id == "PATCH_WORK") null else AssetRegistry.patchWorkAsset) }
+        )
+
+        // 5. BESCOM Substation #TR-018 (Right Facade Setback)
+        CivicPinpointMarker(
+            icon = "⚡",
+            code = "#TR-018",
+            color = Color(0xFFEAB308),
+            isSelected = selectedAsset?.id == "TRANSFORMER",
+            offsetX = (85 * scale).dp,
+            offsetY = (-5 * scale).dp,
+            onClick = { onSelectAsset(if (selectedAsset?.id == "TRANSFORMER") null else AssetRegistry.transformerAsset) }
+        )
+    }
+}
+
+@Composable
+fun CivicPinpointMarker(
+    icon: String,
+    code: String,
+    color: Color,
+    isSelected: Boolean,
+    offsetX: Dp,
+    offsetY: Dp,
+    onClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "pin_$code")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.85f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+    val pulseAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_alpha"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .offset(x = offsetX, y = offsetY)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            )
+    ) {
+        // Floating Billboard Tag
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF0B132B).copy(alpha = if (isSelected) 0.98f else 0.88f),
+            border = androidx.compose.foundation.BorderStroke(
+                width = if (isSelected) 2.dp else 1.2.dp,
+                color = if (isSelected) color else color.copy(alpha = 0.7f)
+            ),
+            shadowElevation = if (isSelected) 10.dp else 4.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(text = icon, fontSize = 11.sp)
+                Text(
+                    text = code,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Slender vertical pin stem
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .height(16.dp)
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(color, Color.White.copy(alpha = 0.85f))
+                    )
+                )
+        )
+
+        // Ground Radar Pulse Beacon
+        Box(
+            modifier = Modifier.size(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            // Animated Radar Ring
+            Box(
+                modifier = Modifier
+                    .size(22.dp * (if (isSelected) 1.3f else 1f) * pulseScale)
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = pulseAlpha * (if (isSelected) 0.65f else 0.4f)))
+            )
+            // Solid Anchor Core
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(1.dp, Color.White, CircleShape)
             )
         }
     }
