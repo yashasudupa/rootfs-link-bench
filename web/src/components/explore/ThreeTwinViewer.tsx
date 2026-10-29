@@ -17,6 +17,7 @@ import {
   Check,
   X,
   ExternalLink,
+  ShieldCheck,
 } from 'lucide-react';
 
 export type ModelType = 'street_scene_v3' | 'corridor_model' | 'option_a_25d_twin';
@@ -803,6 +804,31 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
   const [customPalette, setCustomPalette] = useState<ColorPalette>(COLOR_PALETTES.bangalore_weathered);
   const [showColorTuner, setShowColorTuner] = useState(false);
   const [showImageComparison, setShowImageComparison] = useState(false);
+  const [showAssetWindow, setShowAssetWindow] = useState(false);
+  const [verifiedAssetsMap, setVerifiedAssetsMap] = useState<Record<string, any>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    const handleSync = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+        setVerifiedAssetsMap(stored);
+      } catch {}
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('urbansetu_survey_issue_logged', handleSync);
+    window.addEventListener('urbansetu_asset_updated', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('urbansetu_survey_issue_logged', handleSync);
+      window.removeEventListener('urbansetu_asset_updated', handleSync);
+    };
+  }, []);
 
   const currentLocation =
     STITCHED_LOCATIONS.find((loc) => loc.id === currentLocationId) || STITCHED_LOCATIONS[0];
@@ -1308,8 +1334,10 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
     const handlePointerClick = (clientX: number, clientY: number) => {
       if (!container || !cameraRef.current || !pinsGroupRef.current) return;
       const rect = container.getBoundingClientRect();
-      mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      const clickX = clientX - rect.left;
+      const clickY = clientY - rect.top;
+      mouse.x = (clickX / rect.width) * 2 - 1;
+      mouse.y = -(clickY / rect.height) * 2 + 1;
 
       raycaster.setFromCamera(mouse, cameraRef.current);
       const intersects = raycaster.intersectObjects(pinsGroupRef.current.children, true);
@@ -1320,7 +1348,31 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
         }
         if (obj?.userData?.asset) {
           onSelectAsset(obj.userData.asset);
+          setShowAssetWindow(true);
+          return;
         }
+      }
+
+      // Proximity selection in screen space (handles clicks near pin beacons & defect meshes)
+      let nearestAsset: Detected3DObject | null = null;
+      let minDistance = 55; // 55px radius threshold for easy touch & click
+
+      currentLocation.assets.forEach((asset) => {
+        const pinPos3D = new THREE.Vector3(asset.pos[0], asset.pos[1] + 0.25, asset.pos[2]);
+        if (groupRef.current) pinPos3D.applyMatrix4(groupRef.current.matrixWorld);
+        pinPos3D.project(cameraRef.current!);
+        const screenX = ((pinPos3D.x + 1) * rect.width) / 2;
+        const screenY = ((-pinPos3D.y + 1) * rect.height) / 2;
+        const dist = Math.hypot(clickX - screenX, clickY - screenY);
+        if (dist < minDistance && pinPos3D.z < 1) {
+          minDistance = dist;
+          nearestAsset = asset;
+        }
+      });
+
+      if (nearestAsset) {
+        onSelectAsset(nearestAsset);
+        setShowAssetWindow(true);
       }
     };
 
@@ -1746,14 +1798,183 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
                 </p>
               </div>
             </div>
-            <button
-              onClick={() => onSelectAsset(null as any)}
-              className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-[10px] font-bold flex items-center gap-1 shrink-0 transition-all cursor-pointer shadow-sm border border-white/10"
-              title="Zoom Out to Full Corridor"
-            >
-              <RotateCw className="w-3 h-3 text-teal-300" />
-              <span>Zoom Out</span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                onClick={() => setShowAssetWindow(true)}
+                className="px-2.5 py-1 rounded-lg bg-urbanTeal hover:bg-teal-600 text-white text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-sm"
+                title="Open Full Asset Window"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>Inspect Asset</span>
+              </button>
+              <button
+                onClick={() => onSelectAsset(null as any)}
+                className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-[10px] font-bold flex items-center gap-1 shrink-0 transition-all cursor-pointer shadow-sm border border-white/10"
+                title="Zoom Out to Full Corridor"
+              >
+                <RotateCw className="w-3 h-3 text-teal-300" />
+                <span>Zoom Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EXECUTIVE ASSET INSPECTION WINDOW (ADMIN PORTAL) */}
+      {showAssetWindow && selectedAsset && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 animate-fade-in pointer-events-auto">
+          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Header */}
+            <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
+              <div className="flex items-center gap-2">
+                <div
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-base shadow-sm"
+                  style={{
+                    backgroundColor: `${selectedAsset.color}25`,
+                    border: `1.5px solid ${selectedAsset.color}`,
+                  }}
+                >
+                  {selectedAsset.icon}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-white font-mono">
+                      {selectedAsset.code}
+                    </h3>
+                    <span
+                      className="text-[9px] font-bold px-1.5 py-0.2 rounded-full uppercase"
+                      style={{
+                        backgroundColor: verifiedAssetsMap[selectedAsset.id]
+                          ? '#10B98125'
+                          : `${selectedAsset.color}20`,
+                        color: verifiedAssetsMap[selectedAsset.id]
+                          ? '#10B981'
+                          : selectedAsset.color,
+                        border: `1px solid ${
+                          verifiedAssetsMap[selectedAsset.id] ? '#10B981' : selectedAsset.color
+                        }`,
+                      }}
+                    >
+                      {verifiedAssetsMap[selectedAsset.id]?.status || selectedAsset.defectStatus}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    {selectedAsset.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowAssetWindow(false)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 space-y-3.5 overflow-y-auto">
+              {/* Evidence Photo */}
+              <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-white/10 bg-black">
+                <img
+                  src={selectedAsset.groundEvidence || currentLocation.streetImage}
+                  alt={selectedAsset.name}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-2 left-2 bg-black/75 px-2 py-0.5 rounded-full text-[9px] text-teal-300 font-mono flex items-center gap-1 border border-white/15">
+                  <MapPin className="w-3 h-3 text-rose-400" />
+                  <span>{currentLocation.name.split(',')[0]}</span>
+                </div>
+                <div className="absolute bottom-2 right-2 bg-black/75 px-2 py-0.5 rounded text-[9px] font-bold text-white font-mono border border-white/20">
+                  {selectedAsset.dimensions}
+                </div>
+              </div>
+
+              {/* Status Banner */}
+              <div
+                className={`p-2.5 rounded-xl border text-xs flex items-center gap-2 ${
+                  verifiedAssetsMap[selectedAsset.id]
+                    ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300'
+                    : 'bg-amber-950/60 border-amber-500/50 text-amber-300'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <div className="flex-1">
+                  <div className="font-bold text-[11px]">
+                    {verifiedAssetsMap[selectedAsset.id]
+                      ? 'Citizen Survey Verified • Work Order Dispatched'
+                      : 'Awaiting Citizen Survey Verification'}
+                  </div>
+                  <div className="text-[10px] opacity-80">
+                    {verifiedAssetsMap[selectedAsset.id]
+                      ? `Verified via Survey Ticket #${verifiedAssetsMap[selectedAsset.id].surveyIssueId || 'SRV-8821'}`
+                      : 'Requires verification on ground survey to authorize BBMP maintenance ticket'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Specs Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {Object.entries(selectedAsset.stats).map(([k, v]) => (
+                  <div key={k} className="p-2 rounded-lg bg-[#15233D] border border-white/5">
+                    <span className="text-[9.5px] text-slate-400 block uppercase font-medium">
+                      {k}
+                    </span>
+                    <span className="font-bold text-white text-[11px] mt-0.5 block truncate">
+                      {v}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* AI Details */}
+              <div className="p-2.5 rounded-xl bg-[#15233D] border border-white/5 space-y-1">
+                <span className="text-[9.5px] uppercase font-bold text-slate-400 block">
+                  AI Geometric Classification
+                </span>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {selectedAsset.details}
+                </p>
+                <div className="text-[10px] text-teal-400 font-mono pt-1">
+                  Model: {selectedAsset.annotxConfidence}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="p-3.5 border-t border-white/10 bg-[#15233D] flex items-center gap-2.5">
+              <button
+                onClick={() => setShowAssetWindow(false)}
+                className="px-3.5 py-2 rounded-xl border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all cursor-pointer"
+              >
+                Close Window
+              </button>
+              <button
+                onClick={() => {
+                  const updated = {
+                    ...verifiedAssetsMap,
+                    [selectedAsset.id]: {
+                      status: 'Approved for Immediate Remediation (BBMP Work Order Issued)',
+                      verifiedAt: new Date().toISOString(),
+                    },
+                  };
+                  localStorage.setItem('urbansetu_verified_assets', JSON.stringify(updated));
+                  setVerifiedAssetsMap(updated);
+                  window.dispatchEvent(
+                    new CustomEvent('urbansetu_asset_updated', {
+                      detail: {
+                        assetId: selectedAsset.id,
+                        status: 'Approved for Immediate Remediation (BBMP Work Order Issued)',
+                      },
+                    })
+                  );
+                  setShowAssetWindow(false);
+                }}
+                className="flex-1 py-2 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>Issue Remediation Order</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

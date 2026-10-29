@@ -58,7 +58,19 @@ export const MainLayout: React.FC = () => {
     };
     updateTime();
     const interval = setInterval(updateTime, 30000);
-    return () => clearInterval(interval);
+
+    const handleRoleSync = () => {
+      const role = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+      setPortalRole(role);
+    };
+    window.addEventListener('storage', handleRoleSync);
+    window.addEventListener('urbansetu_role_updated', handleRoleSync);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', handleRoleSync);
+      window.removeEventListener('urbansetu_role_updated', handleRoleSync);
+    };
   }, []);
 
   const isFullBleed = currentPath === '/splash' || currentPath === '/language';
@@ -255,13 +267,15 @@ export const MainLayout: React.FC = () => {
               <RotateCw className="w-4 h-4" />
             </button>
 
-            <button
-              onClick={() => navigate('/explore')}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-              title="3D Digital Twin Viewer"
-            >
-              <Video className="w-4 h-4" />
-            </button>
+            {portalRole === 'admin' && (
+              <button
+                onClick={() => navigate('/explore')}
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                title="3D Digital Twin Viewer"
+              >
+                <Video className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               onClick={handleToggleFullscreen}

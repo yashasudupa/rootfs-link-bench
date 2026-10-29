@@ -82,15 +82,55 @@ export const ExplorePage: React.FC = () => {
   // Traffic simulation status
   const [trafficStatus, setTrafficStatus] = useState<'FREE_FLOW' | 'MODERATE' | 'CONGESTED'>('CONGESTED');
 
-  // Civic Digital Twin Asset Lifecycle State
-  const [approvalStatusMap, setApprovalStatusMap] = useState<Record<string, string>>({
-    POTHOLE: 'Requires Verification (2 Surveys)',
-    DRAIN: 'Desilting Work Order Dispatched',
-    MANHOLE: 'Collar Leveling Scheduled',
-    PATCH_WORK: 'Contractor Rectification Assigned',
-    GARBAGE_DUMP: 'Sanitary Squad Auto-Dispatched',
-    TRANSFORMER: 'Verified Compliant',
+  // Civic Digital Twin Asset Lifecycle State (synchronized with localStorage)
+  const [approvalStatusMap, setApprovalStatusMap] = useState<Record<string, string>>(() => {
+    const base = {
+      POTHOLE: 'Requires Verification (2 Surveys)',
+      DRAIN: 'Desilting Work Order Dispatched',
+      MANHOLE: 'Collar Leveling Scheduled',
+      PATCH_WORK: 'Contractor Rectification Assigned',
+      GARBAGE_DUMP: 'Sanitary Squad Auto-Dispatched',
+      TRANSFORMER: 'Verified Compliant',
+    };
+    try {
+      const stored = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+      Object.entries(stored).forEach(([k, v]: [string, any]) => {
+        if (v?.status) base[k as keyof typeof base] = v.status;
+      });
+    } catch {}
+    return base;
   });
+
+  // Strict role guard: citizens cannot access '3d'
+  React.useEffect(() => {
+    if (portalRole === 'citizen' && activeTab === '3d') {
+      setActiveTab('citizen');
+    }
+  }, [portalRole, activeTab]);
+
+  // Synchronize asset lifecycle whenever a survey issue is logged or asset is approved
+  React.useEffect(() => {
+    const handleSync = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+        setApprovalStatusMap((prev) => {
+          const next = { ...prev };
+          Object.entries(stored).forEach(([k, v]: [string, any]) => {
+            if (v?.status) next[k] = v.status;
+          });
+          return next;
+        });
+      } catch {}
+    };
+    window.addEventListener('storage', handleSync);
+    window.addEventListener('urbansetu_survey_issue_logged', handleSync);
+    window.addEventListener('urbansetu_asset_updated', handleSync);
+    return () => {
+      window.removeEventListener('storage', handleSync);
+      window.removeEventListener('urbansetu_survey_issue_logged', handleSync);
+      window.removeEventListener('urbansetu_asset_updated', handleSync);
+    };
+  }, []);
 
   const [showSuccessToast, setShowSuccessToast] = useState<string | null>(null);
 
@@ -325,7 +365,7 @@ export const ExplorePage: React.FC = () => {
           {/* Civic Issue Image Visualizer with Sir's 3 Real Street Locations & Defect Photos */}
           <CivicIssueImageVisualizer
             onAssetVerified={handleCitizenAssetVerified}
-            onSwitchTo3DTwin={handleSwitchTo3DFromCitizen}
+            onSwitchTo3DTwin={portalRole === 'admin' ? handleSwitchTo3DFromCitizen : undefined}
           />
         </div>
       )}

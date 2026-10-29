@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   MapPin,
   CheckCircle2,
@@ -14,7 +14,10 @@ import {
   Flag,
   ChevronLeft,
   ChevronRight,
-  Navigation
+  Navigation,
+  FileText,
+  Send,
+  ExternalLink
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useWallet } from '../../context/WalletContext';
@@ -137,6 +140,121 @@ export const INSTANT_CIVIC_COLLECTION: InstantCivicPhoto[] = [
     verifiedStatus: 'Level 2: Citizen Verified • Cold-Mix Patch Milling Scheduled',
     aiConfidence: '95.2%',
   },
+  {
+    id: 'instant-bannerghatta-corridor',
+    assetId: 'POTHOLE',
+    title: 'Bannerghatta Metro Arterial Survey',
+    category: 'pothole',
+    categoryLabel: 'Pothole Defect',
+    iconEmoji: '🚇',
+    imageSrc: '/assets/civic_issues/bannerghatta_street_annotated.png',
+    captureTime: 'Today, 10:45 AM',
+    locationName: 'Bannerghatta Road Corridor (Ward 193)',
+    ward: 'Ward 193 (Arakere - Hulimavu Corridor)',
+    coordinates: '12.8980° N, 77.5991° E',
+    locationId: 'bannerghatta',
+    description: 'Arterial transit segment with clustered carriageway cratering directly along high-frequency BMTC bus lanes.',
+    dimensions: 'Corridor Span: 1.2 km • 14 Defects Tagged',
+    severity: 'Critical • P1',
+    severityColor: '#EF4444',
+    agencyOwner: 'BBMP Road Infrastructure & BMRCL',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Orthomosaic Camera Stitched',
+    verifiedStatus: 'Level 2: Citizen Verified • Rapid Pothole Jetpatcher Order #JP-8812',
+    aiConfidence: '98.1%',
+  },
+  {
+    id: 'instant-jayanagar-grid',
+    assetId: 'GARBAGE_DUMP',
+    title: 'Jayanagar 4th Block Corridor Survey',
+    category: 'garbage',
+    categoryLabel: 'Garbage Dump',
+    iconEmoji: '🏢',
+    imageSrc: '/assets/civic_issues/jayanagar_street_annotated.png',
+    captureTime: 'Today, 07:50 AM',
+    locationName: 'Jayanagar 4th Block Commercial Grid',
+    ward: 'Ward 153 (Jayanagar 4th T Block)',
+    coordinates: '12.9288° N, 77.5830° E',
+    locationId: 'jayanagar',
+    description: 'Pedestrian sidewalk encroachment and recurring waste accumulation along mixed commercial promenade.',
+    dimensions: 'Footpath Stretch: 850m • Pedestrian Clearance 42%',
+    severity: 'High • P1 Sanitary',
+    severityColor: '#F97316',
+    agencyOwner: 'BBMP Solid Waste Management (SWM)',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Street View Survey Stitched',
+    verifiedStatus: 'Level 2: Citizen Verified • Marshals Assigned for Spot-Fine & Clearance',
+    aiConfidence: '97.2%',
+  },
+  {
+    id: 'instant-koramangala-drainage',
+    assetId: 'MANHOLE',
+    title: 'Koramangala 11th Main Sewer Offset',
+    category: 'manhole',
+    categoryLabel: 'Manhole Cover',
+    iconEmoji: '🌊',
+    imageSrc: '/assets/civic_issues/koramangala_street_annotated.png',
+    captureTime: 'Yesterday, 03:30 PM',
+    locationName: '11th Main Road, Koramangala',
+    ward: 'Ward 151 (Koramangala Commercial)',
+    coordinates: '12.9344° N, 77.6253° E',
+    locationId: 'koramangala',
+    description: 'Sub-surface storm runoff junction with protruding chamber collars causing monsoon road flooding risks.',
+    dimensions: 'Corridor Stretch: 600m • 3 Sluice Inundation Points',
+    severity: 'Severe • P2',
+    severityColor: '#8B5CF6',
+    agencyOwner: 'BWSSB & SWD Engineering Cell',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Corridor Telemetry Stitched',
+    verifiedStatus: 'Level 2: Citizen Verified • Heavy Desilting Machine Dispatched',
+    aiConfidence: '96.8%',
+  },
+  {
+    id: 'instant-roadway-degradation',
+    assetId: 'POTHOLE',
+    title: 'Arterial Bitumen Aggregate Breakdown',
+    category: 'pothole',
+    categoryLabel: 'Pothole Defect',
+    iconEmoji: '🚧',
+    imageSrc: '/assets/civic_issues/roadway_degradation_survey.jpg',
+    captureTime: 'Today, 11:05 AM',
+    locationName: 'Outer Ring Road, Bellandur Corridor',
+    ward: 'Ward 150 (Bellandur Arterial)',
+    coordinates: '12.9312° N, 77.6845° E',
+    locationId: 'bannerghatta',
+    description: 'High-speed carriageway asphalt surface peeling under heavy axle commercial vehicle movement. Sub-grade exposure.',
+    dimensions: 'Depth: 4.8 cm • Surface Stripping: 3.2m',
+    severity: 'Critical • P1',
+    severityColor: '#EF4444',
+    agencyOwner: 'BBMP Major Roads Division',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: High-Speed Profilometer Captured',
+    verifiedStatus: 'Level 2: Citizen Verified • Milling & Hot-Mix Resurfacing Queued',
+    aiConfidence: '98.7%',
+  },
+  {
+    id: 'instant-street-drainage',
+    assetId: 'MANHOLE',
+    title: 'Stormwater Conduit & Curb Breakdown',
+    category: 'manhole',
+    categoryLabel: 'Manhole Cover',
+    iconEmoji: '🌧️',
+    imageSrc: '/assets/civic_issues/street_drainage_survey.jpeg',
+    captureTime: 'Yesterday, 05:40 PM',
+    locationName: '100ft Road, Indiranagar, Bengaluru',
+    ward: 'Ward 112 (Domlur - Indiranagar)',
+    coordinates: '12.9719° N, 77.6412° E',
+    locationId: 'koramangala',
+    description: 'Collapsed curb stone channel with sediment siltation blocking direct surface runoff into primary stormwater conduit.',
+    dimensions: 'Curb Collapse: 4.5m • Silt Blockage: 12cm',
+    severity: 'High • P2 Drainage',
+    severityColor: '#0EA5E9',
+    agencyOwner: 'BBMP Stormwater Drains (SWD)',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Monsoon Preparedness Survey Logged',
+    verifiedStatus: 'Level 2: Citizen Verified • Conduit Reconstruction Dispatched',
+    aiConfidence: '97.9%',
+  },
 ];
 
 interface CivicIssueImageVisualizerProps {
@@ -155,6 +273,113 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
   const [activeIndex, setActiveIndex] = useState(0);
   const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const portalRole = (typeof window !== 'undefined' && localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+  const [surveyModalPhoto, setSurveyModalPhoto] = useState<InstantCivicPhoto | null>(null);
+  const [surveyNotes, setSurveyNotes] = useState('');
+  const [isSubmittingSurvey, setIsSubmittingSurvey] = useState(false);
+
+  // Initialize verified map from localStorage if previously verified
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('urbansetu_survey_issues');
+      if (stored) {
+        const issues = JSON.parse(stored);
+        const map: Record<string, boolean> = {};
+        issues.forEach((iss: any) => {
+          if (iss.photoId) map[iss.photoId] = true;
+          if (iss.assetId) {
+            INSTANT_CIVIC_COLLECTION.forEach((p) => {
+              if (p.assetId === iss.assetId) map[p.id] = true;
+            });
+          }
+        });
+        setVerifiedMap((prev) => ({ ...prev, ...map }));
+      }
+    } catch {}
+  }, []);
+
+  const handleCreateSurveyIssue = (photo: InstantCivicPhoto) => {
+    setIsSubmittingSurvey(true);
+    setTimeout(() => {
+      const issueId = `SRV-${Date.now().toString().slice(-4)}`;
+      const newIssue = {
+        id: issueId,
+        photoId: photo.id,
+        assetId: photo.assetId,
+        title: photo.title,
+        category: photo.category,
+        locationName: photo.locationName,
+        ward: photo.ward,
+        coordinates: photo.coordinates,
+        imageSrc: photo.imageSrc,
+        status: 'CITIZEN_SURVEY_VERIFIED',
+        statusLabel: 'Citizen Survey Verified • Work Order Dispatched',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        notes: surveyNotes || 'Confirmed ground defect during citizen route survey.',
+        karmaAwarded: 15,
+      };
+
+      // 1. Store survey issue in localStorage
+      try {
+        const existing = JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]');
+        existing.unshift(newIssue);
+        localStorage.setItem('urbansetu_survey_issues', JSON.stringify(existing));
+      } catch {}
+
+      // 2. Update linked Digital Twin asset status in localStorage
+      try {
+        const twinAssets = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+        twinAssets[photo.assetId] = {
+          status: 'Citizen Survey Verified • Work Order Dispatched',
+          verifiedAt: new Date().toISOString(),
+          surveyIssueId: issueId,
+          surveyCount: (twinAssets[photo.assetId]?.surveyCount || 1) + 1,
+          photoSrc: photo.imageSrc,
+        };
+        localStorage.setItem('urbansetu_verified_assets', JSON.stringify(twinAssets));
+      } catch {}
+
+      // 3. Award +15 Karma points
+      addPoints(15);
+
+      // 4. Mark verified locally
+      setVerifiedMap((prev) => ({ ...prev, [photo.id]: true }));
+
+      // 5. Notify parent & broadcast to 3D Digital Twin and Admin portal
+      onAssetVerified?.(photo.assetId, 'Citizen Survey Verified • Work Order Dispatched');
+      window.dispatchEvent(
+        new CustomEvent('urbansetu_survey_issue_logged', { detail: newIssue })
+      );
+      window.dispatchEvent(
+        new CustomEvent('urbansetu_asset_updated', {
+          detail: {
+            assetId: photo.assetId,
+            status: 'Citizen Survey Verified • Work Order Dispatched',
+            surveyIssueId: issueId,
+          },
+        })
+      );
+
+      // 6. Confetti
+      try {
+        confetti({
+          particleCount: 90,
+          spread: 80,
+          origin: { y: 0.5 },
+          colors: ['#0D9488', '#F59E0B', '#10B981', '#3B82F6'],
+        });
+      } catch {}
+
+      setIsSubmittingSurvey(false);
+      setSurveyModalPhoto(null);
+      setSurveyNotes('');
+      setToastMessage(
+        `🎉 Survey Issue #${issueId} created! 3D Twin Asset synchronized with BBMP dispatch (+15 Karma)`
+      );
+      setTimeout(() => setToastMessage(null), 5000);
+    }, 600);
+  };
+
   const [inspectModalPhoto, setInspectModalPhoto] = useState<InstantCivicPhoto | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -333,7 +558,8 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
               {/* --- PHOTO ON TOP --- */}
               <div
                 className="relative aspect-[16/10] w-full bg-black overflow-hidden group cursor-pointer"
-                onClick={() => setInspectModalPhoto(photo)}
+                onClick={() => setSurveyModalPhoto(photo)}
+                title="Click image to log this issue into Civic Survey"
               >
                 <img
                   src={photo.imageSrc}
@@ -356,7 +582,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   {isVerified && (
                     <div className="bg-emerald-600/90 backdrop-blur-md text-white px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1 border border-emerald-400/40 shadow-sm">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      <span>VERIFIED</span>
+                      <span>SURVEY LOGGED</span>
                     </div>
                   )}
 
@@ -370,6 +596,14 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </button>
+                </div>
+
+                {/* Center Click Hint Pill */}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="bg-teal-900/90 backdrop-blur-md border border-teal-400/60 px-3 py-1.5 rounded-full text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xl animate-pulse">
+                    <FileText className="w-3.5 h-3.5 text-teal-300" />
+                    <span>Click to Log in Survey (+15 Karma)</span>
+                  </div>
                 </div>
 
                 {/* Bottom-Left: Coordinates Pin */}
@@ -538,21 +772,31 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                       </span>
                     </button>
 
-                    {/* 2. View in 3D Twin */}
-                    {onSwitchTo3DTwin && (
+                    {/* 2. Admin 3D Twin View or Citizen Survey Action */}
+                    {portalRole === 'admin' && onSwitchTo3DTwin ? (
                       <button
                         onClick={() => onSwitchTo3DTwin(photo.locationId)}
                         className="h-10 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 bg-[#1E293B] hover:bg-slate-700 text-teal-300 border border-teal-500/30 transition-all active:scale-95 cursor-pointer shadow-sm truncate px-2"
+                        title="Open in Executive 3D Twin"
                       >
                         <Layers className="w-3.5 h-3.5 shrink-0" />
                         <span>View in 3D Twin</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => setSurveyModalPhoto(photo)}
+                        className="h-10 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 bg-teal-950/70 hover:bg-teal-900/80 text-teal-300 border border-teal-500/40 transition-all active:scale-95 cursor-pointer shadow-sm truncate px-2"
+                        title="Click image to create a survey issue"
+                      >
+                        <FileText className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                        <span>Create Survey Issue</span>
                       </button>
                     )}
                   </div>
 
                   {/* 3. Level 2 Citizen Verification Button */}
                   <button
-                    onClick={() => handleVerify(photo)}
+                    onClick={() => setSurveyModalPhoto(photo)}
                     disabled={isVerifying || isVerified}
                     className={`w-full h-10 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-98 cursor-pointer ${
                       isVerified
@@ -563,17 +807,17 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                     {isVerifying ? (
                       <div className="flex items-center gap-2">
                         <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Advancing to Level 2...</span>
+                        <span>Logging Survey Issue...</span>
                       </div>
                     ) : isVerified ? (
                       <div className="flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-white" />
-                        <span>Level 2 Verified • Twin Updated (+25 Karma)</span>
+                        <span>Survey Logged & Twin Updated (+15 Karma)</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
                         <Award className="w-4 h-4 text-amber-300" />
-                        <span>Verify Civic Defect (+25 Karma Points)</span>
+                        <span>Log Defect in Survey (+15 Karma)</span>
                       </div>
                     )}
                   </button>
@@ -601,9 +845,140 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
           ))}
         </div>
         <p className="text-[10px] text-slate-400 text-center font-mono">
-          👈 Swipe sideways or tap pills to view defect evidence 👉
+          👈 Swipe sideways or tap image to log directly in survey 👉
         </p>
       </div>
+
+      {/* CITIZEN SURVEY ISSUE CREATION MODAL */}
+      {surveyModalPhoto && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 animate-fade-in">
+          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-xs font-bold text-white leading-tight">
+                    Log Issue in Civic Survey
+                  </h3>
+                  <p className="text-[10px] text-teal-300 font-mono">
+                    Ward Route Survey Verification • (+15 Karma)
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSurveyModalPhoto(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Scrollable Body */}
+            <div className="p-4 space-y-3.5 overflow-y-auto">
+              {/* Photo Preview Thumbnail */}
+              <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-white/10 bg-black">
+                <img
+                  src={surveyModalPhoto.imageSrc}
+                  alt={surveyModalPhoto.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-2 left-2 bg-black/75 px-2 py-0.5 rounded-full text-[9px] text-white font-mono flex items-center gap-1 border border-white/15">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>{surveyModalPhoto.categoryLabel}</span>
+                </div>
+                <div
+                  className="absolute bottom-2 right-2 px-2 py-0.5 rounded text-[9px] font-bold text-white border border-white/20"
+                  style={{ backgroundColor: surveyModalPhoto.severityColor }}
+                >
+                  {surveyModalPhoto.severity}
+                </div>
+              </div>
+
+              {/* Defect Context */}
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-white">
+                  {surveyModalPhoto.title}
+                </h4>
+                <div className="flex items-center gap-1.5 text-xs text-teal-300">
+                  <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>{surveyModalPhoto.locationName}</span>
+                </div>
+                <p className="text-[11px] text-slate-300 mt-1 bg-[#15233D] p-2.5 rounded-xl border border-white/5 leading-relaxed">
+                  {surveyModalPhoto.description}
+                </p>
+              </div>
+
+              {/* Telemetry specs */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2 rounded-lg bg-[#15233D] border border-white/5">
+                  <span className="text-[9.5px] text-slate-400 block uppercase">Geometry</span>
+                  <span className="font-bold text-white text-[11px] mt-0.5 block truncate">
+                    {surveyModalPhoto.dimensions}
+                  </span>
+                </div>
+                <div className="p-2 rounded-lg bg-[#15233D] border border-white/5">
+                  <span className="text-[9.5px] text-slate-400 block uppercase">Coordinates</span>
+                  <span className="font-mono font-bold text-teal-300 text-[11px] mt-0.5 block truncate">
+                    {surveyModalPhoto.coordinates}
+                  </span>
+                </div>
+              </div>
+
+              {/* Survey Note / Citizen observation */}
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-slate-300 block">
+                  Citizen Field Observation Notes (Optional):
+                </label>
+                <textarea
+                  value={surveyNotes}
+                  onChange={(e) => setSurveyNotes(e.target.value)}
+                  placeholder="e.g., Waterlogging observed, vehicle traffic slowing down on center lane..."
+                  rows={2}
+                  className="w-full bg-[#15233D] border border-white/10 rounded-xl p-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-400 resize-none"
+                />
+              </div>
+
+              {/* Digital Twin Synchronization Notice */}
+              <div className="p-2.5 rounded-xl bg-teal-950/60 border border-teal-500/30 text-teal-300 text-[11px] flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>
+                  Logging this issue immediately updates the BBMP 3D Digital Twin and dispatches a verification ticket.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Footer CTA */}
+            <div className="p-3.5 border-t border-white/10 bg-[#15233D] flex items-center gap-2.5">
+              <button
+                onClick={() => setSurveyModalPhoto(null)}
+                className="px-3.5 py-2.5 rounded-xl border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleCreateSurveyIssue(surveyModalPhoto)}
+                disabled={isSubmittingSurvey}
+                className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-950/50 transition-all cursor-pointer active:scale-98"
+              >
+                {isSubmittingSurvey ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Synchronizing 3D Twin...</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Create Survey Issue (+15 Karma)</span>
+                  </div>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* FULL-RES PROOF INSPECTION MODAL */}
       {inspectModalPhoto && (

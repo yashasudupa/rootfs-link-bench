@@ -336,7 +336,7 @@ export const HomePage: React.FC = () => {
                   onClick={() => navigate('/explore')}
                   className="px-2.5 py-1 rounded-full bg-urbanNavy hover:bg-urbanNavySurface text-white text-[10px] font-semibold flex items-center gap-1 transition-colors shadow-sm cursor-pointer"
                 >
-                  <span>{portalRole === 'admin' ? 'Inspect 3D Defect' : 'View on Twin'}</span>
+                  <span>{portalRole === 'admin' ? 'Inspect 3D Defect' : 'View Issue Details'}</span>
                   <ArrowRight className="w-3 h-3" />
                 </button>
               </div>
@@ -491,7 +491,9 @@ export const HomePage: React.FC = () => {
               {[
                 { title: 'Karma Civic Wallet', desc: 'Redeem eco-points for Namma Metro & BESCOM', icon: Award, path: '/wallet', color: 'text-amber-600' },
                 { title: 'Verified Citizen Schemes', desc: 'Karnataka Guarantee & National Direct Benefits', icon: HeartHandshake, path: '/welfare', color: 'text-teal-600' },
-                { title: '3D Spatial Twin Explorer', desc: 'Inspect photogrammetric street reconstruction', icon: Compass, path: '/explore', color: 'text-blue-600' },
+                portalRole === 'admin'
+                  ? { title: '3D Spatial Twin Explorer', desc: 'Inspect photogrammetric street reconstruction', icon: Compass, path: '/explore', color: 'text-blue-600' }
+                  : { title: 'Civic Issue Survey & Photos', desc: 'Verify real field photos and ground reports', icon: Camera, path: '/explore', color: 'text-teal-600' },
                 { title: 'Local Geo-fenced Brands', desc: 'Discounts from verified Indiranagar merchants', icon: Store, path: '/brands', color: 'text-purple-600' },
                 { title: 'Civic Demands & Petitions', desc: 'Community petitions for road & lighting repairs', icon: FileSignature, path: '/petitions', color: 'text-indigo-600' },
                 { title: 'Cleanliness Hotspots', desc: 'Telemetry of waste blackspots & cleaning schedules', icon: Flame, path: '/hotspots', color: 'text-rose-600' },
