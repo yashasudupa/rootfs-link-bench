@@ -133,8 +133,8 @@ export const HomeMap: React.FC<HomeMapProps> = ({
       touchZoom: false,
     });
 
-    // Google Maps tiles (Roadmap 'm', Satellite 's', or Hybrid 'y')
-    const lyrsCode = mapType === 'satellite' ? 's' : mapType === 'hybrid' ? 'y' : 'm';
+    // Google Maps tiles (Roadmap 'm' or Satellite 's')
+    const lyrsCode = mapType === 'satellite' ? 's' : 'm';
     const googleLayer = L.tileLayer(
       `https://mt{s}.google.com/vt/lyrs=${lyrsCode}&x={x}&y={y}&z={z}`,
       {
@@ -144,9 +144,16 @@ export const HomeMap: React.FC<HomeMapProps> = ({
       }
     );
 
-    // Fallback Carto tiles if network throttles Google
+    // Fallback OpenStreetMap tiles if Google tiles fail or throttle
+    const osmFallback = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap',
+    });
+
     googleLayer.on('tileerror', () => {
-      console.warn('[Map] Google tile error, falling back');
+      if (!map.hasLayer(osmFallback)) {
+        osmFallback.addTo(map);
+      }
     });
 
     googleLayer.addTo(map);

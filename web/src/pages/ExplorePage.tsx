@@ -6,89 +6,182 @@ import {
   ChevronLeft,
   MoreVertical,
   Upload,
-  X,
-  Check,
-  Compass,
-  Eye,
-  ShieldAlert,
-  Sparkles,
-  Layers,
   ArrowRight,
-  Info
+  MapPin,
+  Check,
+  CheckCircle2,
+  X,
+  Sparkles,
+  Zap,
+  Camera,
+  Layers,
+  UserCheck
 } from 'lucide-react';
 import { HomeMap } from '../components/home/HomeMap';
-import { ThreeTwinViewer } from '../components/explore/ThreeTwinViewer';
+import {
+  ThreeTwinViewer,
+  ModelType,
+  TwinCameraView,
+  Detected3DObject,
+  DETECTED_CIVIC_ASSETS,
+  STITCHED_LOCATIONS,
+} from '../components/explore/ThreeTwinViewer';
+import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
 import { useWallet } from '../context/WalletContext';
+import { useFlagSync } from '../context/FlagSyncContext';
 import { visionApi } from '../api/visionApi';
 import { ImageAnalysisResult, CivicHazardPin } from '../types';
-
-interface RealDefectAsset {
-  id: string;
-  title: string;
-  category: string;
-  status: string;
-  desc: string;
-  location: string;
-  geo: string;
-  depth: string;
-  area: string;
-  priority: string;
-  remediation: string;
-}
-
-// Single verified defect asset synchronized with Ward 112 Indiranagar
-const REAL_DEFECT_ASSET: RealDefectAsset = {
-  id: 'PT-104',
-  title: 'Severe Pothole Cavity #PT-104',
-  category: 'Road Infrastructure Defect',
-  status: 'Verified by AI Vision • Queued for BBMP Repair',
-  desc: 'Depressed asphalt cavity detected on 100ft Road corridor. High hazard for two-wheelers and traffic flow.',
-  location: '100ft Road, Indiranagar, Ward 112',
-  geo: '12.9792° N, 77.6415° E',
-  depth: '4.2 cm (Critical)',
-  area: '0.38 m²',
-  priority: 'BBMP P1 - IMMEDIATE',
-  remediation: 'Hot-mix asphalt patch within 24h. Est: 0.018 m³ bitumen required.',
-};
 
 export const ExplorePage: React.FC = () => {
   const navigate = useNavigate();
   const { addPoints } = useWallet();
+  const { totalFlags } = useFlagSync();
 
-  // Active view: 2D Map or 3D Digital Twin
-  const [activeTab, setActiveTab] = useState<'2d' | '3d'>('2d');
-  
+  const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
+    return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+  });
+
+  // Active view: 'citizen' (User View with Real Images) | '3d' (Admin 3D Twin) | '2d' (2D Map)
+  const [activeTab, setActiveTab] = useState<'citizen' | '3d' | '2d'>(() => {
+    const role = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+    return role === 'admin' ? '3d' : 'citizen';
+  });
+
+  React.useEffect(() => {
+    const handleRoleUpdate = () => {
+      const currentRole = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+      setPortalRole(currentRole);
+      if (currentRole === 'citizen') {
+        setActiveTab('citizen');
+      } else {
+        setActiveTab('3d');
+      }
+    };
+    window.addEventListener('storage', handleRoleUpdate);
+    window.addEventListener('urbansetu_role_updated', handleRoleUpdate);
+    return () => {
+      window.removeEventListener('storage', handleRoleUpdate);
+      window.removeEventListener('urbansetu_role_updated', handleRoleUpdate);
+    };
+  }, []);
+
   // Active 3D model selection
-  const [selected3DModel, setSelected3DModel] = useState<
-    'pothole' | 'pipeline' | 'pavitra' | 'yashas' | 'street' | 'reconstruction' | 'south_building'
-  >('pothole');
-  
-  // UI states
-  const [showMenu, setShowMenu] = useState(false);
-  const [isDossierOpen, setIsDossierOpen] = useState(true);
-  const [showTelemetry, setShowTelemetry] = useState(false);
-  const [isApproved, setIsApproved] = useState(false);
+  const [selected3DModel, setSelected3DModel] = useState<ModelType>('street_scene_v3');
 
-  // Photo AI Analysis
+  // Active camera view
+  const [currentCameraView, setCurrentCameraView] = useState<TwinCameraView>('ISOMETRIC');
+
+  // Active Stitched Location for 3D Twin
+  const [selectedLocationId, setSelectedLocationId] = useState<string>('bannerghatta');
+
+  // Selected asset for inspection
+  const [selectedAsset, setSelectedAsset] = useState<Detected3DObject | null>(
+    STITCHED_LOCATIONS[0].assets[0]
+  );
+
+  // Traffic simulation status
+  const [trafficStatus, setTrafficStatus] = useState<'FREE_FLOW' | 'MODERATE' | 'CONGESTED'>('CONGESTED');
+
+  // Civic Digital Twin Asset Lifecycle State
+  const [approvalStatusMap, setApprovalStatusMap] = useState<Record<string, string>>({
+    POTHOLE: 'Requires Verification (2 Surveys)',
+    DRAIN: 'Desilting Work Order Dispatched',
+    MANHOLE: 'Collar Leveling Scheduled',
+    PATCH_WORK: 'Contractor Rectification Assigned',
+    GARBAGE_DUMP: 'Sanitary Squad Auto-Dispatched',
+    TRANSFORMER: 'Verified Compliant',
+  });
+
+  const [showSuccessToast, setShowSuccessToast] = useState<string | null>(null);
+
+  // UI states for 2D Map
+  const [showMenu, setShowMenu] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<ImageAnalysisResult | null>(null);
 
-  // Unified Coordinates: Ward 112 Indiranagar
-  const indiranagarCoords = {
-    lat: 12.9792,
-    lng: 77.6415,
+  // Coordinates: Ward 193 Bannerghatta / Ward 112
+  const currentLocation =
+    STITCHED_LOCATIONS.find((l) => l.id === selectedLocationId) || STITCHED_LOCATIONS[0];
+
+  const coords = {
+    lat: currentLocation.lat,
+    lng: currentLocation.lng,
   };
 
-  const defectPin: CivicHazardPin = {
-    id: '#PT-104',
-    title: 'Pothole Defect #PT-104',
-    category: 'POTHOLES',
-    lat: 12.9792,
-    lng: 77.6415,
-    status: 'BBMP ASSIGNED',
-    timeAgo: '15m ago',
-    accentColor: '#EF4444',
-    description: 'Depressed asphalt cavity on 100ft Road. 4.2cm depth.',
+  const CIVIC_MAP_PINS: CivicHazardPin[] = [
+    {
+      id: '#PT-BG-101',
+      title: 'Waterlogged Carriageway Crater',
+      category: 'POTHOLES',
+      lat: 12.8984,
+      lng: 77.5996,
+      status: 'BBMP ASSIGNED',
+      timeAgo: 'Today, 09:15 AM',
+      accentColor: '#EF4444',
+      description: 'Deep waterlogged cavity formed under viaduct on Bannerghatta Road (Ward 193).',
+    },
+    {
+      id: '#GD-JY-204',
+      title: 'Sidewalk Solid Waste Black-Spot',
+      category: 'WASTE',
+      lat: 12.9299,
+      lng: 77.5833,
+      status: 'BBMP ASSIGNED',
+      timeAgo: 'Today, 08:30 AM',
+      accentColor: '#F97316',
+      description: 'Debris obstructing pedestrian walkway on 4th Block, Jayanagar (Ward 168).',
+    },
+    {
+      id: '#MH-KM-309',
+      title: 'Overflowing Sewer Chamber',
+      category: 'WATER',
+      lat: 12.9344,
+      lng: 77.6271,
+      status: 'BBMP ASSIGNED',
+      timeAgo: 'Yesterday, 04:10 PM',
+      accentColor: '#8B5CF6',
+      description: 'Inspection chamber protruding +2.5cm on 11th Main, Koramangala 4th Block (Ward 151).',
+    },
+    {
+      id: '#PW-KM-412',
+      title: 'Carriageway Bitumen Fracture',
+      category: 'POTHOLES',
+      lat: 12.9351,
+      lng: 77.6265,
+      status: 'BBMP ASSIGNED',
+      timeAgo: 'Yesterday, 11:20 AM',
+      accentColor: '#0D9488',
+      description: 'Sub-base aggregate erosion with edge fracturing on 11th Main, Koramangala (Ward 151).',
+    },
+  ];
+
+  const [selected2DPin, setSelected2DPin] = useState<CivicHazardPin>(CIVIC_MAP_PINS[0]);
+
+  const handleApproveFix = (assetId: string) => {
+    setApprovalStatusMap((prev) => ({
+      ...prev,
+      [assetId]: 'Approved for Immediate Remediation (BBMP Work Order Issued)',
+    }));
+    setShowSuccessToast(`Work order dispatched for ${selectedAsset?.name || 'defect'}`);
+    setTimeout(() => {
+      setShowSuccessToast(null), 4500;
+    });
+  };
+
+  const handleCitizenAssetVerified = (assetId: string, updatedStatus: string) => {
+    setApprovalStatusMap((prev) => ({
+      ...prev,
+      [assetId]: updatedStatus,
+    }));
+  };
+
+  const handleSwitchTo3DFromCitizen = (locId: string) => {
+    setSelectedLocationId(locId);
+    const loc = STITCHED_LOCATIONS.find((l) => l.id === locId);
+    if (loc && loc.assets[0]) {
+      setSelectedAsset(loc.assets[0]);
+    }
+    setActiveTab('3d');
   };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,330 +192,442 @@ export const ExplorePage: React.FC = () => {
     setAnalysisResult(null);
 
     try {
-      const result = await visionApi.analyzeUpload(file, indiranagarCoords.lat, indiranagarCoords.lng);
+      const result = await visionApi.analyzeUpload(file);
       setAnalysisResult(result);
-      if (result.reward?.points_total) {
-        addPoints(result.reward.points_total);
-      }
-    } catch (err) {
-      console.error('[Explore] Analysis error:', err);
+      addPoints(15);
+      setShowSuccessToast('AI classified street defects with millimeter accuracy (+15 Karma)');
+      setTimeout(() => setShowSuccessToast(null), 4000);
+    } catch {
+      alert('AI scan failed. Please try a clearer road photo.');
     } finally {
       setAnalyzing(false);
     }
   };
 
-  const handleApproveFix = () => {
-    setIsApproved(true);
-    addPoints(20);
-  };
-
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden bg-[#0A101D] text-white select-none">
-      
-      {/* ======================================================== */}
-      {/* 1. TOP HEADER: UNIFIED TITLE & CLEAR 2D / 3D SWITCHER     */}
-      {/* ======================================================== */}
-      <header className="bg-[#0B1528] border-b border-white/10 px-3.5 pt-3 pb-2.5 z-30 shadow-md flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+    <div className="w-full max-w-full bg-urbanSurface flex flex-col pb-44 overflow-x-hidden">
+      {/* 1. TOP HEADER & VIEW MODE SELECTOR */}
+      <header className="sticky top-0 z-30 bg-[#0B132B] border-b border-white/10 px-3 py-2 shadow-md space-y-2">
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <button
               onClick={() => navigate('/')}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all cursor-pointer"
-              title="Return to Home Dashboard"
+              className="p-1 rounded-full hover:bg-white/10 text-white transition-all cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <div>
-              <h1 className="text-sm font-bold text-white flex items-center gap-1.5 leading-tight">
-                <span>🌐</span>
-                <span>City Spatial Explorer</span>
+            <div className="min-w-0">
+              <h1 className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
+                <span>{portalRole === 'citizen' ? '🛡️' : '🏛️'}</span>
+                <span className="truncate">
+                  {portalRole === 'citizen' ? 'Citizen Hotspots' : 'Executive Command'}
+                </span>
               </h1>
-              <p className="text-[9.5px] font-bold text-teal-400 uppercase tracking-wider">
-                WARD 112 • INDIRANAGAR DIGITAL TWIN
+              <p className="text-[8.5px] font-bold text-teal-400 uppercase tracking-wider truncate">
+                {portalRole === 'citizen' ? 'Ward 193 • 2D Hotspots' : 'Bengaluru • 3D Digital Twin'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/40 border border-white/10 text-[9px] font-mono text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>LIVE TELEMETRY</span>
-          </div>
+          {portalRole === 'admin' ? (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/50 text-[8.5px] font-mono text-rose-300 shadow-sm shrink-0 animate-pulse whitespace-nowrap">
+              <span>🚩</span>
+              <span>{totalFlags} FLAGS</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[8.5px] font-mono text-emerald-400 shrink-0 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>CITIZEN</span>
+            </div>
+          )}
         </div>
 
-        {/* View Switcher: Clear Segmented Control */}
-        <div className="w-full bg-[#050B14] p-1 rounded-full border border-white/10 flex items-center">
-          <button
-            onClick={() => setActiveTab('2d')}
-            className={`flex-1 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === '2d'
-                ? 'bg-urbanTeal text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <MapIcon className="w-3.5 h-3.5" />
-            <span>2D Map View</span>
-          </button>
+        {/* View Switcher: Role-Specific Tab Bar */}
+        <div className="w-full bg-[#050B14] p-1 rounded-xl border border-white/10 flex items-center gap-1">
+          {portalRole === 'citizen' ? (
+            <>
+              {/* Citizen Tab 1: Instant Civic Photo Collection */}
+              <button
+                onClick={() => setActiveTab('citizen')}
+                className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === 'citizen'
+                    ? 'bg-urbanTeal text-white shadow-sm ring-1 ring-teal-300/40'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                <span>Photos</span>
+              </button>
 
-          <button
-            onClick={() => setActiveTab('3d')}
-            className={`flex-1 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              activeTab === '3d'
-                ? 'bg-urbanTeal text-white shadow-sm'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <CubeIcon className="w-3.5 h-3.5" />
-            <span>3D Digital Twin</span>
-          </button>
+              {/* Citizen Tab 2: 2D Geospatial Map */}
+              <button
+                onClick={() => setActiveTab('2d')}
+                className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === '2d'
+                    ? 'bg-urbanTeal text-white shadow-sm ring-1 ring-teal-300/40'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>2D Map</span>
+              </button>
+            </>
+          ) : (
+            <>
+              {/* Admin Tab 1: Stitched 3D Digital Twin */}
+              <button
+                onClick={() => setActiveTab('3d')}
+                className={`flex-1 py-1.5 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === '3d'
+                    ? 'bg-urbanTeal text-white shadow-sm ring-1 ring-teal-300/40'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <CubeIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>3D Twin</span>
+              </button>
+
+              {/* Admin Tab 2: Field Issues Ground Photos */}
+              <button
+                onClick={() => setActiveTab('citizen')}
+                className={`flex-1 py-1.5 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === 'citizen'
+                    ? 'bg-urbanTeal text-white shadow-sm ring-1 ring-teal-300/40'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                <span>Photos</span>
+              </button>
+
+              {/* Admin Tab 3: 2D Map */}
+              <button
+                onClick={() => setActiveTab('2d')}
+                className={`flex-1 py-1.5 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  activeTab === '2d'
+                    ? 'bg-urbanTeal text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>2D Map</span>
+              </button>
+            </>
+          )}
         </div>
       </header>
 
       {/* ======================================================== */}
-      {/* 2. TAB CONTENT: 2D MAP VIEW (CLEAN, ZERO CLUTTER)        */}
+      {/* 2. TAB 1: CITIZEN VIEW (VISUALISE CIVIC ISSUES AS IMAGES)*/}
       {/* ======================================================== */}
-      {activeTab === '2d' ? (
-        <div className="relative flex-1 w-full h-full overflow-hidden">
-          
-          {/* Full-bleed Interactive Map */}
-          <div className="absolute inset-0 z-0 w-full h-full">
-            <HomeMap
-              userLocation={indiranagarCoords}
-              pins={[defectPin]}
-              selectedPin={defectPin}
-              onSelectPin={() => setActiveTab('3d')}
-              mapType="hybrid"
-              zoom={16}
-            />
+      {activeTab === 'citizen' && (
+        <div className="p-3 space-y-3 pb-24">
+          {/* Civic Issue Image Visualizer with Sir's 3 Real Street Locations & Defect Photos */}
+          <CivicIssueImageVisualizer
+            onAssetVerified={handleCitizenAssetVerified}
+            onSwitchTo3DTwin={handleSwitchTo3DFromCitizen}
+          />
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* 3. TAB 2: ADMIN 3D DIGITAL TWIN (STITCHED & COLOR TUNED) */}
+      {/* ======================================================== */}
+      {activeTab === '3d' && (
+        <div className="p-3 space-y-3 flex-1 pb-10">
+          {/* Admin Header with Georeferenced Coordinates */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-2.5 space-y-1">
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-[10px] font-bold text-[#0D9488] uppercase tracking-wider flex items-center gap-1 truncate">
+                <span>🏛️</span>
+                <span>Admin View • Stitched 3D Twin</span>
+              </span>
+              <span className="text-[9px] font-mono font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                {currentLocation.coords.split(',')[0]}
+              </span>
+            </div>
+            <h2 className="text-xs font-extrabold text-[#0F172A] leading-tight">
+              {currentLocation.name}
+            </h2>
+            <p className="text-[10.5px] text-[#475569] leading-snug line-clamp-2">
+              {currentLocation.corridor}. 3D mesh is georeferenced and customizable as per real ground photos.
+            </p>
           </div>
 
-          {/* Top Right Floating Menu */}
-          <div className="absolute top-3 right-3 z-20">
-            <button
-              onClick={() => setShowMenu(!showMenu)}
-              className="w-8 h-8 rounded-full bg-[#0B1528]/90 hover:bg-[#0B1528] text-white border border-white/15 flex items-center justify-center shadow-lg transition-all cursor-pointer"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
+          {/* Camera View Selector */}
+          <div className="bg-white rounded-xl p-2 border border-slate-200 shadow-sm flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-slate-700 shrink-0">View:</span>
+            <div className="grid grid-cols-3 gap-1 flex-1">
+              <button
+                onClick={() => setCurrentCameraView('TOP_DOWN')}
+                className={`py-1 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  currentCameraView === 'TOP_DOWN'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
+                }`}
+              >
+                <span>🗺️</span>
+                <span>Top-Down</span>
+              </button>
+              <button
+                onClick={() => setCurrentCameraView('ISOMETRIC')}
+                className={`py-1 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  currentCameraView === 'ISOMETRIC'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
+                }`}
+              >
+                <span>🏗️</span>
+                <span>Isometric</span>
+              </button>
+              <button
+                onClick={() => setCurrentCameraView('STREET')}
+                className={`py-1 rounded-md text-[9.5px] font-bold flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                  currentCameraView === 'STREET'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
+                }`}
+              >
+                <span>🚶</span>
+                <span>Street</span>
+              </button>
+            </div>
+          </div>
 
-            {showMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-[#0B1528] border border-white/15 rounded-xl shadow-2xl p-1 z-30 text-xs">
-                <label className="flex items-center gap-2 p-2 hover:bg-white/10 rounded-lg cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Analyze Street Photo</span>
-                  <input type="file" accept="image/*" onChange={handlePhotoSelect} className="hidden" />
-                </label>
-                <button
-                  onClick={() => {
-                    setActiveTab('3d');
-                    setShowMenu(false);
-                  }}
-                  className="w-full text-left flex items-center gap-2 p-2 hover:bg-white/10 rounded-lg cursor-pointer"
-                >
-                  <CubeIcon className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Open 3D Mesh Twin</span>
-                </button>
+          {/* B. 3D DIGITAL TWIN VIEWPORT (Customizable Colors & Stitched Locations) */}
+          <ThreeTwinViewer
+            modelType={selected3DModel}
+            cameraView={currentCameraView}
+            selectedAsset={selectedAsset}
+            onSelectAsset={setSelectedAsset}
+            trafficStatus={trafficStatus}
+            locationId={selectedLocationId}
+            onLocationChange={(locId) => setSelectedLocationId(locId)}
+          />
+
+          {/* Success Feedback Alert Toast */}
+          {showSuccessToast && (
+            <div className="p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between shadow-xl animate-slide-down">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-100" />
+                <span>{showSuccessToast}</span>
               </div>
-            )}
+              <button onClick={() => setShowSuccessToast(null)} className="p-0.5 hover:bg-white/20 rounded">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* C. LOCALIZED CIVIC ASSETS IN STITCHED LOCATION */}
+          <div className="space-y-1.5">
+            <h3 className="text-sm font-bold text-[#1E293B]">
+              Civic Assets at {currentLocation.name.split(',')[0]}
+            </h3>
+            <p className="text-[11px] text-[#64748B]">
+              Select any asset pin to inspect millimeter-level geometry & verification timeline
+            </p>
+
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pt-1">
+              {currentLocation.assets.map((asset) => {
+                const isSelected = selectedAsset?.id === asset.id;
+                return (
+                  <button
+                    key={asset.id}
+                    onClick={() => setSelectedAsset(isSelected ? null : asset)}
+                    className={`p-2.5 rounded-xl text-left border transition-all cursor-pointer min-w-[190px] shadow-sm ${
+                      isSelected
+                        ? 'bg-white border-[#0D9488] ring-2 ring-[#0D9488]/30'
+                        : 'bg-white border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-base">{asset.icon}</span>
+                      <div className="truncate">
+                        <div className="text-xs font-bold text-[#0F172A] truncate">
+                          {asset.name}
+                        </div>
+                        <div className="text-[10px] text-teal-700 font-semibold truncate">
+                          {asset.dimensions}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Clean Floating Inspection Card at Bottom (Positioned above bottom nav) */}
-          <div className="absolute bottom-20 left-3 right-3 z-20">
-            <div className="bg-[#0B1528]/95 backdrop-blur-md rounded-2xl p-3.5 shadow-2xl border border-white/15 space-y-2.5">
-              
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping" />
-                  <span className="text-xs font-bold text-white font-mono">
-                    DEFECT #{defectPin.id}
-                  </span>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold uppercase tracking-wider">
-                  Critical • 4.2cm Depth
+          {/* D. MUNICIPAL CIVIC AUDIT CARD */}
+          {selectedAsset && (
+            <div className="bg-white rounded-xl shadow-md border border-slate-200/90 p-4 space-y-3 animate-slide-up">
+              <div className="px-2.5 py-1 rounded-md bg-teal-50 border border-teal-200/60 flex items-center justify-between text-[10px]">
+                <span className="font-extrabold text-[#0D9488] uppercase tracking-wider">
+                  MUNICIPAL VERIFICATION PIPELINE
+                </span>
+                <span className="font-mono font-bold text-slate-800">
+                  Code: {selectedAsset.code}
                 </span>
               </div>
 
-              <div>
-                <h3 className="text-xs font-bold text-white leading-tight">
-                  100ft Road Indiranagar Pothole Cavity
-                </h3>
-                <p className="text-[11px] text-slate-300 mt-0.5">
-                  High-resolution 3D photogrammetric reconstruction ready for inspection.
-                </p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">{selectedAsset.icon}</span>
+                  <div>
+                    <h4 className="text-xs font-bold text-[#0F172A] leading-tight">
+                      {selectedAsset.name}
+                    </h4>
+                    <span className="text-[10px] text-slate-500">
+                      {selectedAsset.location}
+                    </span>
+                  </div>
+                </div>
+
+                <span
+                  className={`text-[9.5px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${
+                    approvalStatusMap[selectedAsset.id]?.includes('Citizen Verified') ||
+                    approvalStatusMap[selectedAsset.id]?.includes('Verified')
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-amber-100 text-amber-800'
+                  }`}
+                >
+                  {approvalStatusMap[selectedAsset.id] || selectedAsset.defectStatus}
+                </span>
               </div>
 
-              {/* Single Clear Primary Action Button */}
-              <button
-                onClick={() => setActiveTab('3d')}
-                className="w-full h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-98 cursor-pointer"
-              >
-                <CubeIcon className="w-4 h-4" />
-                <span>Inspect in 3D Digital Twin</span>
-                <ArrowRight className="w-3.5 h-3.5 ml-1" />
-              </button>
+              {/* Millimeter Specifications Grid */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                {Object.entries(selectedAsset.stats).slice(0, 4).map(([k, v]) => (
+                  <div key={k} className="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <span className="text-[10px] text-slate-500 uppercase font-semibold block">
+                      {k}
+                    </span>
+                    <span className="font-bold text-slate-800 text-[11px] block truncate">
+                      {v}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex items-center gap-2 border-t border-slate-100">
+                <button
+                  onClick={() => handleApproveFix(selectedAsset.id)}
+                  className="flex-1 h-9 rounded-lg bg-urbanTeal hover:bg-teal-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer active:scale-98"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Issue Municipal Remediation Order</span>
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
-      ) : (
-        /* ======================================================== */
-        /* 3. TAB CONTENT: 3D DIGITAL TWIN (FULL-SCREEN VIEWPORT)    */
-        /* ======================================================== */
-        <div className="relative flex-1 w-full h-full overflow-hidden bg-[#0A101D]">
-          
-          {/* Full-Screen Three.js Canvas taking 100% of the viewport */}
-          <div className="absolute inset-0 z-0 w-full h-full">
-            <ThreeTwinViewer modelType={selected3DModel} />
+      )}
+
+      {/* ======================================================== */}
+      {/* 4. TAB 3: 2D CIVIC GEOSPATIAL MAP                        */}
+      {/* ======================================================== */}
+      {activeTab === '2d' && (
+        <div className="p-3 space-y-3 pb-24">
+          {/* Quick Corridor Selection Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+            {CIVIC_MAP_PINS.map((pin) => {
+              const isSelected = selected2DPin.id === pin.id;
+              return (
+                <button
+                  key={pin.id}
+                  onClick={() => setSelected2DPin(pin)}
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-all whitespace-nowrap cursor-pointer border flex items-center gap-1.5 shrink-0 ${
+                    isSelected
+                      ? 'bg-urbanTeal text-white border-teal-300/40 shadow-xs ring-1 ring-teal-400/40'
+                      : 'bg-[#0B1528] text-slate-300 hover:text-white border-white/10'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: pin.accentColor }} />
+                  <span>{pin.title.split(' ')[0]}</span>
+                  <span className="font-mono text-[9px] opacity-75">{pin.id}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Floating Model Switcher Pills (Top Center) */}
-          <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between gap-1 pointer-events-auto">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none bg-[#0B1528]/85 backdrop-blur-md p-1 rounded-xl border border-white/10">
-              <button
-                onClick={() => setSelected3DModel('pothole')}
-                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  selected3DModel === 'pothole'
-                    ? 'bg-urbanTeal text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                🕳️ Pothole #PT-104
-              </button>
-              <button
-                onClick={() => setSelected3DModel('pipeline')}
-                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  selected3DModel === 'pipeline'
-                    ? 'bg-urbanTeal text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                🛣️ Corridor (19MB)
-              </button>
-              <button
-                onClick={() => setSelected3DModel('pavitra')}
-                className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                  selected3DModel === 'pavitra'
-                    ? 'bg-urbanTeal text-white shadow-sm'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                🏢 South Building (37MB)
-              </button>
-            </div>
+          {/* Interactive Leaflet Map Box */}
+          <div className="relative w-full h-[360px] rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-slate-900">
+            <HomeMap
+              userLocation={{ lat: selected2DPin.lat, lng: selected2DPin.lng }}
+              pins={CIVIC_MAP_PINS}
+              selectedPin={selected2DPin}
+              onSelectPin={(pin) => {
+                if (pin) setSelected2DPin(pin);
+              }}
+              mapType="roadmap"
+              zoom={15}
+            />
 
-            <button
-              onClick={() => setShowTelemetry(!showTelemetry)}
-              className="w-8 h-8 rounded-xl bg-[#0B1528]/85 backdrop-blur-md border border-white/10 text-slate-300 hover:text-white flex items-center justify-center shrink-0 cursor-pointer shadow-sm"
-              title="Toggle GIS Coordinates Telemetry"
-            >
-              <Info className="w-4 h-4 text-teal-400" />
-            </button>
+            {/* Map Type Overlay Pill */}
+            <div className="absolute top-2.5 left-2.5 z-10 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md text-[9.5px] font-mono text-white flex items-center gap-1.5 border border-white/10">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span>LIVE CIVIC GIS • 4 VERIFIED DEFECTS</span>
+            </div>
           </div>
 
-          {/* Optional Telemetry Accordion Pill */}
-          {showTelemetry && (
-            <div className="absolute top-14 left-3 right-3 z-20 bg-black/80 backdrop-blur-md border border-teal-500/30 rounded-xl p-2.5 text-[10px] font-mono text-teal-300 space-y-1">
-              <div className="flex justify-between">
-                <span>Spatial Coordinate Origin:</span>
-                <span className="font-bold text-white">{REAL_DEFECT_ASSET.geo}</span>
+          {/* Selected Defect Information Card */}
+          <div className="bg-[#0B1528] rounded-2xl p-3.5 border border-white/15 shadow-xl space-y-2.5 text-white">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2.5 h-2.5 rounded-full animate-ping"
+                  style={{ backgroundColor: selected2DPin.accentColor }}
+                />
+                <span className="text-xs font-bold text-white font-mono">
+                  DEFECT {selected2DPin.id}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span>Projection System:</span>
-                <span>EPSG:4326 (WGS 84)</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Corridor Elevation:</span>
-                <span>+920.4m MSL (Indiranagar)</span>
-              </div>
-            </div>
-          )}
-
-          {/* Floating Defect Inspection Drawer at Bottom (Above Bottom Nav) */}
-          {isDossierOpen && (
-            <div className="absolute bottom-20 left-3 right-3 z-20 animate-slide-up">
-              <div className="bg-[#0B1528]/95 backdrop-blur-md rounded-2xl p-3.5 shadow-2xl border border-white/15 text-white space-y-2.5">
-                
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[9px] font-bold uppercase tracking-wider">
-                        {REAL_DEFECT_ASSET.priority}
-                      </span>
-                      <span className="text-[10px] text-teal-400 font-mono">
-                        {REAL_DEFECT_ASSET.location}
-                      </span>
-                    </div>
-                    <h3 className="text-xs font-bold text-white mt-1">
-                      {REAL_DEFECT_ASSET.title}
-                    </h3>
-                  </div>
-
-                  <button
-                    onClick={() => setIsDossierOpen(false)}
-                    className="p-1 text-slate-400 hover:text-white rounded cursor-pointer"
-                    title="Minimize Drawer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* 3-Column Clean Key Metrics Grid */}
-                <div className="grid grid-cols-3 gap-2 bg-black/40 border border-white/10 p-2 rounded-xl text-center">
-                  <div>
-                    <div className="text-[8.5px] text-slate-400 uppercase font-semibold">Cavity Depth</div>
-                    <div className="text-xs font-bold text-red-400 font-mono">{REAL_DEFECT_ASSET.depth}</div>
-                  </div>
-                  <div>
-                    <div className="text-[8.5px] text-slate-400 uppercase font-semibold">Surface Area</div>
-                    <div className="text-xs font-bold text-white font-mono">{REAL_DEFECT_ASSET.area}</div>
-                  </div>
-                  <div>
-                    <div className="text-[8.5px] text-slate-400 uppercase font-semibold">Repair SLA</div>
-                    <div className="text-xs font-bold text-emerald-400 font-mono">Under 24h</div>
-                  </div>
-                </div>
-
-                {/* Actions Row */}
-                <div className="flex items-center gap-2 pt-0.5">
-                  <button
-                    onClick={handleApproveFix}
-                    disabled={isApproved}
-                    className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      isApproved
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-urbanTeal hover:bg-teal-600 text-white shadow-md'
-                    }`}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{isApproved ? 'Work Order Dispatched ✓' : 'Approve BBMP Repair'}</span>
-                  </button>
-
-                  <button
-                    onClick={() => setActiveTab('2d')}
-                    className="h-9 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
-                  >
-                    <MapIcon className="w-3.5 h-3.5 text-teal-400" />
-                    <span>2D Map</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Re-open Dossier Pill if minimized */}
-          {!isDossierOpen && (
-            <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-20">
-              <button
-                onClick={() => setIsDossierOpen(true)}
-                className="px-4 py-2 rounded-full bg-[#0B1528]/95 border border-teal-500/40 text-teal-300 text-xs font-bold shadow-xl flex items-center gap-1.5 cursor-pointer hover:bg-[#0B1528]"
+              <span
+                className="px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider text-white"
+                style={{ backgroundColor: selected2DPin.accentColor }}
               >
-                <Eye className="w-3.5 h-3.5" />
-                <span>Show Defect Dossier #PT-104</span>
+                {selected2DPin.category}
+              </span>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-bold text-white leading-tight">
+                {selected2DPin.title}
+              </h3>
+              <p className="text-[11px] text-slate-300 mt-1 leading-relaxed">
+                {selected2DPin.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                onClick={() => {
+                  const locationMap: Record<string, string> = {
+                    '#PT-BG-101': 'bannerghatta',
+                    '#GD-JY-204': 'jayanagar',
+                    '#MH-KM-309': 'koramangala',
+                    '#PW-KM-412': 'koramangala',
+                  };
+                  const locId = locationMap[selected2DPin.id] || 'bannerghatta';
+                  handleSwitchTo3DFromCitizen(locId);
+                }}
+                className="h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all active:scale-98 cursor-pointer"
+              >
+                <CubeIcon className="w-3.5 h-3.5" />
+                <span>Inspect in 3D Twin</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('citizen')}
+                className="h-10 rounded-xl bg-[#15233D] hover:bg-slate-700 text-teal-300 border border-teal-500/30 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all active:scale-98 cursor-pointer"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Ground Photos</span>
               </button>
             </div>
-          )}
+          </div>
         </div>
       )}
     </div>
   );
 };
-
-export default ExplorePage;

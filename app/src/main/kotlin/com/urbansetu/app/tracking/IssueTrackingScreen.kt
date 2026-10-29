@@ -42,6 +42,22 @@ fun IssueTrackingScreen(
     modifier: Modifier = Modifier
 ) {
     val s = AppLanguageManager.strings
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("urbansetu_prefs", android.content.Context.MODE_PRIVATE) }
+    var userRole by remember { mutableStateOf(prefs.getString("user_portal_role", "citizen") ?: "citizen") }
+
+    if (userRole == "admin") {
+        AdminMunicipalTriageScreen(
+            onBack = onBack,
+            onSwitchToCitizen = {
+                prefs.edit().putString("user_portal_role", "citizen").apply()
+                userRole = "citizen"
+            },
+            modifier = modifier
+        )
+        return
+    }
+
     val grievances = GrievanceManager.activeGrievances
     var selectedIndex by remember { mutableStateOf(0) }
 
@@ -99,19 +115,43 @@ fun IssueTrackingScreen(
                         }
                     }
 
-                    IconButton(
-                        onClick = { },
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(UrbanSurface)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Share",
-                            tint = UrbanTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = UrbanTealLight,
+                            border = BorderStroke(1.dp, UrbanTeal),
+                            modifier = Modifier.clickable {
+                                prefs.edit().putString("user_portal_role", "admin").apply()
+                                userRole = "admin"
+                            }
+                        ) {
+                            Text(
+                                text = "🏛️ Admin ⇄",
+                                style = UrbanMicroUppercase.copy(
+                                    fontSize = 10.sp,
+                                    color = UrbanTealDark,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.width(8.dp))
+
+                        IconButton(
+                            onClick = { },
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(UrbanSurface)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share",
+                                tint = UrbanTextSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -465,6 +505,399 @@ private fun TimelineItem(
             }
 
             Spacer(Modifier.height(18.dp))
+        }
+    }
+}
+
+// ============================================================
+// ADMIN MUNICIPAL EXECUTIVE GRIEVANCE TRIAGE DASHBOARD
+// ============================================================
+data class TriageItem(
+    val id: String,
+    val title: String,
+    val category: String,
+    val severity: String,
+    val location: String,
+    val ward: String,
+    val slaRemaining: String,
+    val reporter: String,
+    val contractor: String,
+    var status: String,
+    var workOrder: String? = null
+)
+
+@Composable
+fun AdminMunicipalTriageScreen(
+    onBack: () -> Unit,
+    onSwitchToCitizen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val flagPrefs = remember { context.getSharedPreferences("urbansetu_defect_flags", android.content.Context.MODE_PRIVATE) }
+    val flagCount = remember {
+        listOf("flag_bannerghatta_pothole", "flag_jayanagar_garbage", "flag_koramangala_manhole")
+            .sumOf { flagPrefs.getInt(it, 2) }
+    }
+
+    var tickets by remember {
+        mutableStateOf(
+            listOf(
+                TriageItem(
+                    id = "#BBMP-PT-8842",
+                    title = "Waterlogged Carriageway Crater",
+                    category = "ROAD DEFECT",
+                    severity = "P1 CRITICAL",
+                    location = "Bannerghatta Main Road, under Metro Viaduct",
+                    ward = "Ward 193 (Arakere Arterial)",
+                    slaRemaining = "3h 45m SLA",
+                    reporter = "Arjun Kumar (Verified Resident)",
+                    contractor = "BBMP Road Infrastructure Cell",
+                    status = "PENDING_TRIAGE"
+                ),
+                TriageItem(
+                    id = "#BBMP-SW-8839",
+                    title = "Sidewalk Solid Waste Black-Spot",
+                    category = "SOLID WASTE",
+                    severity = "P1 CRITICAL",
+                    location = "4th Block, Jayanagar Commercial Corridor",
+                    ward = "Ward 168 (Jayanagar)",
+                    slaRemaining = "1h 15m Urgent",
+                    reporter = "Sneha Rao (Resident)",
+                    contractor = "BBMP SWM Tipper Gang 4",
+                    status = "WORK_ORDER_ISSUED",
+                    workOrder = "BBMP-WO-4919"
+                ),
+                TriageItem(
+                    id = "#BBMP-MH-8821",
+                    title = "Overflowing Sewer Chamber",
+                    category = "DRAINAGE",
+                    severity = "P2 MODERATE",
+                    location = "11th Main Road, Koramangala",
+                    ward = "Ward 112 (Koramangala Commercial)",
+                    slaRemaining = "5h 20m SLA",
+                    reporter = "Karthik V (Citizen)",
+                    contractor = "BWSSB Drainage Rapid Squad",
+                    status = "PENDING_TRIAGE"
+                )
+            )
+        )
+    }
+
+    var selectedFilter by remember { mutableStateOf("ALL") }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = Color(0xFF0F172A),
+        topBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF0B1528),
+                shadowElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1E293B))
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "BBMP Triage Command",
+                                    style = UrbanTitleSans.copy(fontSize = 15.sp, color = Color.White)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = Color(0xFF3B82F6).copy(alpha = 0.2f)
+                                ) {
+                                    Text(
+                                        "OFFICIAL",
+                                        style = UrbanMicroUppercase.copy(fontSize = 8.sp, color = Color(0xFF60A5FA), fontWeight = FontWeight.Black),
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                "WARD 193/112 • CHIEF ENGINEER EXECUTIVE DESK",
+                                style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color(0xFF2DD4BF))
+                            )
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF064E3B),
+                            border = BorderStroke(1.dp, Color(0xFF10B981)),
+                            modifier = Modifier.clickable(onClick = onSwitchToCitizen)
+                        ) {
+                            Text(
+                                text = "🛡️ Citizen ⇄",
+                                style = UrbanMicroUppercase.copy(
+                                    fontSize = 9.sp,
+                                    color = Color(0xFF6EE7B7),
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp)
+        ) {
+            // Stats Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    Pair("${tickets.size}", "ACTIVE CASES"),
+                    Pair("${tickets.count { it.status == "PENDING_TRIAGE" }}", "PENDING"),
+                    Pair("${tickets.count { it.status != "PENDING_TRIAGE" }}", "DISPATCHED"),
+                    Pair("$flagCount", "CITIZEN FLAGS")
+                ).forEach { (value, label) ->
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF1E293B),
+                        border = BorderStroke(1.dp, Color(0xFF334155))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                value,
+                                style = UrbanTitleSans.copy(
+                                    fontSize = 15.sp,
+                                    color = if (label.contains("FLAGS")) Color(0xFFF43F5E) else Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Text(
+                                label,
+                                style = UrbanMicroUppercase.copy(fontSize = 7.5.sp, color = Color(0xFF94A3B8))
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Filter Row
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("ALL", "P1 CRITICAL", "PENDING TRIAGE", "WORK ORDERS").forEach { f ->
+                    val isSelected = selectedFilter == f
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) Color(0xFFF59E0B) else Color(0xFF1E293B),
+                        border = BorderStroke(1.dp, if (isSelected) Color(0xFFF59E0B) else Color(0xFF334155)),
+                        modifier = Modifier.clickable { selectedFilter = f }
+                    ) {
+                        Text(
+                            text = f,
+                            style = UrbanMicroUppercase.copy(
+                                fontSize = 9.sp,
+                                color = if (isSelected) Color(0xFF0F172A) else Color(0xFFCBD5E1),
+                                fontWeight = FontWeight.Bold
+                            ),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Ticket Cards
+            val displayedTickets = tickets.filter { ticket ->
+                when (selectedFilter) {
+                    "P1 CRITICAL" -> ticket.severity.startsWith("P1")
+                    "PENDING TRIAGE" -> ticket.status == "PENDING_TRIAGE"
+                    "WORK ORDERS" -> ticket.status != "PENDING_TRIAGE"
+                    else -> true
+                }
+            }
+
+            displayedTickets.forEach { ticket ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF1E293B),
+                    border = BorderStroke(1.dp, Color(0xFF334155)),
+                    shadowElevation = 2.dp
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = Color(0xFFEF4444).copy(alpha = 0.2f)
+                                ) {
+                                    Text(
+                                        ticket.severity,
+                                        style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color(0xFFF87171), fontWeight = FontWeight.Bold),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    ticket.id,
+                                    style = UrbanMicroUppercase.copy(fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                )
+                            }
+                            Text(
+                                ticket.slaRemaining,
+                                style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color(0xFFFBBF24))
+                            )
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+
+                        Text(
+                            ticket.title,
+                            style = UrbanTitleSans.copy(fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                        )
+
+                        Spacer(Modifier.height(2.dp))
+
+                        Text(
+                            "${ticket.location} • ${ticket.ward}",
+                            style = UrbanBody.copy(fontSize = 10.5.sp, color = Color(0xFF94A3B8))
+                        )
+
+                        Spacer(Modifier.height(4.dp))
+
+                        Text(
+                            "Reporter: ${ticket.reporter} • Assigned: ${ticket.contractor}",
+                            style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color(0xFF64748B))
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        // Status Badge
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = when (ticket.status) {
+                                "WORK_ORDER_ISSUED" -> Color(0xFF0369A1).copy(alpha = 0.3f)
+                                "CREW_DISPATCHED" -> Color(0xFFB45309).copy(alpha = 0.3f)
+                                "RESOLVED" -> Color(0xFF15803D).copy(alpha = 0.3f)
+                                else -> Color(0xFFDC2626).copy(alpha = 0.2f)
+                            }
+                        ) {
+                            Text(
+                                text = when (ticket.status) {
+                                    "WORK_ORDER_ISSUED" -> "Work Order ${ticket.workOrder} Dispatched"
+                                    "CREW_DISPATCHED" -> "Contractor Crew Active On Site"
+                                    "RESOLVED" -> "Rectified & Verified"
+                                    else -> "Pending Municipal Triage"
+                                },
+                                style = UrbanMicroUppercase.copy(
+                                    fontSize = 9.sp,
+                                    color = when (ticket.status) {
+                                        "WORK_ORDER_ISSUED" -> Color(0xFF38BDF8)
+                                        "CREW_DISPATCHED" -> Color(0xFFFBBF24)
+                                        "RESOLVED" -> Color(0xFF4ADE80)
+                                        else -> Color(0xFFFCA5A5)
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // Action Buttons
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (ticket.status == "PENDING_TRIAGE") {
+                                Button(
+                                    onClick = {
+                                        val wo = "BBMP-WO-${(1000..9999).random()}"
+                                        tickets = tickets.map {
+                                            if (it.id == ticket.id) it.copy(status = "WORK_ORDER_ISSUED", workOrder = wo) else it
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).height(34.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
+                                ) {
+                                    Text("Issue Work Order", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold))
+                                }
+                            } else if (ticket.status == "WORK_ORDER_ISSUED") {
+                                Button(
+                                    onClick = {
+                                        tickets = tickets.map {
+                                            if (it.id == ticket.id) it.copy(status = "CREW_DISPATCHED") else it
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).height(34.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))
+                                ) {
+                                    Text("Dispatch Crew", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold))
+                                }
+                            } else if (ticket.status == "CREW_DISPATCHED") {
+                                Button(
+                                    onClick = {
+                                        tickets = tickets.map {
+                                            if (it.id == ticket.id) it.copy(status = "RESOLVED") else it
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f).height(34.dp),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                                ) {
+                                    Text("Mark Resolved", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

@@ -19,6 +19,7 @@ import com.urbansetu.app.ui.theme.UrbanSetuTheme
 enum class OnboardingStep {
     SPLASH,
     LANGUAGE,
+    PORTAL_SELECT,
     MAIN
 }
 
@@ -53,7 +54,15 @@ class MainActivity : ComponentActivity() {
                             }
                             OnboardingStep.LANGUAGE -> {
                                 LanguageSelectionScreen { _ ->
-                                    prefs.edit().putBoolean("onboarding_complete", true).apply()
+                                    currentStep = OnboardingStep.PORTAL_SELECT
+                                }
+                            }
+                            OnboardingStep.PORTAL_SELECT -> {
+                                com.urbansetu.app.home.PortalSelectionScreen { role ->
+                                    prefs.edit()
+                                        .putBoolean("onboarding_complete", true)
+                                        .putString("user_portal_role", role)
+                                        .apply()
                                     currentStep = OnboardingStep.MAIN
                                 }
                             }

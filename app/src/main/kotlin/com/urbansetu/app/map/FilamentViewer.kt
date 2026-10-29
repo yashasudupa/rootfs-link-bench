@@ -45,6 +45,7 @@ fun FilamentGlbViewer(
     isFullScreen: Boolean = false,
     modelPath: String = "street_scene_v3.glb",
     cameraView: TwinCameraView = TwinCameraView.ISOMETRIC,
+    colorPreset: String = "Bangalore Weathered",
     selectedAsset: AssetMetadata? = null,
     onViewClick: (() -> Unit)? = null,
     onAssetSelected: ((AssetMetadata) -> Unit)? = null
@@ -68,6 +69,10 @@ fun FilamentGlbViewer(
     val roadTraffic = UrbanIntelligence.roadTraffic
     LaunchedEffect(roadTraffic) {
         updateRoadColors(modelViewer, roadTraffic)
+    }
+
+    LaunchedEffect(colorPreset, modelPath) {
+        applyPresetMaterials(modelViewer, colorPreset)
     }
 
     LaunchedEffect(cameraView, modelPath, selectedAsset) {
@@ -180,8 +185,9 @@ fun FilamentGlbViewer(
                         .build(modelViewer.engine)
                     modelViewer.scene.indirectLight = ibl
 
+                    applyPresetMaterials(modelViewer, colorPreset)
                     updateRoadColors(modelViewer, UrbanIntelligence.roadTraffic)
-                    android.util.Log.d("UrbanSetu3D", "Model loaded with enhanced PBR lighting.")
+                    android.util.Log.d("UrbanSetu3D", "Model loaded with enhanced PBR lighting and $colorPreset shaders.")
                 }
             } catch (e: Exception) {
                 android.util.Log.e("UrbanSetu3D", "Critical load error", e)
@@ -291,11 +297,11 @@ data class ProjectedDefectPin(
 )
 
 val DEFECT_ANCHORS = listOf(
-    DefectPinAnchor(AssetRegistry.potholeAsset, "#PT-104", 1.2f, 0.05f, 6.0f, "🕳️", Color(0xFFEF4444)),
-    DefectPinAnchor(AssetRegistry.drainAsset, "#GB-209", -5.5f, 0.15f, -8.0f, "🗑️", Color(0xFF06B6D4)),
-    DefectPinAnchor(AssetRegistry.manholeAsset, "#MH-032", 2.2f, 0.05f, -32.0f, "⚙️", Color(0xFF8B5CF6)),
-    DefectPinAnchor(AssetRegistry.patchWorkAsset, "#PW-052", -1.8f, 0.05f, -18.0f, "🛣️", Color(0xFF0D9488)),
-    DefectPinAnchor(AssetRegistry.transformerAsset, "#TR-018", 6.2f, 0.6f, 0.0f, "⚡", Color(0xFFEAB308))
+    DefectPinAnchor(AssetRegistry.potholeAsset, "#PT-104", 0.6f, 0.05f, 3.5f, "🕳️", Color(0xFFEF4444)),
+    DefectPinAnchor(AssetRegistry.assets["GARBAGE"] ?: AssetRegistry.drainAsset, "#GB-209", -2.4f, 0.15f, -0.5f, "🗑️", Color(0xFF06B6D4)),
+    DefectPinAnchor(AssetRegistry.manholeAsset, "#MH-032", -2.2f, 0.15f, -5.0f, "⚙️", Color(0xFF8B5CF6)),
+    DefectPinAnchor(AssetRegistry.patchWorkAsset, "#PW-052", -0.8f, 0.05f, -9.0f, "🛣️", Color(0xFF0D9488)),
+    DefectPinAnchor(AssetRegistry.transformerAsset, "#TR-018", 4.2f, 0.6f, 0.0f, "⚡", Color(0xFFEAB308))
 )
 
 fun computeProjectedPins(
@@ -371,6 +377,198 @@ fun computeProjectedPins(
 }
 
 @Composable
+fun GroundDefectVisual(
+    assetId: String,
+    code: String,
+    pinColor: Color,
+    isSelected: Boolean,
+    pulseScale: Float
+) {
+    val isPothole = assetId.contains("POTHOLE", ignoreCase = true) || code.contains("PT", ignoreCase = true)
+    val isManhole = assetId.contains("MANHOLE", ignoreCase = true) || code.contains("MH", ignoreCase = true)
+    val isGarbage = assetId.contains("GARBAGE", ignoreCase = true) || assetId.contains("DRAIN", ignoreCase = true) || code.contains("GB", ignoreCase = true)
+    val isPatch = assetId.contains("PATCH", ignoreCase = true) || code.contains("PW", ignoreCase = true)
+
+    when {
+        isPothole -> {
+            // Realistic Waterlogged Pothole Cavity on road surface (Calibrated size)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(18.dp)
+            ) {
+                // Outer jagged broken asphalt rim
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF1E2128))
+                        .border(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) Color(0xFFEF4444) else Color(0xFF333842),
+                            shape = RoundedCornerShape(50)
+                        )
+                )
+                // Sunken dark cavity depression
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.85f)
+                        .fillMaxHeight(0.82f)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(Color(0xFF090A0D), Color(0xFF16181F))
+                            )
+                        )
+                )
+                // Reflective water puddle with specular gloss
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.68f)
+                        .fillMaxHeight(0.65f)
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            androidx.compose.ui.graphics.Brush.linearGradient(
+                                colors = listOf(Color(0xFF0D1B2A), Color(0xFF1B263B).copy(alpha = 0.85f))
+                            )
+                        )
+                )
+                // Pothole water shimmer highlight
+                Box(
+                    modifier = Modifier
+                        .size(width = 10.dp, height = 2.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF93C5FD).copy(alpha = 0.65f))
+                        .align(Alignment.Center)
+                )
+            }
+        }
+        isManhole -> {
+            // Realistic Cast-Iron Utility Manhole Cover (Calibrated size)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(28.dp)
+                    .height(15.dp)
+            ) {
+                // Hazard Yellow/Amber collar warning ring
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .border(1.2.dp, Color(0xFFD97706), CircleShape)
+                )
+                // Cast iron outer frame
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.90f)
+                        .fillMaxHeight(0.90f)
+                        .clip(CircleShape)
+                        .background(Color(0xFF23252B))
+                        .border(0.8.dp, Color(0xFF3F444E), CircleShape)
+                )
+                // Inner raised concentric rib plate
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.65f)
+                        .fillMaxHeight(0.65f)
+                        .clip(CircleShape)
+                        .background(Color(0xFF2C3038))
+                        .border(0.8.dp, Color(0xFF18191D), CircleShape)
+                )
+                // Center pick notch
+                Box(
+                    modifier = Modifier
+                        .size(width = 4.dp, height = 1.5.dp)
+                        .clip(RoundedCornerShape(1.dp))
+                        .background(Color(0xFF0F1013))
+                )
+            }
+        }
+        isGarbage -> {
+            // Realistic Solid Waste Dump Cluster (Calibrated size)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(20.dp)
+            ) {
+                // Base debris shadow mound
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.95f)
+                        .fillMaxHeight(0.70f)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF38322A))
+                )
+                // White municipal refuse sack
+                Box(
+                    modifier = Modifier
+                        .offset(x = (-5).dp, y = (-2).dp)
+                        .size(11.dp, 9.dp)
+                        .clip(RoundedCornerShape(40))
+                        .background(Color(0xFFF1F5F9))
+                )
+                // Heavy black industrial trash sack
+                Box(
+                    modifier = Modifier
+                        .offset(x = 4.dp, y = (-2).dp)
+                        .size(12.dp, 10.dp)
+                        .clip(RoundedCornerShape(45))
+                        .background(Color(0xFF1E293B))
+                )
+                // Green bio-waste bag
+                Box(
+                    modifier = Modifier
+                        .offset(x = (-1).dp, y = 2.dp)
+                        .size(9.dp, 7.dp)
+                        .clip(RoundedCornerShape(40))
+                        .background(Color(0xFF15803D))
+                )
+            }
+        }
+        isPatch -> {
+            // Bituminous Road Trench Patch
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(34.dp)
+                    .height(15.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Color(0xFF131417))
+                        .border(0.8.dp, Color(0xFF0A0A0C), RoundedCornerShape(2.dp))
+                )
+            }
+        }
+        else -> {
+            // Standard ground pulse anchor
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.size(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp * pulseScale)
+                        .clip(CircleShape)
+                        .border(1.2.dp, pinColor.copy(alpha = 0.7f), CircleShape)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .clip(CircleShape)
+                        .background(pinColor)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun StitchedPinpointMarker(
     pin: ProjectedDefectPin,
     isSelected: Boolean,
@@ -393,7 +591,7 @@ fun StitchedPinpointMarker(
 
     Box(
         modifier = Modifier
-            .offset(x = xDp - 36.dp, y = yDp - 46.dp)
+            .offset(x = xDp - 36.dp, y = yDp - 54.dp)
             .clickable(onClick = onClick)
     ) {
         Column(
@@ -426,7 +624,7 @@ fun StitchedPinpointMarker(
                 }
             }
 
-            // Vertical Needle Stem
+            // Vertical Needle Stem pointing down to defect
             Box(
                 modifier = Modifier
                     .width(1.5.dp)
@@ -434,23 +632,163 @@ fun StitchedPinpointMarker(
                     .background(pin.color.copy(alpha = 0.85f))
             )
 
-            // Ground Anchor Dot & Pulsing Radar Ring
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp * pulseScale)
-                        .clip(CircleShape)
-                        .border(1.2.dp, pin.color.copy(alpha = 0.7f), CircleShape)
-                )
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(pin.color)
-                )
+            // Realistic 3D Ground Defect (Pothole Cavity, Cast-Iron Manhole, Garbage Dump)
+            GroundDefectVisual(
+                assetId = pin.asset.id,
+                code = pin.displayCode,
+                pinColor = pin.color,
+                isSelected = isSelected,
+                pulseScale = pulseScale
+            )
+        }
+    }
+}
+
+data class TwinMaterialPalette(
+    val roadColor: FloatArray,
+    val buildingColor: FloatArray,
+    val curbColor: FloatArray,
+    val defectColor: FloatArray,
+    val skyboxColor: FloatArray,
+    val sunColor: FloatArray,
+    val sunIntensity: Float,
+    val roadRoughness: Float = 0.85f,
+    val roadMetallic: Float = 0.10f
+)
+
+fun getPaletteForPreset(presetName: String): TwinMaterialPalette {
+    return when {
+        presetName.contains("Post-Monsoon", ignoreCase = true) || presetName.contains("Wet", ignoreCase = true) -> {
+            TwinMaterialPalette(
+                roadColor = floatArrayOf(0.05f, 0.06f, 0.08f), // Ultra-dark wet slick tarmac
+                buildingColor = floatArrayOf(0.38f, 0.42f, 0.48f), // Cool slate overcast buildings
+                curbColor = floatArrayOf(0.24f, 0.28f, 0.34f),
+                defectColor = floatArrayOf(0.02f, 0.03f, 0.04f),
+                skyboxColor = floatArrayOf(0.05f, 0.07f, 0.11f),
+                sunColor = floatArrayOf(0.85f, 0.90f, 1.0f),
+                sunIntensity = 70000.0f,
+                roadRoughness = 0.20f, // Wet specular sheen
+                roadMetallic = 0.40f
+            )
+        }
+        presetName.contains("High-Contrast", ignoreCase = true) || presetName.contains("Audit", ignoreCase = true) -> {
+            TwinMaterialPalette(
+                roadColor = floatArrayOf(0.11f, 0.15f, 0.22f), // Navy audit tarmac
+                buildingColor = floatArrayOf(0.92f, 0.94f, 0.97f), // High-contrast clean white facades
+                curbColor = floatArrayOf(0.95f, 0.75f, 0.10f), // Vivid hazard yellow curbs
+                defectColor = floatArrayOf(0.95f, 0.20f, 0.20f), // Vivid audit red for defects
+                skyboxColor = floatArrayOf(0.04f, 0.07f, 0.15f),
+                sunColor = floatArrayOf(1.0f, 1.0f, 1.0f),
+                sunIntensity = 110000.0f,
+                roadRoughness = 0.65f,
+                roadMetallic = 0.05f
+            )
+        }
+        presetName.contains("Koramangala", ignoreCase = true) || presetName.contains("Commercial", ignoreCase = true) -> {
+            TwinMaterialPalette(
+                roadColor = floatArrayOf(0.18f, 0.20f, 0.24f),
+                buildingColor = floatArrayOf(0.88f, 0.85f, 0.78f), // Warm commercial sandstone
+                curbColor = floatArrayOf(0.72f, 0.75f, 0.80f),
+                defectColor = floatArrayOf(0.85f, 0.55f, 0.15f),
+                skyboxColor = floatArrayOf(0.12f, 0.16f, 0.22f),
+                sunColor = floatArrayOf(1.0f, 0.97f, 0.90f),
+                sunIntensity = 125000.0f,
+                roadRoughness = 0.80f,
+                roadMetallic = 0.10f
+            )
+        }
+        else -> {
+            // "Bangalore Weathered Corridor" (Default matching Sir's photo)
+            TwinMaterialPalette(
+                roadColor = floatArrayOf(0.145f, 0.157f, 0.184f), // #25282F real weathered asphalt
+                buildingColor = floatArrayOf(0.839f, 0.827f, 0.820f), // #D6D3D1 Bangalore granite/concrete facade
+                curbColor = floatArrayOf(0.658f, 0.635f, 0.620f), // Weathered curb concrete
+                defectColor = floatArrayOf(0.067f, 0.071f, 0.082f), // Pothole cavity shadow #111215
+                skyboxColor = floatArrayOf(0.08f, 0.11f, 0.17f),
+                sunColor = floatArrayOf(1.0f, 0.98f, 0.94f),
+                sunIntensity = 120000.0f,
+                roadRoughness = 0.88f,
+                roadMetallic = 0.08f
+            )
+        }
+    }
+}
+
+fun applyPresetMaterials(modelViewer: ModelViewer, presetName: String) {
+    val asset = modelViewer.asset ?: return
+    val rm = modelViewer.engine.renderableManager
+    val tm = modelViewer.engine.transformManager
+    val palette = getPaletteForPreset(presetName)
+
+    try {
+        modelViewer.scene.skybox = Skybox.Builder()
+            .color(palette.skyboxColor[0], palette.skyboxColor[1], palette.skyboxColor[2], 1.0f)
+            .build(modelViewer.engine)
+    } catch (e: Exception) {}
+
+    try {
+        val lm = modelViewer.engine.lightManager
+        val lightInst = lm.getInstance(modelViewer.light)
+        if (lightInst != 0) {
+            lm.setColor(lightInst, palette.sunColor[0], palette.sunColor[1], palette.sunColor[2])
+            lm.setIntensity(lightInst, palette.sunIntensity)
+        }
+    } catch (e: Exception) {}
+
+    asset.entities.forEach { entity ->
+        var current = entity
+        var name = asset.getName(current)
+        while (name.isNullOrBlank() && current != 0) {
+            val inst = tm.getInstance(current)
+            if (inst == 0) break
+            current = tm.getParent(inst)
+            if (current != 0) {
+                name = asset.getName(current)
+            }
+        }
+        val entityName = (name ?: "").lowercase()
+
+        val instance = rm.getInstance(entity)
+        if (instance != 0) {
+            val count = rm.getPrimitiveCount(instance)
+            for (i in 0 until count) {
+                val mi = rm.getMaterialInstanceAt(instance, i)
+                try {
+                    when {
+                        // Road / Asphalt / Tarmac / Street / Ground
+                        entityName.contains("road") || entityName.contains("asphalt") || entityName.contains("tarmac") || 
+                        entityName.contains("street") || entityName.contains("ground") || entityName.contains("floor") -> {
+                            mi.setParameter("baseColorFactor", palette.roadColor[0], palette.roadColor[1], palette.roadColor[2], 1.0f)
+                            mi.setParameter("roughnessFactor", palette.roadRoughness)
+                            mi.setParameter("metallicFactor", palette.roadMetallic)
+                        }
+                        // Buildings / Facade / Roof / Shop / Balcony / Walls
+                        entityName.contains("bldg") || entityName.contains("facade") || entityName.contains("balc") || 
+                        entityName.contains("ledge") || entityName.contains("shop") || entityName.contains("wall") || 
+                        entityName.contains("roof") || entityName.contains("building") -> {
+                            mi.setParameter("baseColorFactor", palette.buildingColor[0], palette.buildingColor[1], palette.buildingColor[2], 1.0f)
+                            mi.setParameter("roughnessFactor", 0.70f)
+                            mi.setParameter("metallicFactor", 0.05f)
+                        }
+                        // Curbs / Sidewalks / Footpath / Crosswalk / Marking
+                        entityName.contains("curb") || entityName.contains("sidewalk") || entityName.contains("footpath") || 
+                        entityName.contains("crosswalk") || entityName.contains("marking") -> {
+                            mi.setParameter("baseColorFactor", palette.curbColor[0], palette.curbColor[1], palette.curbColor[2], 1.0f)
+                            mi.setParameter("roughnessFactor", 0.85f)
+                        }
+                        // Defects (Potholes, Cavities, Manholes, Drains, Trenches)
+                        entityName.contains("pothole") || entityName.contains("cavity") || entityName.contains("patch") || 
+                        entityName.contains("hole") || entityName.contains("drain") || entityName.contains("manhole") || 
+                        entityName.contains("trench") -> {
+                            mi.setParameter("baseColorFactor", palette.defectColor[0], palette.defectColor[1], palette.defectColor[2], 1.0f)
+                            if (presetName.contains("High-Contrast", ignoreCase = true)) {
+                                mi.setParameter("emissiveFactor", 0.7f, 0.15f, 0.15f)
+                            } else {
+                                mi.setParameter("emissiveFactor", 0.0f, 0.0f, 0.0f)
+                            }
+                        }
+                    }
+                } catch (e: Exception) {}
             }
         }
     }
@@ -459,11 +797,23 @@ fun StitchedPinpointMarker(
 fun updateRoadColors(modelViewer: ModelViewer, status: TrafficStatus) {
     val asset = modelViewer.asset ?: return
     val rm = modelViewer.engine.renderableManager
+    val tm = modelViewer.engine.transformManager
     val color = status.color
 
     asset.entities.forEach { entity ->
-        val name = asset.getName(entity) ?: ""
-        if (name.equals("MAIN_ROAD_ASPHALT", ignoreCase = true)) {
+        var current = entity
+        var name = asset.getName(current)
+        while (name.isNullOrBlank() && current != 0) {
+            val inst = tm.getInstance(current)
+            if (inst == 0) break
+            current = tm.getParent(inst)
+            if (current != 0) {
+                name = asset.getName(current)
+            }
+        }
+        val entityName = (name ?: "").lowercase()
+
+        if (entityName.contains("road") || entityName.contains("asphalt") || entityName.contains("tarmac")) {
             val instance = rm.getInstance(entity)
             if (instance != 0) {
                 for (i in 0 until rm.getPrimitiveCount(instance)) {

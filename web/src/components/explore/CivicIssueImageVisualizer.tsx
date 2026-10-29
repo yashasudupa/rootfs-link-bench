@@ -1,0 +1,647 @@
+import React, { useState, useRef } from 'react';
+import {
+  MapPin,
+  CheckCircle2,
+  AlertTriangle,
+  Award,
+  Sparkles,
+  Camera,
+  Layers,
+  ShieldCheck,
+  Maximize2,
+  X,
+  Check,
+  Flag,
+  ChevronLeft,
+  ChevronRight,
+  Navigation
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { useWallet } from '../../context/WalletContext';
+import { useFlagSync } from '../../context/FlagSyncContext';
+
+export interface InstantCivicPhoto {
+  id: string;
+  assetId: string;
+  title: string;
+  category: 'pothole' | 'garbage' | 'manhole' | 'patch_work';
+  categoryLabel: string;
+  iconEmoji: string;
+  imageSrc: string;
+  captureTime: string;
+  locationName: string;
+  ward: string;
+  coordinates: string;
+  locationId: string;
+  description: string;
+  dimensions: string;
+  severity: string;
+  severityColor: string;
+  agencyOwner: string;
+  verificationLevel: number; // 1: AI Logged, 2: Citizen Verified, 3: Municipal Dispatch
+  initialStatus: string;
+  verifiedStatus: string;
+  aiConfidence: string;
+}
+
+export const INSTANT_CIVIC_COLLECTION: InstantCivicPhoto[] = [
+  {
+    id: 'instant-pothole-waterlogged',
+    assetId: 'POTHOLE',
+    title: 'Waterlogged Carriageway Crater',
+    category: 'pothole',
+    categoryLabel: 'Pothole Defect',
+    iconEmoji: '⚠️',
+    imageSrc: '/assets/civic_issues/pothole_waterlogged_ground.png',
+    captureTime: 'Today, 09:15 AM',
+    locationName: 'Bannerghatta Road, Bengaluru',
+    ward: 'Ward 193 (Arakere Arterial)',
+    coordinates: '12.8984° N, 77.5996° E',
+    locationId: 'bannerghatta',
+    description: 'Deep waterlogged cavity formed under elevated metro viaduct. Causes autos and two-wheelers to swerve into oncoming traffic.',
+    dimensions: 'Depth: 6.4 cm • Area: 0.85 m²',
+    severity: 'Critical • P1',
+    severityColor: '#EF4444',
+    agencyOwner: 'BBMP Road Infrastructure Cell',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Captured by Camera (Awaiting Citizen Verification)',
+    verifiedStatus: 'Level 2: Citizen Verified • Forwarded to BBMP Batch C (Work Order #WO-4912)',
+    aiConfidence: '96.4%',
+  },
+  {
+    id: 'instant-garbage-dump',
+    assetId: 'GARBAGE_DUMP',
+    title: 'Sidewalk Solid Waste Black-Spot',
+    category: 'garbage',
+    categoryLabel: 'Garbage Dump',
+    iconEmoji: '🗑️',
+    imageSrc: '/assets/civic_issues/garbage_dump_ground.jpg',
+    captureTime: 'Today, 08:30 AM',
+    locationName: '4th Block, Jayanagar, Bengaluru',
+    ward: 'Ward 168 (Jayanagar Commercial)',
+    coordinates: '12.9299° N, 77.5833° E',
+    locationId: 'jayanagar',
+    description: 'Debris and municipal solid waste obstructing pedestrian walkway. Creates health hazard and road constriction.',
+    dimensions: 'Volume: ~2.1 m³ • Length: 3.4m',
+    severity: 'High • P1 Sanitary',
+    severityColor: '#F97316',
+    agencyOwner: 'BBMP Solid Waste Management (SWM)',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Captured by Camera (Awaiting Verification)',
+    verifiedStatus: 'Level 2: Citizen Verified • Auto-Tipper Crew Dispatched',
+    aiConfidence: '97.6%',
+  },
+  {
+    id: 'instant-manhole-overflow',
+    assetId: 'MANHOLE',
+    title: 'Overflowing Sewer Chamber',
+    category: 'manhole',
+    categoryLabel: 'Manhole Cover',
+    iconEmoji: '⚙️',
+    imageSrc: '/assets/civic_issues/manhole_overflow_ground.jpg',
+    captureTime: 'Yesterday, 04:10 PM',
+    locationName: '11th Main Road, Koramangala 4th Block',
+    ward: 'Ward 151 (Koramangala Valley)',
+    coordinates: '12.9344° N, 77.6271° E',
+    locationId: 'koramangala',
+    description: 'Cast-iron inspection chamber protruding +2.5cm above road surface with stagnant runoff backflow along carriageway.',
+    dimensions: 'Dia: 0.48m • Rim Offset: +2.5cm',
+    severity: 'Severe • P2',
+    severityColor: '#8B5CF6',
+    agencyOwner: 'BWSSB Sewerage Division',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Logged in Spatial Twin (Awaiting Verification)',
+    verifiedStatus: 'Level 2: Citizen Verified • Suction & Leveling Order Queued',
+    aiConfidence: '98.8%',
+  },
+  {
+    id: 'instant-pothole-crack',
+    assetId: 'PATCH_WORK',
+    title: 'Carriageway Bitumen Fracture',
+    category: 'patch_work',
+    categoryLabel: 'Patch Work',
+    iconEmoji: '🛣️',
+    imageSrc: '/assets/civic_issues/pothole_cavity_closeup.jpg',
+    captureTime: 'Yesterday, 11:20 AM',
+    locationName: '11th Main Road, Koramangala, Bengaluru',
+    ward: 'Ward 151 (Koramangala Central)',
+    coordinates: '12.9351° N, 77.6265° E',
+    locationId: 'koramangala',
+    description: 'Sub-base aggregate erosion with edge fracturing. Cavity widening after recent precipitation.',
+    dimensions: 'Depth: 5.2 cm • Aggregate Loss: 82%',
+    severity: 'Moderate • P3',
+    severityColor: '#0D9488',
+    agencyOwner: 'BBMP Engineering Division',
+    verificationLevel: 1,
+    initialStatus: 'Level 1: Detected by Optical Profiling',
+    verifiedStatus: 'Level 2: Citizen Verified • Cold-Mix Patch Milling Scheduled',
+    aiConfidence: '95.2%',
+  },
+];
+
+interface CivicIssueImageVisualizerProps {
+  onAssetVerified?: (assetId: string, updatedStatus: string) => void;
+  onSwitchTo3DTwin?: (locationId: string) => void;
+}
+
+export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps> = ({
+  onAssetVerified,
+  onSwitchTo3DTwin,
+}) => {
+  const { addPoints } = useWallet();
+  const { flagDefect, unflagDefect, getFlagCount, isFlaggedByMe } = useFlagSync();
+  const carouselRef = useRef<HTMLDivElement>(null);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [verifiedMap, setVerifiedMap] = useState<Record<string, boolean>>({});
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [inspectModalPhoto, setInspectModalPhoto] = useState<InstantCivicPhoto | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const scrollToIndex = (index: number) => {
+    if (!carouselRef.current) return;
+    const container = carouselRef.current;
+    const child = container.children[index] as HTMLElement;
+    if (child) {
+      const targetLeft = child.offsetLeft - container.offsetLeft;
+      container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      setActiveIndex(index);
+    }
+  };
+
+  const handleScroll = () => {
+    if (!carouselRef.current) return;
+    const container = carouselRef.current;
+    const scrollPosition = container.scrollLeft;
+
+    let closestIndex = 0;
+    let minDiff = Infinity;
+    for (let i = 0; i < container.children.length; i++) {
+      const child = container.children[i] as HTMLElement;
+      const diff = Math.abs((child.offsetLeft - container.offsetLeft) - scrollPosition);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestIndex = i;
+      }
+    }
+    if (closestIndex !== activeIndex) {
+      setActiveIndex(closestIndex);
+    }
+  };
+
+  const handlePrev = () => {
+    const prev = Math.max(0, activeIndex - 1);
+    scrollToIndex(prev);
+  };
+
+  const handleNext = () => {
+    const next = Math.min(INSTANT_CIVIC_COLLECTION.length - 1, activeIndex + 1);
+    scrollToIndex(next);
+  };
+
+  const handleVerify = (photo: InstantCivicPhoto) => {
+    if (verifiedMap[photo.id] || verifyingId) return;
+
+    setVerifyingId(photo.id);
+
+    setTimeout(() => {
+      setVerifiedMap((prev) => ({ ...prev, [photo.id]: true }));
+      setVerifyingId(null);
+
+      // Award 25 Karma points
+      addPoints(25);
+
+      // Celebration Confetti
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#10B981', '#0EA5E9', '#F59E0B'],
+        });
+      } catch {}
+
+      // Notify parent to update asset in 3D digital twin
+      onAssetVerified?.(photo.assetId, photo.verifiedStatus);
+
+      setToastMessage(`🎉 Level 2 Verified! +25 Karma awarded for ${photo.title}`);
+      setTimeout(() => setToastMessage(null), 4500);
+    }, 600);
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* 1. TOP HEADER & PAGER BAR */}
+      <div className="bg-[#0B1528] rounded-2xl p-2.5 px-3 border border-white/10 shadow-lg flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400">
+            <Camera className="w-3.5 h-3.5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <h2 className="text-xs font-bold text-white tracking-wide">
+                INSTANT CIVIC DEFECTS
+              </h2>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            </div>
+            <p className="text-[10px] text-slate-400">
+              Raw ground photos • Swipe sideways to inspect
+            </p>
+          </div>
+        </div>
+
+        {/* Navigation Arrows & Counter */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={handlePrev}
+            disabled={activeIndex === 0}
+            className="w-7 h-7 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-[#15233D] text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
+            title="Previous Defect"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+
+          <span className="px-2 py-0.5 rounded-md bg-teal-500/15 border border-teal-500/30 text-teal-300 font-mono text-[10px] font-bold whitespace-nowrap">
+            {activeIndex + 1} / {INSTANT_CIVIC_COLLECTION.length}
+          </span>
+
+          <button
+            onClick={handleNext}
+            disabled={activeIndex === INSTANT_CIVIC_COLLECTION.length - 1}
+            className="w-7 h-7 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-[#15233D] text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
+            title="Next Defect"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Toast Alert */}
+      {toastMessage && (
+        <div className="p-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold flex items-center justify-between shadow-xl animate-bounce">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-300" />
+            <span>{toastMessage}</span>
+          </div>
+          <button onClick={() => setToastMessage(null)} className="p-0.5 hover:bg-white/20 rounded">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* 2. HORIZONTAL STORY / CATEGORY PILLS BAR */}
+      <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+        {INSTANT_CIVIC_COLLECTION.map((photo, idx) => {
+          const isActive = idx === activeIndex;
+          const isVerified = !!verifiedMap[photo.id];
+          return (
+            <button
+              key={photo.id}
+              onClick={() => scrollToIndex(idx)}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-bold transition-all cursor-pointer shrink-0 border ${
+                isActive
+                  ? 'bg-urbanTeal text-white border-teal-300/40 shadow-sm ring-1 ring-teal-400/40'
+                  : 'bg-[#0B1528] text-slate-300 hover:text-white border-white/10 hover:border-white/20'
+              }`}
+            >
+              <span>{photo.iconEmoji}</span>
+              <span>{photo.categoryLabel}</span>
+              {isVerified && <Check className="w-2.5 h-2.5 text-emerald-300 stroke-[3]" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 3. HORIZONTAL SWIPING CAROUSEL (Full cards side-by-side: Photo on top, little details down below) */}
+      <div
+        ref={carouselRef}
+        onScroll={handleScroll}
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-none scroll-smooth pb-1 -mx-0.5 px-0.5"
+        style={{ scrollSnapType: 'x mandatory' }}
+      >
+        {INSTANT_CIVIC_COLLECTION.map((photo, idx) => {
+          const isVerified = !!verifiedMap[photo.id];
+          const isVerifying = verifyingId === photo.id;
+          const flagCount = getFlagCount(photo.assetId);
+          const flaggedByMe = isFlaggedByMe(photo.assetId);
+
+          return (
+            <div
+              key={photo.id}
+              className="w-[92%] sm:w-[94%] shrink-0 snap-center rounded-2xl overflow-hidden bg-[#0B1528] border border-white/15 shadow-2xl flex flex-col text-white transition-transform"
+            >
+              {/* --- PHOTO ON TOP --- */}
+              <div
+                className="relative aspect-[16/10] w-full bg-black overflow-hidden group cursor-pointer"
+                onClick={() => setInspectModalPhoto(photo)}
+              >
+                <img
+                  src={photo.imageSrc}
+                  alt={photo.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+
+                {/* Photo Top Gradient */}
+                <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80 pointer-events-none" />
+
+                {/* Top-Left: Live Capture Badge */}
+                <div className="absolute top-2.5 left-2.5 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-full text-[9.5px] font-mono text-white flex items-center gap-1.5 border border-white/10">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="font-bold">LIVE CAPTURE</span>
+                  <span className="text-slate-400">({photo.captureTime})</span>
+                </div>
+
+                {/* Top-Right: Fullscreen & Verification Status */}
+                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  {isVerified && (
+                    <div className="bg-emerald-600/90 backdrop-blur-md text-white px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1 border border-emerald-400/40 shadow-sm">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      <span>VERIFIED</span>
+                    </div>
+                  )}
+
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setInspectModalPhoto(photo);
+                    }}
+                    className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md border border-white/20 flex items-center justify-center text-white transition-all cursor-pointer"
+                    title="Fullscreen Ground Photo"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                {/* Bottom-Left: Coordinates Pin */}
+                <div className="absolute bottom-2.5 left-2.5 bg-black/75 backdrop-blur-md px-2 py-1 rounded-md text-[10px] text-slate-200 flex items-center gap-1.5 border border-white/10">
+                  <MapPin className="w-3 h-3 text-rose-400 shrink-0" />
+                  <span className="font-mono">{photo.coordinates}</span>
+                </div>
+
+                {/* Bottom-Right: Severity Badge */}
+                <div
+                  className="absolute bottom-2.5 right-2.5 text-[9.5px] font-black uppercase px-2 py-0.5 rounded-md text-white shadow-md border border-white/20"
+                  style={{ backgroundColor: photo.severityColor }}
+                >
+                  {photo.severity}
+                </div>
+              </div>
+
+              {/* --- DOWN: LITTLE DETAILS OF IT --- */}
+              <div className="p-3.5 space-y-2.5 bg-[#0B1528]">
+                {/* Title and Category Header */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5">
+                    <div
+                      className="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0 shadow-md mt-0.5"
+                      style={{
+                        backgroundColor: `${photo.severityColor}22`,
+                        border: `1.5px solid ${photo.severityColor}`,
+                      }}
+                    >
+                      {photo.iconEmoji}
+                    </div>
+
+                    <div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3 className="text-sm font-bold text-white leading-tight">
+                          {photo.title}
+                        </h3>
+                        <span
+                          className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded text-white"
+                          style={{ backgroundColor: photo.severityColor }}
+                        >
+                          {photo.categoryLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 text-[11px] text-teal-300 font-medium mt-0.5 flex-wrap">
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-rose-400 shrink-0" />
+                          <span>{photo.locationName}</span>
+                        </span>
+                        <span className="text-slate-500">•</span>
+                        <span className="text-slate-400 text-[10px]">{photo.ward}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Technical Description */}
+                <p className="text-xs text-slate-300 bg-[#15233D] p-2.5 rounded-xl border border-white/5 leading-relaxed">
+                  {photo.description}
+                </p>
+
+                {/* Compact Spec Chips */}
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="bg-[#15233D] p-2 rounded-lg border border-white/5">
+                    <span className="text-[9.5px] text-slate-400 uppercase font-semibold block">
+                      Dimensions / Extent
+                    </span>
+                    <span className="font-bold text-slate-200 text-[11px] mt-0.5 block truncate">
+                      {photo.dimensions}
+                    </span>
+                  </div>
+
+                  <div className="bg-[#15233D] p-2 rounded-lg border border-white/5">
+                    <span className="text-[9.5px] text-slate-400 uppercase font-semibold block">
+                      Agency Responsible
+                    </span>
+                    <span className="font-bold text-slate-200 text-[11px] mt-0.5 block truncate">
+                      {photo.agencyOwner}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Verification Pipeline Stepper Strip */}
+                <div className="p-2.5 rounded-xl bg-[#15233D] border border-white/10 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[9.5px] text-slate-400 uppercase font-bold tracking-wider">
+                      Verification Status
+                    </span>
+                    <span className="text-[10.5px] font-bold text-teal-400 flex items-center gap-1">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      AI Match: {photo.aiConfidence}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1 pt-0.5">
+                    <div className="bg-emerald-600/30 border border-emerald-500/50 p-1 rounded text-center">
+                      <div className="text-[9px] font-bold text-emerald-400">Level 1</div>
+                      <div className="text-[8px] text-slate-300">Ground Logged</div>
+                    </div>
+
+                    <div
+                      className={`p-1 rounded text-center border transition-all ${
+                        isVerified
+                          ? 'bg-emerald-600/30 border-emerald-500/50 text-emerald-400'
+                          : 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+                      }`}
+                    >
+                      <div className="text-[9px] font-bold">Level 2</div>
+                      <div className="text-[8px] text-slate-300">
+                        {isVerified ? 'Citizen Verified' : 'Awaiting Citizen'}
+                      </div>
+                    </div>
+
+                    <div
+                      className={`p-1 rounded text-center border transition-all ${
+                        isVerified
+                          ? 'bg-blue-600/30 border-blue-500/50 text-blue-300'
+                          : 'bg-slate-800/40 border-white/5 text-slate-500'
+                      }`}
+                    >
+                      <div className="text-[9px] font-bold">Level 3</div>
+                      <div className="text-[8px] text-slate-400">
+                        {isVerified ? 'Work Order Issued' : 'Municipal Action'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`text-[10.5px] font-bold pt-0.5 ${
+                      isVerified ? 'text-emerald-400' : 'text-amber-400'
+                    }`}
+                  >
+                    {isVerified ? photo.verifiedStatus : photo.initialStatus}
+                  </div>
+                </div>
+
+                {/* Action Buttons Row */}
+                <div className="space-y-2 pt-1">
+                  <div className="grid grid-cols-2 gap-2">
+                    {/* 1. Flag / Unflag Defect Button */}
+                    <button
+                      onClick={() => {
+                        if (flaggedByMe) {
+                          unflagDefect(photo.assetId);
+                          setToastMessage(`🏳️ Defect unflagged. Flag removed from BBMP triage.`);
+                        } else {
+                          flagDefect(photo.assetId);
+                          addPoints(10);
+                          setToastMessage(`🚩 Defect marked! Flag count updated live for BBMP audit (+10 Karma)`);
+                        }
+                        setTimeout(() => setToastMessage(null), 4000);
+                      }}
+                      className={`h-10 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 border transition-all active:scale-95 cursor-pointer ${
+                        flaggedByMe
+                          ? 'bg-rose-950/80 border-rose-500 text-rose-300 hover:bg-rose-900/80 shadow-inner'
+                          : 'bg-rose-600 hover:bg-rose-500 border-rose-400 text-white shadow-md shadow-rose-950/40'
+                      }`}
+                      title={flaggedByMe ? 'Click to unflag this defect' : 'Click to flag this defect'}
+                    >
+                      <Flag className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span className="truncate">
+                        {flaggedByMe
+                          ? `🚩 Flagged (${flagCount}) • Unflag`
+                          : `🚩 Flag Defect (${flagCount})`}
+                      </span>
+                    </button>
+
+                    {/* 2. View in 3D Twin */}
+                    {onSwitchTo3DTwin && (
+                      <button
+                        onClick={() => onSwitchTo3DTwin(photo.locationId)}
+                        className="h-10 rounded-xl font-bold text-[11px] flex items-center justify-center gap-1.5 bg-[#1E293B] hover:bg-slate-700 text-teal-300 border border-teal-500/30 transition-all active:scale-95 cursor-pointer shadow-sm truncate px-2"
+                      >
+                        <Layers className="w-3.5 h-3.5 shrink-0" />
+                        <span>View in 3D Twin</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* 3. Level 2 Citizen Verification Button */}
+                  <button
+                    onClick={() => handleVerify(photo)}
+                    disabled={isVerifying || isVerified}
+                    className={`w-full h-10 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all active:scale-98 cursor-pointer ${
+                      isVerified
+                        ? 'bg-emerald-600/70 text-white cursor-default'
+                        : 'bg-urbanTeal hover:bg-teal-600 text-white shadow-teal-900/40 hover:shadow-teal-900/70'
+                    }`}
+                  >
+                    {isVerifying ? (
+                      <div className="flex items-center gap-2">
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Advancing to Level 2...</span>
+                      </div>
+                    ) : isVerified ? (
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-white" />
+                        <span>Level 2 Verified • Twin Updated (+25 Karma)</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <Award className="w-4 h-4 text-amber-300" />
+                        <span>Verify Civic Defect (+25 Karma Points)</span>
+                      </div>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 4. CAROUSEL DOTS & SWIPE HINT */}
+      <div className="flex flex-col items-center gap-1.5 pt-1">
+        <div className="flex items-center gap-2">
+          {INSTANT_CIVIC_COLLECTION.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => scrollToIndex(idx)}
+              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                idx === activeIndex
+                  ? 'w-6 bg-teal-400'
+                  : 'w-2 bg-slate-600 hover:bg-slate-400'
+              }`}
+              title={`Jump to Defect ${idx + 1}`}
+            />
+          ))}
+        </div>
+        <p className="text-[10px] text-slate-400 text-center font-mono">
+          👈 Swipe sideways or tap pills to view defect evidence 👉
+        </p>
+      </div>
+
+      {/* FULL-RES PROOF INSPECTION MODAL */}
+      {inspectModalPhoto && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
+          <div className="relative max-w-2xl w-full bg-[#0B1528] rounded-2xl border border-white/20 overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
+              <div className="flex items-center gap-2">
+                <Camera className="w-4 h-4 text-teal-400" />
+                <h4 className="text-xs font-bold text-white">
+                  Ground Truth Photo: {inspectModalPhoto.title}
+                </h4>
+              </div>
+              <button
+                onClick={() => setInspectModalPhoto(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-2 bg-black flex items-center justify-center">
+              <img
+                src={inspectModalPhoto.imageSrc}
+                alt={inspectModalPhoto.title}
+                className="w-full max-h-[70vh] object-contain rounded-lg"
+              />
+            </div>
+
+            <div className="p-3 bg-[#0B1528] text-xs text-slate-300 flex items-center justify-between border-t border-white/10">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Raw Unedited Ground Capture • {inspectModalPhoto.captureTime}</span>
+              </div>
+              <span className="font-mono text-teal-400">{inspectModalPhoto.coordinates}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

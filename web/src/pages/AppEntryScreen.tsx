@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { SplashPage } from './SplashPage';
 import { LanguagePage } from './LanguagePage';
+import { PortalSelectionPage, PortalRole } from './PortalSelectionPage';
 import { HomePage } from './HomePage';
 
-export type OnboardingStep = 'SPLASH' | 'LANGUAGE' | 'MAIN';
+export type OnboardingStep = 'SPLASH' | 'LANGUAGE' | 'PORTAL_SELECT' | 'MAIN';
 
 interface AppEntryScreenProps {
   onStepChange?: (step: OnboardingStep) => void;
 }
 
 export const AppEntryScreen: React.FC<AppEntryScreenProps> = ({ onStepChange }) => {
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>('SPLASH');
+  const [currentStep, setCurrentStep] = useState<OnboardingStep>(() => {
+    return localStorage.getItem('urbansetu_onboarded') === 'true' ? 'MAIN' : 'SPLASH';
+  });
   const [isFading, setIsFading] = useState<boolean>(false);
 
   const transitionTo = (nextStep: OnboardingStep) => {
@@ -35,7 +38,14 @@ export const AppEntryScreen: React.FC<AppEntryScreenProps> = ({ onStepChange }) 
         <SplashPage onFinish={() => transitionTo('LANGUAGE')} />
       )}
       {currentStep === 'LANGUAGE' && (
-        <LanguagePage onContinue={() => transitionTo('MAIN')} />
+        <LanguagePage onContinue={() => transitionTo('PORTAL_SELECT')} />
+      )}
+      {currentStep === 'PORTAL_SELECT' && (
+        <PortalSelectionPage
+          onSelectRole={(_role: PortalRole) => {
+            transitionTo('MAIN');
+          }}
+        />
       )}
       {currentStep === 'MAIN' && (
         <HomePage />

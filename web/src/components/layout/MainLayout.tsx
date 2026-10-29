@@ -28,8 +28,22 @@ export const MainLayout: React.FC = () => {
   // Mode switcher: Mobile Emulator vs Full PoC Dossier Document vs Output & Proofs
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceViewMode>('EMULATOR');
 
-  // Entry onboarding flow always starts fresh at SPLASH -> LANGUAGE -> MAIN
-  const [entryStep, setEntryStep] = useState<OnboardingStep>('SPLASH');
+  // Portal Role State: Citizen vs Admin
+  const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
+    return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+  });
+
+  const togglePortalRole = () => {
+    const nextRole = portalRole === 'citizen' ? 'admin' : 'citizen';
+    setPortalRole(nextRole);
+    localStorage.setItem('urbansetu_portal_role', nextRole);
+    window.dispatchEvent(new CustomEvent('urbansetu_role_updated', { detail: nextRole }));
+  };
+
+  // Only run onboarding flow on first launch; once onboarded, stay on MAIN to avoid rebooting on navigation
+  const [entryStep, setEntryStep] = useState<OnboardingStep>(() => {
+    return localStorage.getItem('urbansetu_onboarded') === 'true' ? 'MAIN' : 'SPLASH';
+  });
   const [currentTime, setCurrentTime] = useState('09:32');
 
   useEffect(() => {
@@ -109,6 +123,22 @@ export const MainLayout: React.FC = () => {
       {/* ============================================================ */}
       {workspaceMode === 'EMULATOR' && (
         <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn">
+          {/* Top Role Switcher Pill */}
+          <div className="absolute -top-9 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40">
+            <button
+              onClick={togglePortalRole}
+              className={`px-3.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xl border transition-all cursor-pointer backdrop-blur-md ${
+                portalRole === 'citizen'
+                  ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900'
+                  : 'bg-indigo-950/90 border-indigo-500/50 text-indigo-300 hover:bg-indigo-900'
+              }`}
+              title="Click to toggle between Citizen Portal and Admin Command"
+            >
+              <span>{portalRole === 'citizen' ? '🛡️ Citizen Portal' : '🏛️ Admin Command'}</span>
+              <span className="text-[9px] opacity-75 font-mono">⇄ SWITCH</span>
+            </button>
+          </div>
+
           {/* Mobile Phone Chassis */}
           <div className="w-[380px] max-w-[380px] h-[812px] max-h-[96vh] bg-urbanSurface flex flex-col relative rounded-[46px] border-[8px] border-[#1C212E] transform shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)] ring-1 ring-black/80 overflow-hidden select-none">
             {/* Top Center Punch-Hole Camera */}
@@ -141,11 +171,18 @@ export const MainLayout: React.FC = () => {
             {/* Main Viewport */}
             <main
               className={`flex-1 w-full h-full relative flex flex-col bg-urbanSurface [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-                isHomeScreen ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
+                isHomeScreen && entryStep !== 'MAIN' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
               }`}
             >
-              {isHomeScreen ? (
-                <AppEntryScreen onStepChange={setEntryStep} />
+              {isHomeScreen && entryStep !== 'MAIN' ? (
+                <AppEntryScreen
+                  onStepChange={(step) => {
+                    setEntryStep(step);
+                    if (step === 'MAIN') {
+                      localStorage.setItem('urbansetu_onboarded', 'true');
+                    }
+                  }}
+                />
               ) : (
                 <Outlet />
               )}
