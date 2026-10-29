@@ -11,15 +11,10 @@ interface AppEntryScreenProps {
 }
 
 export const AppEntryScreen: React.FC<AppEntryScreenProps> = ({ onStepChange }) => {
-  const [currentStep, setCurrentStep] = useState<OnboardingStep>(() => {
-    return localStorage.getItem('urbansetu_onboarded') === 'true' ? 'MAIN' : 'SPLASH';
-  });
+  const [currentStep, setCurrentStep] = useState<OnboardingStep>('SPLASH');
   const [isFading, setIsFading] = useState<boolean>(false);
 
   const transitionTo = (nextStep: OnboardingStep) => {
-    if (nextStep === 'MAIN') {
-      localStorage.setItem('urbansetu_onboarded', 'true');
-    }
     setIsFading(true);
     setTimeout(() => {
       setCurrentStep(nextStep);

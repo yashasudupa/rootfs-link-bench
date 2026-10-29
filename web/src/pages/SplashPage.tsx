@@ -21,14 +21,19 @@ export const SplashPage: React.FC<SplashPageProps> = ({ onFinish }) => {
     const t3 = setTimeout(() => setStep3Chips(true), 750);
     // Step 4: Button reveal (850ms)
     const t4 = setTimeout(() => setStep4Button(true), 950);
+    // Auto-advance to language selection after splash branding display
+    const t5 = setTimeout(() => {
+      if (onFinish) onFinish();
+    }, 2500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
       clearTimeout(t4);
+      clearTimeout(t5);
     };
-  }, []);
+  }, [onFinish]);
 
   const handleProceed = () => {
     if (onFinish) {
