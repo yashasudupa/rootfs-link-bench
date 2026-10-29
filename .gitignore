@@ -30,14 +30,21 @@ videos/
 
 # Python & Virtual Environments
 __pycache__/
+**/__pycache__/
 *.py[cod]
 *$py.class
 .venv/
+**/.venv/
+**/venv/
+**/env/
 backend/.venv/
 .env
 backend/.env
 *.env
+**/*.env
 *.db
+**/*.db
+**/*.sqlite*
 backend/urbansetu.db
 backend/uploads/*
 !backend/uploads/.gitkeep

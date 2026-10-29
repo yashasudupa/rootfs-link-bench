@@ -1,7 +1,14 @@
 .venv/
+venv/
+env/
 __pycache__/
-*.pyc
+*.py[cod]
+*.db
+*.sqlite*
 urbansetu.db
-uploads/
+uploads/*
+!uploads/.gitkeep
 .env
+*.env
 *.mp3
+
