@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.urbansetu.app.home.AppLanguageManager
 import com.urbansetu.app.ui.components.UrbanPrimaryPillButton
 import com.urbansetu.app.ui.components.UrbanSecondaryOutlinedButton
@@ -584,6 +585,7 @@ fun AdminMunicipalTriageScreen(
     }
 
     var selectedFilter by remember { mutableStateOf("ALL") }
+    var inspectingTicket by remember { mutableStateOf<TriageItem?>(null) }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -622,7 +624,7 @@ fun AdminMunicipalTriageScreen(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "BBMP Triage Command",
+                                    "Municipality Staff Command",
                                     style = UrbanTitleSans.copy(fontSize = 15.sp, color = Color.White)
                                 )
                                 Spacer(Modifier.width(6.dp))
@@ -631,14 +633,14 @@ fun AdminMunicipalTriageScreen(
                                     color = Color(0xFF3B82F6).copy(alpha = 0.2f)
                                 ) {
                                     Text(
-                                        "OFFICIAL",
+                                        "STAFF DESK",
                                         style = UrbanMicroUppercase.copy(fontSize = 8.sp, color = Color(0xFF60A5FA), fontWeight = FontWeight.Black),
                                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
                                     )
                                 }
                             }
                             Text(
-                                "WARD 193/112 • CHIEF ENGINEER EXECUTIVE DESK",
+                                "WARD 193/112 • 4-TIER ESCALATION & TRIAGE DESK",
                                 style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color(0xFF2DD4BF))
                             )
                         }
@@ -815,28 +817,28 @@ fun AdminMunicipalTriageScreen(
 
                         Spacer(Modifier.height(8.dp))
 
-                        // Status Badge
+                        // Status Badge: 4-Tier Escalation Hierarchy
                         Surface(
                             shape = RoundedCornerShape(6.dp),
                             color = when (ticket.status) {
-                                "WORK_ORDER_ISSUED" -> Color(0xFF0369A1).copy(alpha = 0.3f)
-                                "CREW_DISPATCHED" -> Color(0xFFB45309).copy(alpha = 0.3f)
+                                "TIER2_AEE_SANCTIONED", "WORK_ORDER_ISSUED" -> Color(0xFF0369A1).copy(alpha = 0.3f)
+                                "TIER3_DISPATCHED", "CREW_DISPATCHED" -> Color(0xFFB45309).copy(alpha = 0.3f)
                                 "RESOLVED" -> Color(0xFF15803D).copy(alpha = 0.3f)
                                 else -> Color(0xFFDC2626).copy(alpha = 0.2f)
                             }
                         ) {
                             Text(
                                 text = when (ticket.status) {
-                                    "WORK_ORDER_ISSUED" -> "Work Order ${ticket.workOrder} Dispatched"
-                                    "CREW_DISPATCHED" -> "Contractor Crew Active On Site"
-                                    "RESOLVED" -> "Rectified & Verified"
-                                    else -> "Pending Municipal Triage"
+                                    "TIER2_AEE_SANCTIONED", "WORK_ORDER_ISSUED" -> "Tier 2: AEE Budget Sanctioned (${ticket.workOrder})"
+                                    "TIER3_DISPATCHED", "CREW_DISPATCHED" -> "Tier 3: Sub-Division Engineering Active"
+                                    "RESOLVED" -> "Tier 4: Remediated & Closed"
+                                    else -> "Tier 1: Ward Officer Verified"
                                 },
                                 style = UrbanMicroUppercase.copy(
                                     fontSize = 9.sp,
                                     color = when (ticket.status) {
-                                        "WORK_ORDER_ISSUED" -> Color(0xFF38BDF8)
-                                        "CREW_DISPATCHED" -> Color(0xFFFBBF24)
+                                        "TIER2_AEE_SANCTIONED", "WORK_ORDER_ISSUED" -> Color(0xFF38BDF8)
+                                        "TIER3_DISPATCHED", "CREW_DISPATCHED" -> Color(0xFFFBBF24)
                                         "RESOLVED" -> Color(0xFF4ADE80)
                                         else -> Color(0xFFFCA5A5)
                                     },
@@ -848,7 +850,7 @@ fun AdminMunicipalTriageScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Action Buttons
+                        // 4-Tier Escalation Action Buttons
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -856,31 +858,31 @@ fun AdminMunicipalTriageScreen(
                             if (ticket.status == "PENDING_TRIAGE") {
                                 Button(
                                     onClick = {
-                                        val wo = "BBMP-WO-${(1000..9999).random()}"
+                                        val wo = "MUN-WO-${(1000..9999).random()}"
                                         tickets = tickets.map {
-                                            if (it.id == ticket.id) it.copy(status = "WORK_ORDER_ISSUED", workOrder = wo) else it
+                                            if (it.id == ticket.id) it.copy(status = "TIER2_AEE_SANCTIONED", workOrder = wo) else it
                                         }
                                     },
                                     modifier = Modifier.weight(1f).height(34.dp),
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
                                 ) {
-                                    Text("Issue Work Order", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold))
+                                    Text("Tier 2: AEE Sanction", style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold))
                                 }
-                            } else if (ticket.status == "WORK_ORDER_ISSUED") {
+                            } else if (ticket.status == "TIER2_AEE_SANCTIONED" || ticket.status == "WORK_ORDER_ISSUED") {
                                 Button(
                                     onClick = {
                                         tickets = tickets.map {
-                                            if (it.id == ticket.id) it.copy(status = "CREW_DISPATCHED") else it
+                                            if (it.id == ticket.id) it.copy(status = "TIER3_DISPATCHED") else it
                                         }
                                     },
                                     modifier = Modifier.weight(1f).height(34.dp),
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488))
                                 ) {
-                                    Text("Dispatch Crew", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold))
+                                    Text("Tier 3: Dispatch Sub-Division", style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color.White, fontWeight = FontWeight.Bold))
                                 }
-                            } else if (ticket.status == "CREW_DISPATCHED") {
+                            } else if (ticket.status == "TIER3_DISPATCHED" || ticket.status == "CREW_DISPATCHED") {
                                 Button(
                                     onClick = {
                                         tickets = tickets.map {
@@ -891,10 +893,145 @@ fun AdminMunicipalTriageScreen(
                                     shape = RoundedCornerShape(8.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
                                 ) {
-                                    Text("Mark Resolved", style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold))
+                                    Text("Tier 4: Mark Remediated", style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = Color.White, fontWeight = FontWeight.Bold))
                                 }
                             }
                         }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        OutlinedButton(
+                            onClick = { inspectingTicket = ticket },
+                            shape = RoundedCornerShape(8.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2DD4BF)),
+                            modifier = Modifier.fillMaxWidth().height(32.dp)
+                        ) {
+                            Icon(Icons.Default.Visibility, contentDescription = null, tint = Color(0xFF2DD4BF), modifier = Modifier.size(13.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Open Asset Inspection Panel", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2DD4BF))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // EXECUTIVE ASSET INSPECTION PANEL (DIALOG)
+    if (inspectingTicket != null) {
+        val t = inspectingTicket!!
+        Dialog(onDismissRequest = { inspectingTicket = null }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0B1528),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2DD4BF)),
+                modifier = Modifier.fillMaxWidth().padding(4.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Asset Inspection Panel",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Surface(
+                                shape = RoundedCornerShape(4.dp),
+                                color = Color(0xFF3B82F6).copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    t.id,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF60A5FA),
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = { inspectingTicket = null },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                        }
+                    }
+
+                    // Title
+                    Text(
+                        text = t.title,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
+                    // Option 2 Two-Line Info
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF15233D), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Default.Place, contentDescription = null, tint = Color(0xFF2DD4BF), modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Location: ${t.location}", fontSize = 10.5.sp, color = Color(0xFFF1F5F9))
+                        }
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Environmental Impact: Severe road surface cavity causing commuter skids and runoff stagnation", fontSize = 10.sp, color = Color(0xFFFCD34D))
+                        }
+                    }
+
+                    // Telemetry Grid
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF15233D), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Ward / Sector: ${t.ward}", fontSize = 10.sp, color = Color(0xFFCBD5E1))
+                        Text("Assigned Unit: ${t.contractor}", fontSize = 10.sp, color = Color(0xFFCBD5E1))
+                        Text("Reporter: ${t.reporter}", fontSize = 10.sp, color = Color(0xFF94A3B8))
+                        Text("SLA Window: ${t.slaRemaining}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFFFBBF24))
+                    }
+
+                    // Current 4-Tier Status
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF047857).copy(alpha = 0.2f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10B981)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Status: ${t.status}",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF34D399),
+                            modifier = Modifier.padding(8.dp)
+                        )
+                    }
+
+                    Button(
+                        onClick = { inspectingTicket = null },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0D9488)),
+                        modifier = Modifier.fillMaxWidth().height(38.dp)
+                    ) {
+                        Text("Done Inspecting", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                 }
             }

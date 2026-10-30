@@ -105,7 +105,7 @@ export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSele
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-urbanNavy">
-                  {isKannada ? 'ಪಾಲಿಕೆ ಅಧಿಕಾರಿ (ಅಡ್ಮಿನ್)' : 'Admin Portal (BBMP Official)'}
+                  {isKannada ? 'ನಗರಸಭೆ ಸಿಬ್ಬಂದಿ (ಅಡ್ಮಿನ್)' : 'Municipality Staff (Admin Portal)'}
                 </h3>
                 <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">
                   OFFICIAL

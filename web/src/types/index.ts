@@ -25,6 +25,27 @@ export interface CivicHazardPin {
   description?: string;
 }
 
+export interface CivicIndexZone {
+  id: string;
+  name: string;
+  wardNumber: string;
+  lat: number;
+  lng: number;
+  radius: number;
+  score: number;
+  rating: 'CRITICAL' | 'ELEVATED' | 'MODERATE' | 'EXEMPLARY';
+  color: string;
+  issueCount: number;
+  breakdown: {
+    potholes: number;
+    garbage: number;
+    drainage: number;
+    lighting: number;
+  };
+  trend: string;
+  recommendation: string;
+}
+
 export interface GrievanceActivityLog {
   title: string;
   subtitle: string;

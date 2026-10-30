@@ -260,7 +260,7 @@ export const ExplorePage: React.FC = () => {
               <h1 className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
                 <span>{portalRole === 'citizen' ? '🛡️' : '🏛️'}</span>
                 <span className="truncate">
-                  {portalRole === 'citizen' ? 'Citizen Hotspots' : 'Executive Command'}
+                  {portalRole === 'citizen' ? 'Citizen Hotspots' : 'Municipality Staff Command'}
                 </span>
               </h1>
               <p className="text-[8.5px] font-bold text-teal-400 uppercase tracking-wider truncate">

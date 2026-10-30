@@ -136,10 +136,10 @@ export const MainLayout: React.FC = () => {
       {/* 3. ANDROID EMULATOR MODE (Interactive Smartphone Chassis)   */}
       {/* ============================================================ */}
       {workspaceMode === 'EMULATOR' && (
-        <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn">
+        <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn pt-10 pb-2">
           {/* Top Role Switcher Pill - only shown once user enters the main app */}
           {entryStep === 'MAIN' && (
-            <div className="absolute -top-9 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40">
+            <div className="absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40">
               <button
                 onClick={togglePortalRole}
                 className={`px-3.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xl border transition-all cursor-pointer backdrop-blur-md ${
@@ -149,7 +149,7 @@ export const MainLayout: React.FC = () => {
                 }`}
                 title="Click to toggle between Citizen Portal and Admin Command"
               >
-                <span>{portalRole === 'citizen' ? '🛡️ Citizen Portal' : '🏛️ Admin Command'}</span>
+                <span>{portalRole === 'citizen' ? '🛡️ Citizen Portal' : '🏛️ Municipality Staff'}</span>
                 <span className="text-[9px] opacity-75 font-mono">⇄ SWITCH</span>
               </button>
             </div>

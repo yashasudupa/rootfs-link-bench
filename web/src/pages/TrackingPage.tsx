@@ -27,29 +27,103 @@ export const TrackingPage: React.FC = () => {
     return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
   });
 
+  const [surveyIssues, setSurveyIssues] = useState<any[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
   React.useEffect(() => {
     const handleRoleUpdate = () => {
       const currentRole = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
       setPortalRole(currentRole);
     };
+
+    const handleSurveyUpdate = () => {
+      try {
+        setSurveyIssues(JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]'));
+      } catch {}
+    };
+
     window.addEventListener('storage', handleRoleUpdate);
     window.addEventListener('urbansetu_role_updated', handleRoleUpdate);
+    window.addEventListener('urbansetu_survey_issue_logged', handleSurveyUpdate);
+    window.addEventListener('urbansetu_issue_escalated', handleSurveyUpdate);
+
     return () => {
       window.removeEventListener('storage', handleRoleUpdate);
       window.removeEventListener('urbansetu_role_updated', handleRoleUpdate);
+      window.removeEventListener('urbansetu_survey_issue_logged', handleSurveyUpdate);
+      window.removeEventListener('urbansetu_issue_escalated', handleSurveyUpdate);
     };
   }, []);
 
+  // Map survey issues to GrievanceRecord shape
+  const surveyGrievances: GrievanceRecord[] = surveyIssues.map((iss) => {
+    const step = iss.hierarchyStep || 1;
+    return {
+      id: iss.id.startsWith('#') ? iss.id : `#${iss.id}`,
+      category: iss.title || 'Road Defect',
+      location: iss.locationName || 'Ward Corridor',
+      description: iss.description || iss.notes || 'Citizen survey logged defect.',
+      status: iss.status === 'RESOLVED' ? 'Resolved' : iss.status === 'SUBDIVISION_EXECUTION' ? 'In Progress' : 'Under Review',
+      reportedAt: iss.timestamp || 'Today',
+      estimatedCompletion: iss.status === 'RESOLVED' ? 'Remediated' : 'Within 24h',
+      photoUri: iss.imageSrc,
+      logs: [
+        {
+          title: 'Submitted ➔ Citizen-Verified',
+          subtitle: 'Ground photo corroboration attached to 3D Digital Twin',
+          timestamp: iss.timestamp || 'Today, 09:15 AM',
+          isPending: false,
+          isCurrent: step === 1,
+        },
+        {
+          title: 'Ward Officer Triage',
+          subtitle: step >= 2 ? 'Audited & escalated for budget approval' : 'In review with Municipal Ward Officer',
+          timestamp: step >= 2 ? 'Today, 10:30 AM' : '',
+          isPending: step < 2,
+          isCurrent: step === 2,
+        },
+        {
+          title: 'AEE Budget Sanction',
+          subtitle: step >= 3 ? 'Budget approved & work order sanctioned' : 'Assistant Executive Engineer Sanction Pending',
+          timestamp: step >= 3 ? 'Today, 11:45 AM' : '',
+          isPending: step < 3,
+          isCurrent: step === 3,
+        },
+        {
+          title: 'Sub-Division Engineering Execution',
+          subtitle: step >= 4 ? 'Remediation completed on site' : 'Sub-Division Engineering Department assigned for execution',
+          timestamp: step >= 4 ? 'Today, 02:15 PM' : '',
+          isPending: step < 4,
+          isCurrent: step === 4,
+        },
+      ],
+    };
+  });
+
+  const allGrievances: GrievanceRecord[] = [...surveyGrievances, ...grievances];
+
   const [selectedCaseId, setSelectedCaseId] = useState<string>(
-    grievances[0]?.id || '#BBMP-8842'
+    allGrievances[0]?.id || '#MUN-PT-8842'
   );
+
+  // Sync selected case if first survey added
+  React.useEffect(() => {
+    if (surveyGrievances.length > 0 && !allGrievances.some(g => g.id === selectedCaseId)) {
+      setSelectedCaseId(surveyGrievances[0].id);
+    }
+  }, [surveyGrievances.length]);
 
   if (portalRole === 'admin') {
     return <MunicipalGrievanceTriage />;
   }
 
   const activeGrievance: GrievanceRecord | undefined =
-    grievances.find((g) => g.id === selectedCaseId) || grievances[0];
+    allGrievances.find((g) => g.id === selectedCaseId) || allGrievances[0];
 
   const handleShare = () => {
     if (!activeGrievance) return;
@@ -103,9 +177,9 @@ export const TrackingPage: React.FC = () => {
       </header>
 
       {/* Case Switcher Tabs if multiple cases exist */}
-      {grievances.length > 1 && (
+      {allGrievances.length > 1 && (
         <div className="bg-white px-3 py-2 border-b border-urbanBorder flex gap-2 overflow-x-auto scrollbar-none">
-          {grievances.map((g) => (
+          {allGrievances.map((g) => (
             <button
               key={g.id}
               onClick={() => setSelectedCaseId(g.id)}

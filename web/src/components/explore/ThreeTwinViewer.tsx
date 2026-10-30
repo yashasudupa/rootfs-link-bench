@@ -18,6 +18,7 @@ import {
   X,
   ExternalLink,
   ShieldCheck,
+  AlertTriangle,
 } from 'lucide-react';
 
 export type ModelType = 'street_scene_v3' | 'corridor_model' | 'option_a_25d_twin';
@@ -1822,8 +1823,8 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
 
       {/* EXECUTIVE ASSET INSPECTION WINDOW (ADMIN PORTAL) */}
       {showAssetWindow && selectedAsset && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-3 animate-fade-in pointer-events-auto">
-          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 pb-24 sm:pb-4 animate-fade-in pointer-events-auto">
+          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[calc(100%-80px)]">
             {/* Header */}
             <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
               <div className="flex items-center gap-2">
@@ -1901,16 +1902,35 @@ export const ThreeTwinViewer: React.FC<ThreeTwinViewerProps> = ({
                 <div className="flex-1">
                   <div className="font-bold text-[11px]">
                     {verifiedAssetsMap[selectedAsset.id]
-                      ? 'Citizen Survey Verified • Work Order Dispatched'
-                      : 'Awaiting Citizen Survey Verification'}
+                      ? 'Review Status: Citizen-Verified • High Priority Triage'
+                      : 'Review Status: AI-Detected (Awaiting Citizen Verification)'}
                   </div>
                   <div className="text-[10px] opacity-80">
                     {verifiedAssetsMap[selectedAsset.id]
-                      ? `Verified via Survey Ticket #${verifiedAssetsMap[selectedAsset.id].surveyIssueId || 'SRV-8821'}`
-                      : 'Requires verification on ground survey to authorize BBMP maintenance ticket'}
+                      ? `Verified via Survey Ticket #${verifiedAssetsMap[selectedAsset.id].surveyIssueId || 'SRV-8821'} • Synchronized to Digital Twin`
+                      : 'Awaiting ground route verification to authorize municipality maintenance order'}
                   </div>
                 </div>
               </div>
+
+              {/* Citizen-Corroborated Details (Option 2) */}
+              {verifiedAssetsMap[selectedAsset.id] && (
+                <div className="p-3 rounded-xl bg-[#15233D] border border-teal-500/40 space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 text-teal-300 font-bold text-[11px]">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Citizen Corroborated Evidence & Refined Description</span>
+                  </div>
+                  <p className="text-slate-200 text-[11.5px] leading-relaxed italic bg-black/30 p-2 rounded-lg border border-white/5">
+                    "{verifiedAssetsMap[selectedAsset.id].userDescription || selectedAsset.details}"
+                  </p>
+                  {verifiedAssetsMap[selectedAsset.id].environmentalImpact && (
+                    <div className="flex items-start gap-1.5 pt-1 text-[11px] text-amber-300">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{verifiedAssetsMap[selectedAsset.id].environmentalImpact}</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Specs Grid */}
               <div className="grid grid-cols-2 gap-2 text-xs">

@@ -16,7 +16,8 @@ import {
   Check,
   RotateCw,
   Search,
-  ExternalLink
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { useFlagSync } from '../../context/FlagSyncContext';
 
@@ -29,6 +30,7 @@ interface TriageTicket {
   severity: 'P1' | 'P2' | 'P3';
   severityColor: string;
   location: string;
+  environmentalImpact?: string;
   ward: string;
   coordinates: string;
   slaRemaining: string;
@@ -37,7 +39,8 @@ interface TriageTicket {
   reportedTime: string;
   photoUrl: string;
   assignedContractor: string;
-  status: 'PENDING_TRIAGE' | 'WORK_ORDER_ISSUED' | 'CREW_DISPATCHED' | 'RESOLVED';
+  isCitizenVerified?: boolean;
+  status: 'PENDING_TRIAGE' | 'WARD_OFFICER_REVIEW' | 'AEE_SANCTION_PENDING' | 'SUBDIVISION_EXECUTION' | 'WORK_ORDER_ISSUED' | 'CREW_DISPATCHED' | 'RESOLVED';
   statusLabel: string;
   workOrderNumber?: string;
   description: string;
@@ -45,14 +48,15 @@ interface TriageTicket {
 
 const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
   {
-    id: '#BBMP-PT-8842',
+    id: '#MUN-PT-8842',
     assetId: 'POTHOLE',
     title: 'Waterlogged Carriageway Crater',
     category: 'POTHOLES',
     categoryLabel: 'Road Cavity Defect',
     severity: 'P1',
     severityColor: '#EF4444',
-    location: 'Bannerghatta Main Road, under Metro Viaduct',
+    location: '12th Main Road, Bannerghatta Arterial, Bengaluru',
+    environmentalImpact: 'Causes deep water stagnation, mosquito breeding, and severe commuter two-wheeler skidding.',
     ward: 'Ward 193 (Arakere Arterial)',
     coordinates: '12.8984° N, 77.5996° E',
     slaRemaining: '3h 45m SLA remaining',
@@ -60,75 +64,82 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
     reporterName: 'Arjun Kumar (Citizen ID #CK-8912)',
     reportedTime: 'Today, 09:15 AM',
     photoUrl: '/assets/civic_issues/pothole_waterlogged_ground.png',
-    assignedContractor: 'BBMP Road Infrastructure Cell (Batch C)',
-    status: 'PENDING_TRIAGE',
-    statusLabel: 'Pending Municipal Triage',
-    description: 'Deep waterlogged depression in central lane. Auto rickshaws and two-wheelers forced to swerve into oncoming traffic.',
+    assignedContractor: 'Municipality Road Infrastructure Cell (Batch C)',
+    isCitizenVerified: true,
+    status: 'WARD_OFFICER_REVIEW',
+    statusLabel: 'Citizen-Verified • Ward Officer Review Active',
+    description: 'Deep waterlogged cavity formed under elevated metro viaduct. Causes autos and two-wheelers to swerve into oncoming traffic.',
   },
   {
-    id: '#BBMP-SW-8839',
+    id: '#MUN-SW-8839',
     assetId: 'GARBAGE_DUMP',
     title: 'Sidewalk Solid Waste Black-Spot',
     category: 'GARBAGE',
     categoryLabel: 'Solid Waste Hazard',
     severity: 'P1',
     severityColor: '#F97316',
-    location: '4th Block, Jayanagar Commercial Corridor',
-    ward: 'Ward 168 (Jayanagar)',
+    location: '12th Main Road, Jayanagar 4th Block, Bengaluru',
+    environmentalImpact: 'Causes solid waste leachate soil contamination, pedestrian footpath blockage, and stray animal foraging.',
+    ward: 'Ward 168 (Jayanagar Commercial)',
     coordinates: '12.9299° N, 77.5833° E',
     slaRemaining: '1h 15m (Urgent SLA)',
     slaBreach: false,
     reporterName: 'Sneha Rao (Verified Resident)',
     reportedTime: 'Today, 08:30 AM',
     photoUrl: '/assets/civic_issues/garbage_dump_ground.jpg',
-    assignedContractor: 'BBMP Solid Waste Management (SWM Tipper Gang 4)',
-    status: 'WORK_ORDER_ISSUED',
-    statusLabel: 'Work Order #WO-4919 Dispatched',
+    assignedContractor: 'Municipality Solid Waste Management (SWM Tipper Gang 4)',
+    isCitizenVerified: true,
+    status: 'AEE_SANCTION_PENDING',
+    statusLabel: 'Escalated to AEE for Budget Sanction',
     workOrderNumber: 'WO-4919',
-    description: 'Commercial waste blocking pedestrian footpath. Creates public health nuisance and road narrowing.',
+    description: 'Debris and municipal solid waste obstructing pedestrian walkway. Creates health hazard and road constriction.',
   },
   {
-    id: '#BBMP-MH-8821',
+    id: '#MUN-MH-8821',
     assetId: 'MANHOLE',
     title: 'Overflowing Sewer Chamber',
     category: 'DRAINAGE',
     categoryLabel: 'Underground Sewerage',
     severity: 'P1',
     severityColor: '#DC2626',
-    location: '11th Main Road, Koramangala',
-    ward: 'Ward 112 (Koramangala Commercial)',
-    coordinates: '12.9345° N, 77.6254° E',
+    location: '11th Main Road, Koramangala 4th Block, Bengaluru',
+    environmentalImpact: 'Raw sewage overflow onto carriageway, toxic odor dispersion, and severe waterborne infection hazard.',
+    ward: 'Ward 151 (Koramangala Valley)',
+    coordinates: '12.9344° N, 77.6271° E',
     slaRemaining: 'Breach Warning (< 45m)',
     slaBreach: true,
     reporterName: 'Karthik V (Citizen Sensor)',
     reportedTime: 'Yesterday, 04:10 PM',
     photoUrl: '/assets/civic_issues/manhole_overflow_ground.jpg',
     assignedContractor: 'BWSSB Underground Drainage Division',
-    status: 'CREW_DISPATCHED',
-    statusLabel: 'BWSSB Suction Vehicle En Route',
+    isCitizenVerified: true,
+    status: 'SUBDIVISION_EXECUTION',
+    statusLabel: 'Forwarded to Sub-Division Engineering for Execution',
     workOrderNumber: 'BWSSB-WO-1082',
-    description: 'Sewage overflowing onto pedestrian lane. Requires immediate desilting and collar leveling.',
+    description: 'Cast-iron inspection chamber protruding +2.5cm above road surface with stagnant runoff backflow along carriageway.',
   },
   {
-    id: '#BBMP-RD-8804',
+    id: '#MUN-RD-8804',
     assetId: 'PATCH_WORK',
     title: 'Road Cavity & Surface Depression',
     category: 'ROADWORK',
     categoryLabel: 'Asphalt Deterioration',
     severity: 'P2',
     severityColor: '#EAB308',
-    location: 'Arekere Junction Arterial',
-    ward: 'Ward 193 (Arakere Arterial)',
-    coordinates: '12.8942° N, 77.5968° E',
+    location: '80ft Road, 6th Block Koramangala, Bengaluru',
+    environmentalImpact: 'Asphalt stripping, sub-grade gravel displacement, and high-impact vehicular axle fatigue.',
+    ward: 'Ward 151 (Koramangala Central)',
+    coordinates: '12.9351° N, 77.6265° E',
     slaRemaining: '18h SLA remaining',
     slaBreach: false,
     reporterName: 'M. Suresh (Commuter)',
     reportedTime: 'Yesterday, 06:45 PM',
     photoUrl: '/assets/civic_issues/pothole_cavity_closeup.jpg',
-    assignedContractor: 'BBMP Cold-Mix Rapid Patch Gang',
+    assignedContractor: 'Municipality Cold-Mix Rapid Patch Gang',
+    isCitizenVerified: false,
     status: 'PENDING_TRIAGE',
-    statusLabel: 'Awaiting Batch Assignment',
-    description: 'Subsided bituminous pavement resulting in severe vehicle jolts. Patch compaction required.',
+    statusLabel: 'AI-Detected • Awaiting Municipal Triage',
+    description: 'Sub-base aggregate erosion with edge fracturing. Cavity widening after recent precipitation.',
   },
 ];
 
@@ -136,73 +147,215 @@ export const MunicipalGrievanceTriage: React.FC = () => {
   const navigate = useNavigate();
   const { totalFlags, getFlagCount } = useFlagSync();
 
-  const [tickets, setTickets] = useState<TriageTicket[]>(INITIAL_TRIAGE_TICKETS);
-  const [filter, setFilter] = useState<'ALL' | 'P1' | 'PENDING' | 'DISPATCHED'>('ALL');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [tickets, setTickets] = useState<TriageTicket[]>(() => {
+    try {
+      const stored = localStorage.getItem('urbansetu_survey_issues');
+      if (stored) {
+        const issues = JSON.parse(stored);
+        const mappedSurveyTickets: TriageTicket[] = issues.map((iss: any) => ({
+          id: iss.id.startsWith('#') ? iss.id : `#${iss.id}`,
+          assetId: iss.assetId,
+          title: iss.title,
+          category: iss.category ? iss.category.toUpperCase() : 'CIVIC_DEFECT',
+          categoryLabel: iss.categoryLabel || 'Citizen Survey Verified',
+          severity: 'P1',
+          severityColor: '#EF4444',
+          location: iss.locationName || 'Bengaluru Ward Sector',
+          environmentalImpact: iss.environmentalImpact || 'Causes commuter traffic slowdown and roadway hazard.',
+          ward: iss.ward || 'Ward 193',
+          coordinates: iss.coordinates || '12.8984° N, 77.5996° E',
+          slaRemaining: '4h 00m (High Priority SLA)',
+          slaBreach: false,
+          reporterName: 'Citizen Verifier (Via Survey Window)',
+          reportedTime: iss.timestamp || 'Just now',
+          photoUrl: iss.imageSrc,
+          assignedContractor: 'Municipality Rapid Response Cell',
+          isCitizenVerified: true,
+          status: (iss.hierarchyLevel as any) || 'WARD_OFFICER_REVIEW',
+          statusLabel: iss.statusLabel || 'Citizen-Verified • Ward Officer Review Active',
+          description: iss.description || iss.notes || 'Verified ground defect with corroborating evidence.',
+        }));
 
-  const handleIssueWorkOrder = (ticketId: string) => {
+        // Merge mapped survey tickets at the top
+        return [...mappedSurveyTickets, ...INITIAL_TRIAGE_TICKETS];
+      }
+    } catch {}
+    return INITIAL_TRIAGE_TICKETS;
+  });
+
+  const [filter, setFilter] = useState<'ALL' | 'CITIZEN_VERIFIED' | 'P1' | 'PENDING' | 'EXECUTING' | 'DISPATCHED'>('ALL');
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [inspectingTicket, setInspectingTicket] = useState<TriageTicket | null>(null);
+
+  // Listen for live survey issue logging
+  React.useEffect(() => {
+    const handleNewSurvey = (e: any) => {
+      const iss = e.detail;
+      if (!iss) return;
+      const newTicket: TriageTicket = {
+        id: iss.id.startsWith('#') ? iss.id : `#${iss.id}`,
+        assetId: iss.assetId,
+        title: iss.title,
+        category: iss.category ? iss.category.toUpperCase() : 'CIVIC_DEFECT',
+        categoryLabel: 'Citizen Survey Verified',
+        severity: 'P1',
+        severityColor: '#EF4444',
+        location: iss.locationName,
+        environmentalImpact: iss.environmentalImpact,
+        ward: iss.ward,
+        coordinates: iss.coordinates,
+        slaRemaining: '4h 00m (High Priority SLA)',
+        slaBreach: false,
+        reporterName: 'Citizen Verifier (Via Survey Window)',
+        reportedTime: iss.timestamp || 'Just now',
+        photoUrl: iss.imageSrc,
+        assignedContractor: 'Municipality Rapid Response Cell',
+        isCitizenVerified: true,
+        status: 'WARD_OFFICER_REVIEW',
+        statusLabel: 'Citizen-Verified • Ward Officer Review Active',
+        description: iss.description || iss.notes,
+      };
+      setTickets((prev) => [newTicket, ...prev.filter((t) => t.id !== newTicket.id)]);
+      setToastMessage(`⚡ New Citizen-Verified Asset ${newTicket.id} received in Triage! Priority P1`);
+      setTimeout(() => setToastMessage(null), 5000);
+    };
+
+    window.addEventListener('urbansetu_survey_issue_logged', handleNewSurvey);
+    return () => window.removeEventListener('urbansetu_survey_issue_logged', handleNewSurvey);
+  }, []);
+
+  // Broadcast hierarchy state changes to sync user tracking page
+  const broadcastEscalation = (ticket: TriageTicket, nextStatus: string, nextStatusLabel: string, step: number) => {
+    try {
+      const stored = localStorage.getItem('urbansetu_survey_issues');
+      if (stored) {
+        const issues = JSON.parse(stored);
+        const updated = issues.map((iss: any) => {
+          if (iss.id === ticket.id || `#${iss.id}` === ticket.id) {
+            return {
+              ...iss,
+              status: nextStatus,
+              hierarchyLevel: nextStatus,
+              hierarchyStep: step,
+              statusLabel: nextStatusLabel,
+            };
+          }
+          return iss;
+        });
+        localStorage.setItem('urbansetu_survey_issues', JSON.stringify(updated));
+      }
+    } catch {}
+
+    window.dispatchEvent(
+      new CustomEvent('urbansetu_issue_escalated', {
+        detail: {
+          ticketId: ticket.id,
+          assetId: ticket.assetId,
+          status: nextStatus,
+          statusLabel: nextStatusLabel,
+          step,
+        },
+      })
+    );
+  };
+
+  // Hierarchy Step 1 -> 2: Ward Officer forwards to AEE for budget sanction
+  const handleForwardToAEE = (ticketId: string) => {
+    let targetTicket: TriageTicket | undefined;
     setTickets((prev) =>
       prev.map((t) => {
         if (t.id === ticketId) {
-          const wo = `BBMP-WO-${Math.floor(1000 + Math.random() * 9000)}`;
+          targetTicket = t;
           return {
             ...t,
-            status: 'WORK_ORDER_ISSUED',
-            statusLabel: `Work Order #${wo} Issued`,
+            status: 'AEE_SANCTION_PENDING',
+            statusLabel: 'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
+          };
+        }
+        return t;
+      })
+    );
+    if (targetTicket) {
+      broadcastEscalation(
+        targetTicket,
+        'AEE_SANCTION_PENDING',
+        'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
+        2
+      );
+    }
+    setToastMessage(`✅ Escalated ${ticketId} to AEE for budget sanction. Live tracker updated!`);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  // Hierarchy Step 2 -> 3: AEE sanctions budget and forwards to Sub-Division Engineering for Execution
+  const handleForwardToSubdivision = (ticketId: string) => {
+    let targetTicket: TriageTicket | undefined;
+    const wo = `MUN-WO-${Math.floor(2000 + Math.random() * 8000)}`;
+    setTickets((prev) =>
+      prev.map((t) => {
+        if (t.id === ticketId) {
+          targetTicket = t;
+          return {
+            ...t,
+            status: 'SUBDIVISION_EXECUTION',
+            statusLabel: 'Forwarded to Sub-Division Engineering Department for Execution',
             workOrderNumber: wo,
           };
         }
         return t;
       })
     );
-    setToastMessage(`Work order issued for ${ticketId}. Contractor crew auto-dispatched.`);
+    if (targetTicket) {
+      broadcastEscalation(
+        targetTicket,
+        'SUBDIVISION_EXECUTION',
+        'Forwarded to Sub-Division Engineering Department for Execution',
+        3
+      );
+    }
+    setToastMessage(`🚀 Sanction approved! Work order #${wo} forwarded to Sub-Division Engineering.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
-  const handleDispatchCrew = (ticketId: string) => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          return {
-            ...t,
-            status: 'CREW_DISPATCHED',
-            statusLabel: 'Contractor Gang On Site (Repair Active)',
-          };
-        }
-        return t;
-      })
-    );
-    setToastMessage(`Dispatched repair gang to ${ticketId}. Live telemetry enabled.`);
-    setTimeout(() => setToastMessage(null), 4000);
-  };
-
+  // Hierarchy Step 3 -> 4: Sub-Division marks remediated & closes loop
   const handleMarkResolved = (ticketId: string) => {
+    let targetTicket: TriageTicket | undefined;
     setTickets((prev) =>
       prev.map((t) => {
         if (t.id === ticketId) {
+          targetTicket = t;
           return {
             ...t,
             status: 'RESOLVED',
-            statusLabel: 'Municipal Rectification Approved & Verified',
+            statusLabel: 'Remediation Executed & Verified by Municipality Staff',
           };
         }
         return t;
       })
     );
-    setToastMessage(`Ticket ${ticketId} resolved and citizen notified.`);
+    if (targetTicket) {
+      broadcastEscalation(
+        targetTicket,
+        'RESOLVED',
+        'Remediation Executed & Verified by Municipality Staff',
+        4
+      );
+    }
+    setToastMessage(`🎉 Ticket ${ticketId} remediation completed! Governance loop closed.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
   const filteredTickets = tickets.filter((t) => {
+    if (filter === 'CITIZEN_VERIFIED') return t.isCitizenVerified;
     if (filter === 'P1') return t.severity === 'P1';
-    if (filter === 'PENDING') return t.status === 'PENDING_TRIAGE';
-    if (filter === 'DISPATCHED') return t.status === 'WORK_ORDER_ISSUED' || t.status === 'CREW_DISPATCHED';
+    if (filter === 'PENDING') return t.status === 'PENDING_TRIAGE' || t.status === 'WARD_OFFICER_REVIEW';
+    if (filter === 'EXECUTING') return t.status === 'AEE_SANCTION_PENDING' || t.status === 'SUBDIVISION_EXECUTION' || t.status === 'WORK_ORDER_ISSUED' || t.status === 'CREW_DISPATCHED';
     return true;
   });
 
   return (
     <div className="w-full min-h-full bg-slate-900 text-white flex flex-col pb-28">
-      {/* 1. MUNICIPAL EXECUTIVE HEADER */}
+      {/* 1. MUNICIPALITY STAFF EXECUTIVE HEADER */}
       <header className="sticky top-0 z-30 bg-[#0B1528] border-b border-white/10 px-4 py-3 shadow-lg">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -212,14 +365,14 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h1 className="text-sm font-bold text-white tracking-wide truncate">
-                  BBMP Grievance Triage
+                  Municipality Staff Grievance Triage
                 </h1>
                 <span className="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase">
-                  OFFICIAL
+                  MUNICIPALITY ADMIN
                 </span>
               </div>
               <p className="text-[9.5px] font-mono text-teal-400 mt-0.5 truncate">
-                Ward 193 / 112 • Chief Engineer Dashboard
+                Ward 193 / 112 • Digital Twin Executive Triage Panel
               </p>
             </div>
           </div>
@@ -237,22 +390,22 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Active Cases</div>
           </div>
           <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-amber-400 font-mono">
-              {tickets.filter((t) => t.status === 'PENDING_TRIAGE').length}
+            <div className="text-[14px] font-bold text-emerald-400 font-mono">
+              {tickets.filter((t) => t.isCitizenVerified).length}
             </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Need Triage</div>
+            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Citizen Verified</div>
+          </div>
+          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
+            <div className="text-[14px] font-bold text-amber-400 font-mono">
+              {tickets.filter((t) => t.status === 'WARD_OFFICER_REVIEW' || t.status === 'AEE_SANCTION_PENDING').length}
+            </div>
+            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Escalating</div>
           </div>
           <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
             <div className="text-[14px] font-bold text-teal-400 font-mono">
-              {tickets.filter((t) => t.status === 'WORK_ORDER_ISSUED' || t.status === 'CREW_DISPATCHED').length}
+              {tickets.filter((t) => t.status === 'SUBDIVISION_EXECUTION' || t.status === 'CREW_DISPATCHED').length}
             </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">In Repair</div>
-          </div>
-          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-emerald-400 font-mono">
-              {tickets.filter((t) => t.status === 'RESOLVED').length + 19}
-            </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Fixed Today</div>
+            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">In Execution</div>
           </div>
         </div>
 
@@ -389,7 +542,22 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Status Badge Strip */}
+              {/* Clean Option 2 Line Display */}
+              {ticket.environmentalImpact && (
+                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-[9.5px] uppercase font-bold text-amber-400 block tracking-wider">
+                      Environmental Impact
+                    </span>
+                    <p className="text-[11px] text-slate-200 leading-snug">
+                      {ticket.environmentalImpact}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Status Badge Strip with Citizen-Verified Indicator */}
               <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -403,58 +571,205 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 )}
               </div>
 
-              {/* MUNICIPAL ACTION BUTTONS */}
+              {/* 4-TIER MUNICIPAL ESCALATION & HIERARCHY FORWARDING LOOP */}
               <div className="grid grid-cols-2 gap-2 pt-1">
-                {ticket.status === 'PENDING_TRIAGE' && (
+                {/* Tier 1: Ward Officer Review -> Forward to AEE */}
+                {(ticket.status === 'WARD_OFFICER_REVIEW' || ticket.status === 'PENDING_TRIAGE') && (
                   <button
-                    onClick={() => handleIssueWorkOrder(ticket.id)}
-                    className="col-span-2 h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-teal-950/40 transition-all cursor-pointer"
+                    onClick={() => handleForwardToAEE(ticket.id)}
+                    className="col-span-2 h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-950/40 transition-all cursor-pointer"
                   >
-                    <FileCheck className="w-4 h-4" />
-                    <span>Issue Work Order & Dispatch Squad</span>
+                    <FileCheck className="w-4 h-4 text-amber-300" />
+                    <span>Escalate to AEE for Budget Sanction ➔</span>
                   </button>
                 )}
 
-                {ticket.status === 'WORK_ORDER_ISSUED' && (
+                {/* Tier 2: AEE Budget Sanction -> Forward to Sub-Division Engineering */}
+                {ticket.status === 'AEE_SANCTION_PENDING' && (
                   <button
-                    onClick={() => handleDispatchCrew(ticket.id)}
-                    className="col-span-2 h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all cursor-pointer"
+                    onClick={() => handleForwardToSubdivision(ticket.id)}
+                    className="col-span-2 h-10 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
                   >
-                    <Truck className="w-4 h-4" />
-                    <span>Dispatch On-Ground Gang</span>
+                    <Building2 className="w-4 h-4" />
+                    <span>Sanction Budget & Forward to Sub-Division ➔</span>
                   </button>
                 )}
 
-                {ticket.status === 'CREW_DISPATCHED' && (
+                {/* Tier 3: Sub-Division Engineering Execution -> Remediate & Close */}
+                {(ticket.status === 'SUBDIVISION_EXECUTION' || ticket.status === 'CREW_DISPATCHED' || ticket.status === 'WORK_ORDER_ISSUED') && (
                   <button
                     onClick={() => handleMarkResolved(ticket.id)}
-                    className="col-span-2 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg transition-all cursor-pointer"
+                    className="col-span-2 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Approve Rectification & Close Ticket</span>
+                    <span>Mark Executed & Remediated (Close Loop)</span>
                   </button>
                 )}
 
                 {ticket.status === 'RESOLVED' && (
                   <div className="col-span-2 h-9 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5">
                     <Check className="w-4 h-4 text-emerald-400 stroke-[3]" />
-                    <span>Resolved • Work Order Closed & Verified</span>
+                    <span>Remediation Closed • Citizen Notified via Live Webhook</span>
                   </div>
                 )}
 
-                {/* Inspect on 3D Digital Twin Button */}
+                {/* 1. Dedicated Asset Inspection Window Button */}
+                <button
+                  onClick={() => setInspectingTicket(ticket)}
+                  className="h-8 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-teal-500/40 transition-colors cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
+                  <span>Inspect Asset Window</span>
+                </button>
+
+                {/* 2. Open 3D Twin Corridor */}
                 <button
                   onClick={() => navigate('/explore')}
-                  className="col-span-2 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                  className="h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
                 >
                   <Eye className="w-3.5 h-3.5 text-teal-400" />
-                  <span>Inspect Pinpoint in 3D Digital Twin ➔</span>
+                  <span>3D Digital Twin</span>
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+
+      {/* 3. EXECUTIVE ASSET INSPECTION PANEL (MODAL) */}
+      {inspectingTicket && (
+        <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 pb-24 sm:pb-4 animate-fade-in pointer-events-auto">
+          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[calc(100%-80px)]">
+            {/* Header */}
+            <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-base">
+                  🏢
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-white font-mono">
+                      {inspectingTicket.id}
+                    </h3>
+                    <span
+                      className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shadow text-white"
+                      style={{ backgroundColor: inspectingTicket.severityColor }}
+                    >
+                      {inspectingTicket.severity}
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      {inspectingTicket.isCitizenVerified ? 'Citizen-Verified ✓' : 'AI-Detected'}
+                    </span>
+                  </div>
+                  <p className="text-[10.5px] text-teal-300 font-medium truncate mt-0.5">
+                    {inspectingTicket.title}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setInspectingTicket(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Content Body */}
+            <div className="p-4 space-y-3.5 overflow-y-auto">
+              {/* Evidence Photo */}
+              <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-white/10 bg-black">
+                <img
+                  src={inspectingTicket.photoUrl}
+                  alt={inspectingTicket.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute top-2 left-2 bg-black/75 px-2 py-0.5 rounded-full text-[9px] text-teal-300 font-mono flex items-center gap-1 border border-white/15">
+                  <MapPin className="w-3 h-3 text-rose-400" />
+                  <span>{inspectingTicket.coordinates}</span>
+                </div>
+                <div className="absolute bottom-2 right-2 bg-black/75 px-2 py-0.5 rounded text-[9px] font-bold text-white font-mono border border-white/20">
+                  FLAG COUNT: {getFlagCount(inspectingTicket.assetId)}
+                </div>
+              </div>
+
+              {/* Option 2: Clean Two-Line Presentation */}
+              <div className="p-3 rounded-xl bg-[#15233D] border border-white/10 space-y-2">
+                <div className="flex items-start gap-1.5 text-xs">
+                  <MapPin className="w-3.5 h-3.5 text-teal-400 shrink-0 mt-0.5" />
+                  <span className="font-semibold text-slate-100">
+                    Location: {inspectingTicket.location}
+                  </span>
+                </div>
+                {inspectingTicket.environmentalImpact && (
+                  <div className="flex items-start gap-1.5 text-xs">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="text-amber-200">
+                      Environmental Impact: {inspectingTicket.environmentalImpact}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Telemetry & Department Details */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-[10px] text-slate-400 font-mono block uppercase">Ward & Sector</span>
+                  <span className="text-xs font-semibold text-slate-200 block truncate">{inspectingTicket.ward}</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-[10px] text-slate-400 font-mono block uppercase">SLA Window</span>
+                  <span className="text-xs font-semibold text-amber-300 block truncate">{inspectingTicket.slaRemaining}</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-[10px] text-slate-400 font-mono block uppercase">Reporter</span>
+                  <span className="text-xs font-semibold text-slate-200 block truncate">{inspectingTicket.reporterName}</span>
+                </div>
+                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                  <span className="text-[10px] text-slate-400 font-mono block uppercase">Contractor</span>
+                  <span className="text-xs font-semibold text-teal-300 block truncate">{inspectingTicket.assignedContractor}</span>
+                </div>
+              </div>
+
+              {/* Municipal Escalation Status */}
+              <div className="p-2.5 rounded-xl bg-teal-950/40 border border-teal-500/30 text-xs flex items-center justify-between">
+                <div>
+                  <span className="text-[9.5px] uppercase font-bold text-teal-400 block tracking-wider">
+                    Current Municipal Workflow Status
+                  </span>
+                  <span className="text-[11px] font-bold text-white">
+                    {inspectingTicket.statusLabel}
+                  </span>
+                </div>
+                {inspectingTicket.workOrderNumber && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/40">
+                    WO: {inspectingTicket.workOrderNumber}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="p-3 border-t border-white/10 bg-[#15233D] flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setInspectingTicket(null);
+                  navigate('/explore');
+                }}
+                className="flex-1 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5 text-teal-400" />
+                <span>Open in 3D Twin</span>
+              </button>
+              <button
+                onClick={() => setInspectingTicket(null)}
+                className="h-9 px-4 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center transition-all cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

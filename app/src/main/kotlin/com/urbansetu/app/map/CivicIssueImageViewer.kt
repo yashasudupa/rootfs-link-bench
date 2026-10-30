@@ -48,6 +48,7 @@ data class InstantCivicPhoto(
     val coordinates: String,
     val locationId: String,
     val description: String,
+    val environmentalImpact: String, // Option 2: Clean human-readable civic consequence
     val dimensions: String,
     val severity: String,
     val severityColor: Color,
@@ -66,11 +67,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "⚠️",
         imageResName = "pothole_waterlogged_ground.png",
         captureTime = "Today, 09:15 AM",
-        locationName = "Bannerghatta Road, Bengaluru",
+        locationName = "12th Main Road, Bannerghatta Arterial, Bengaluru",
         ward = "Ward 193 (Arakere Arterial)",
         coordinates = "12.8984° N, 77.5996° E",
         locationId = "bannerghatta",
         description = "Deep waterlogged cavity formed under elevated metro viaduct. Causes autos and two-wheelers to swerve into oncoming traffic.",
+        environmentalImpact = "Causes deep water stagnation, mosquito breeding, and severe commuter two-wheeler skidding.",
         dimensions = "Depth: 6.4 cm • Area: 0.85 m²",
         severity = "Critical • P1",
         severityColor = Color(0xFFEF4444),
@@ -87,11 +89,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🗑️",
         imageResName = "garbage_dump_ground.jpg",
         captureTime = "Today, 08:30 AM",
-        locationName = "4th Block, Jayanagar, Bengaluru",
+        locationName = "12th Main Road, Jayanagar 4th Block, Bengaluru",
         ward = "Ward 168 (Jayanagar Commercial)",
         coordinates = "12.9299° N, 77.5833° E",
         locationId = "jayanagar",
         description = "Debris and municipal solid waste obstructing pedestrian walkway. Creates health hazard and road constriction.",
+        environmentalImpact = "Causes solid waste leachate soil contamination, pedestrian footpath blockage, and stray animal foraging.",
         dimensions = "Volume: ~2.1 m³ • Length: 3.4m",
         severity = "High • P1 Sanitary",
         severityColor = Color(0xFFF97316),
@@ -108,11 +111,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "⚙️",
         imageResName = "manhole_overflow_ground.jpg",
         captureTime = "Yesterday, 04:10 PM",
-        locationName = "11th Main Road, Koramangala 4th Block",
+        locationName = "11th Main Road, Koramangala 4th Block, Bengaluru",
         ward = "Ward 151 (Koramangala Valley)",
         coordinates = "12.9344° N, 77.6271° E",
         locationId = "koramangala",
         description = "Cast-iron inspection chamber protruding +2.5cm above road surface with stagnant runoff backflow along carriageway.",
+        environmentalImpact = "Raw sewage overflow onto carriageway, toxic odor dispersion, and severe waterborne infection hazard.",
         dimensions = "Dia: 0.48m • Rim Offset: +2.5cm",
         severity = "Severe • P2",
         severityColor = Color(0xFF8B5CF6),
@@ -129,11 +133,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🛣️",
         imageResName = "pothole_cavity_closeup.jpg",
         captureTime = "Yesterday, 11:20 AM",
-        locationName = "11th Main Road, Koramangala, Bengaluru",
+        locationName = "80ft Road, 6th Block Koramangala, Bengaluru",
         ward = "Ward 151 (Koramangala Central)",
         coordinates = "12.9351° N, 77.6265° E",
         locationId = "koramangala",
         description = "Sub-base aggregate erosion with edge fracturing. Cavity widening after recent precipitation.",
+        environmentalImpact = "Asphalt stripping, sub-grade gravel displacement, and high-impact vehicular axle fatigue.",
         dimensions = "Depth: 5.2 cm • Aggregate Loss: 82%",
         severity = "Moderate • P3",
         severityColor = Color(0xFF0D9488),
@@ -155,6 +160,7 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         coordinates = "12.8980° N, 77.5991° E",
         locationId = "bannerghatta",
         description = "Arterial transit segment with clustered carriageway cratering directly along high-frequency BMTC bus lanes.",
+        environmentalImpact = "Severe arterial traffic bottleneck under metro viaduct with dangerous vehicle lane deflection.",
         dimensions = "Corridor Span: 1.2 km • 14 Defects Tagged",
         severity = "Critical • P1",
         severityColor = Color(0xFFEF4444),
@@ -171,11 +177,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🏢",
         imageResName = "jayanagar_street_annotated.png",
         captureTime = "Today, 07:50 AM",
-        locationName = "Jayanagar 4th Block Commercial Grid",
+        locationName = "10th Main Road, Jayanagar 4th Block Commercial Grid, Bengaluru",
         ward = "Ward 153 (Jayanagar 4th T Block)",
         coordinates = "12.9288° N, 77.5830° E",
         locationId = "jayanagar",
         description = "Pedestrian sidewalk encroachment and recurring waste accumulation along mixed commercial promenade.",
+        environmentalImpact = "Pedestrian promenade obstruction forcing elderly pedestrians onto high-speed vehicular roadway.",
         dimensions = "Footpath Stretch: 850m • Pedestrian Clearance 42%",
         severity = "High • P1 Sanitary",
         severityColor = Color(0xFFF97316),
@@ -192,11 +199,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🌊",
         imageResName = "koramangala_street_annotated.png",
         captureTime = "Yesterday, 03:30 PM",
-        locationName = "11th Main Road, Koramangala",
+        locationName = "11th Main Road, Koramangala 5th Block, Bengaluru",
         ward = "Ward 151 (Koramangala Commercial)",
         coordinates = "12.9344° N, 77.6253° E",
         locationId = "koramangala",
         description = "Sub-surface storm runoff junction with protruding chamber collars causing monsoon road flooding risks.",
+        environmentalImpact = "Monsoon backflow risk with ground water contamination along busy commercial boulevard.",
         dimensions = "Corridor Stretch: 600m • 3 Sluice Inundation Points",
         severity = "Severe • P2",
         severityColor = Color(0xFF8B5CF6),
@@ -213,11 +221,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🚧",
         imageResName = "roadway_degradation_survey.jpg",
         captureTime = "Today, 11:05 AM",
-        locationName = "Outer Ring Road, Bellandur Corridor",
+        locationName = "Outer Ring Road, Bellandur Flyover Approach, Bengaluru",
         ward = "Ward 150 (Bellandur Arterial)",
         coordinates = "12.9312° N, 77.6845° E",
         locationId = "bannerghatta",
         description = "High-speed carriageway asphalt surface peeling under heavy axle commercial vehicle movement. Sub-grade exposure.",
+        environmentalImpact = "Bitumen aggregate detachment creating dangerous projectile stone hazards for following vehicles.",
         dimensions = "Depth: 4.8 cm • Surface Stripping: 3.2m",
         severity = "Critical • P1",
         severityColor = Color(0xFFEF4444),
@@ -234,11 +243,12 @@ val INSTANT_CIVIC_COLLECTION = listOf(
         iconEmoji = "🌧️",
         imageResName = "street_drainage_survey.jpeg",
         captureTime = "Yesterday, 05:40 PM",
-        locationName = "100ft Road, Indiranagar, Bengaluru",
+        locationName = "100ft Road, HAL 2nd Stage, Indiranagar, Bengaluru",
         ward = "Ward 112 (Domlur - Indiranagar)",
         coordinates = "12.9719° N, 77.6412° E",
         locationId = "koramangala",
         description = "Collapsed curb stone channel with sediment siltation blocking direct surface runoff into primary stormwater conduit.",
+        environmentalImpact = "Stormwater channel sedimentation causing sudden street inundation and flash ponding during rainfall.",
         dimensions = "Curb Collapse: 4.5m • Silt Blockage: 12cm",
         severity = "High • P2 Drainage",
         severityColor = Color(0xFF0EA5E9),
@@ -287,6 +297,9 @@ fun CivicIssueImageViewer(
     var verifiedMap by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var verifyingPhotoId by remember { mutableStateOf<String?>(null) }
     var expandedImagePhoto by remember { mutableStateOf<InstantCivicPhoto?>(null) }
+    var surveyModalPhoto by remember { mutableStateOf<InstantCivicPhoto?>(null) }
+    var refinedDescriptionText by remember { mutableStateOf("") }
+    var surveyNoteText by remember { mutableStateOf("") }
     var successToast by remember { mutableStateOf<String?>(null) }
 
     val selectedPhoto = remember(selectedPhotoId) {
@@ -365,18 +378,46 @@ fun CivicIssueImageViewer(
                     }
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF1E293B),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF334155))
-                ) {
-                    Text(
-                        text = "${INSTANT_CIVIC_COLLECTION.size} Captures",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF2DD4BF),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        onClick = {
+                            verifiedMap = emptyMap()
+                            flaggedByMeMap = emptyMap()
+                            selectedPhotoId = INSTANT_CIVIC_COLLECTION[0].id
+                            successToast = "🔄 Survey session restarted! All 9 defect cards open for a fresh survey run."
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF0D9488).copy(alpha = 0.25f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2DD4BF))
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Restart", tint = Color(0xFF2DD4BF), modifier = Modifier.size(12.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = "Restart",
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF2DD4BF)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF1E293B),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF334155))
+                    ) {
+                        Text(
+                            text = "${INSTANT_CIVIC_COLLECTION.size} Captures",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2DD4BF),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -646,7 +687,11 @@ fun CivicIssueImageViewer(
                         .height(210.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Color.Black)
-                        .clickable { expandedImagePhoto = selectedPhoto }
+                        .clickable {
+                            surveyModalPhoto = selectedPhoto
+                            refinedDescriptionText = selectedPhoto.description
+                            surveyNoteText = ""
+                        }
                 ) {
                     if (mainBmp != null) {
                         Image(
@@ -679,6 +724,29 @@ fun CivicIssueImageViewer(
                         }
                     }
 
+                    // Tap to Open Survey Window hint
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF0D9488).copy(alpha = 0.85f),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                text = "Tap to Survey",
+                                fontSize = 8.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
                     // Full-screen tap hint bottom-right
                     Surface(
                         shape = CircleShape,
@@ -687,6 +755,7 @@ fun CivicIssueImageViewer(
                             .align(Alignment.BottomEnd)
                             .padding(8.dp)
                             .size(28.dp)
+                            .clickable { expandedImagePhoto = selectedPhoto }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(Icons.Default.Fullscreen, contentDescription = "Expand", tint = Color.White, modifier = Modifier.size(16.dp))
@@ -694,149 +763,104 @@ fun CivicIssueImageViewer(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
-                // Description
-                Text(
-                    text = selectedPhoto.description,
-                    fontSize = 11.sp,
-                    color = Color(0xFFCBD5E1),
-                    lineHeight = 15.sp,
+                // OPTION 2: CLEAN & IMPACT-FOCUSED PRESENTATION
+                // Exactly two lines: Location Line + Environmental Impact Line
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF15233D), RoundedCornerShape(10.dp))
-                        .padding(10.dp)
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                // Technical Metrics
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .background(Color(0xFF15233D), RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF15233D),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1E293B)),
-                        modifier = Modifier.weight(1f)
+                    // Line 1: Spatial Location Line
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(text = "DIMENSIONS", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
-                            Text(text = selectedPhoto.dimensions, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF15233D),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1E293B)),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Column(modifier = Modifier.padding(8.dp)) {
-                            Text(text = "AGENCY ASSIGNED", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF64748B))
-                            Text(text = selectedPhoto.agencyOwner, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                // Verification Pipeline Stepper
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF15233D),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1E293B)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "VERIFICATION PIPELINE",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF94A3B8)
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Shield, contentDescription = null, tint = Color(0xFF2DD4BF), modifier = Modifier.size(11.dp))
-                                Spacer(Modifier.width(3.dp))
-                                Text(
-                                    text = "AI: ${selectedPhoto.aiConfidence}",
-                                    fontSize = 9.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF2DD4BF)
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(6.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            // Level 1: Captured
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = Color(0xFF047857).copy(alpha = 0.3f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF10B981)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Level 1", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF34D399))
-                                    Text("Sensor Logged", fontSize = 8.sp, color = Color(0xFFE2E8F0))
-                                }
-                            }
-
-                            // Level 2: Citizen Verified
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isCurrentVerified) Color(0xFF047857).copy(alpha = 0.3f) else Color(0xFFF59E0B).copy(alpha = 0.2f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isCurrentVerified) Color(0xFF10B981) else Color(0xFFF59E0B)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Level 2", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (isCurrentVerified) Color(0xFF34D399) else Color(0xFFFBBF24))
-                                    Text(if (isCurrentVerified) "Citizen Verified" else "Awaiting Citizen", fontSize = 8.sp, color = Color(0xFFE2E8F0))
-                                }
-                            }
-
-                            // Level 3: Work Order
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isCurrentVerified) Color(0xFF2563EB).copy(alpha = 0.3f) else Color(0xFF334155).copy(alpha = 0.4f),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, if (isCurrentVerified) Color(0xFF60A5FA) else Color(0xFF475569)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(modifier = Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text("Level 3", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (isCurrentVerified) Color(0xFF93C5FD) else Color(0xFF94A3B8))
-                                    Text(if (isCurrentVerified) "Work Order" else "Municipal Action", fontSize = 8.sp, color = Color(0xFFE2E8F0))
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(6.dp))
-
+                        Icon(
+                            Icons.Default.Place,
+                            contentDescription = null,
+                            tint = Color(0xFF2DD4BF),
+                            modifier = Modifier.size(15.dp).padding(top = 1.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
                         Text(
-                            text = if (isCurrentVerified) selectedPhoto.verifiedStatus else selectedPhoto.initialStatus,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isCurrentVerified) Color(0xFF34D399) else Color(0xFFFBBF24)
+                            text = "Location: ${selectedPhoto.locationName}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFF1F5F9),
+                            lineHeight = 15.sp
+                        )
+                    }
+
+                    // Line 2: Human-Readable Environmental Impact Line
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Icon(
+                            Icons.Default.Warning,
+                            contentDescription = null,
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(15.dp).padding(top = 1.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Environmental Impact: ${selectedPhoto.environmentalImpact}",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Normal,
+                            color = Color(0xFFFCD34D),
+                            lineHeight = 15.sp
                         )
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
 
-                // 1-TAP CITIZEN VERIFICATION BUTTON
-                // 1. Dedicated Mark / Flag Defect Action (Citizen Instant Action)
+                // USER ACTIONS: SURVEY WINDOW TRIGGER & DIGITAL TWIN SYNC
                 val isFlaggedByMe = flaggedByMeMap[selectedPhoto.assetId] == true
                 val currentFlags = flagMap[selectedPhoto.assetId] ?: 14
 
+                // Primary Button: Open Survey Window Modal to Refine & Sync
+                Button(
+                    onClick = {
+                        surveyModalPhoto = selectedPhoto
+                        refinedDescriptionText = selectedPhoto.description
+                        surveyNoteText = ""
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isCurrentVerified) Color(0xFF047857) else Color(0xFF0D9488)
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (isCurrentVerified) Icons.Default.CheckCircle else Icons.Default.Edit,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isCurrentVerified)
+                                "Citizen-Verified Survey Flag Logged ✓"
+                            else
+                                "Tap to Open Survey Window & Refine Flag (+15 Karma)",
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // Quick Flag Defect Action (Citizen Instant Action for Municipality Staff Audit)
                 Button(
                     onClick = {
                         if (isFlaggedByMe) {
@@ -847,7 +871,7 @@ fun CivicIssueImageViewer(
                                 .putInt("flag_${selectedPhoto.assetId}", updated)
                                 .putBoolean("flagged_me_${selectedPhoto.assetId}", false)
                                 .apply()
-                            successToast = "🏳️ Defect unflagged. Flag removed."
+                            successToast = "🏳️ Defect unflagged."
                         } else {
                             val updated = currentFlags + 1
                             flagMap = flagMap + (selectedPhoto.assetId to updated)
@@ -856,88 +880,244 @@ fun CivicIssueImageViewer(
                                 .putInt("flag_${selectedPhoto.assetId}", updated)
                                 .putBoolean("flagged_me_${selectedPhoto.assetId}", true)
                                 .apply()
-                            successToast = "🚩 Defect marked! Flag count updated live for BBMP audit (+10 Karma)"
+                            successToast = "🚩 Defect marked! Flag count updated live for Municipality Staff audit (+10 Karma)"
                         }
                     },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isFlaggedByMe) Color(0xFF4C0519) else Color(0xFFE11D48)
+                        containerColor = if (isFlaggedByMe) Color(0xFF4C0519) else Color(0xFF1E293B)
+                    ),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        if (isFlaggedByMe) Color(0xFFE11D48) else Color(0xFF334155)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(40.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Flag, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(
+                            Icons.Default.Flag,
+                            contentDescription = null,
+                            tint = if (isFlaggedByMe) Color(0xFFFB7185) else Color(0xFF94A3B8),
+                            modifier = Modifier.size(14.dp)
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (isFlaggedByMe)
                                 "🚩 Flagged ($currentFlags) • Tap to Unflag"
                             else
-                                "🚩 Flag Defect ($currentFlags Citizen Flags)",
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                                "🚩 Flag Defect for Staff ($currentFlags Citizen Flags)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isFlaggedByMe) Color(0xFFFB7185) else Color(0xFFCBD5E1)
                         )
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
-
-                // 2. Level 2 Verification Button
-                Button(
-                    onClick = {
-                        if (!isCurrentVerified && verifyingPhotoId == null) {
-                            verifyingPhotoId = selectedPhoto.id
-                            verifiedMap = verifiedMap + (selectedPhoto.id to true)
-                            onAssetVerified(selectedPhoto.assetId, selectedPhoto.verifiedStatus)
-                            successToast = "+25 Karma! Verified ${selectedPhoto.title}"
-                            verifyingPhotoId = null
-                        }
-                    },
-                    enabled = !isCurrentVerified && verifyingPhotoId == null,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isCurrentVerified) Color(0xFF047857) else Color(0xFF0D9488),
-                        disabledContainerColor = Color(0xFF047857)
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                ) {
-                    if (isCurrentVerified) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Citizen Verified • Digital Twin Updated (+25 Karma)",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    } else {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Verify Civic Issue as Citizen (+25 Karma Points)",
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
                     }
                 }
 
                 Spacer(Modifier.height(6.dp))
 
                 Text(
-                    text = "Selecting and verifying this photo advances the municipal ticket and synchronizes the digital twin asset.",
-                    fontSize = 9.5.sp,
+                    text = "Submitting this survey flag updates the digital twin asset record to Citizen-Verified and forwards it to Municipality Staff.",
+                    fontSize = 9.sp,
                     color = Color(0xFF64748B),
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        }
+    }
+
+    // 4. DEDICATED CITIZEN SURVEY WINDOW DIALOG
+    if (surveyModalPhoto != null) {
+        val sPhoto = surveyModalPhoto!!
+        val surveyBmp = remember(sPhoto.imageResName) { loadAssetBitmap(sPhoto.imageResName) }
+
+        Dialog(onDismissRequest = { surveyModalPhoto = null }) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0B1528),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2DD4BF)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(4.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(14.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = Color(0xFF2DD4BF),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Citizen Civic Survey Window",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                        IconButton(
+                            onClick = { surveyModalPhoto = null },
+                            modifier = Modifier.size(24.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF94A3B8), modifier = Modifier.size(16.dp))
+                        }
+                    }
+
+                    // Photo Preview
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(130.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Color.Black)
+                    ) {
+                        if (surveyBmp != null) {
+                            Image(
+                                bitmap = surveyBmp,
+                                contentDescription = sPhoto.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color.Black.copy(alpha = 0.7f),
+                            modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
+                        ) {
+                            Text(
+                                text = sPhoto.category,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF2DD4BF),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Option 2 Two-Line Info
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF15233D), RoundedCornerShape(8.dp))
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "📍 Location: ${sPhoto.locationName}",
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFE2E8F0)
+                        )
+                        Text(
+                            text = "⚠️ Environmental Impact: ${sPhoto.environmentalImpact}",
+                            fontSize = 10.sp,
+                            color = Color(0xFFFCD34D)
+                        )
+                    }
+
+                    // Refine Description Input
+                    Text(
+                        text = "Refine / Add Issue Description:",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF94A3B8)
+                    )
+                    OutlinedTextField(
+                        value = refinedDescriptionText,
+                        onValueChange = { refinedDescriptionText = it },
+                        placeholder = { Text("E.g., Deep crater causing two-wheeler skids near junction", fontSize = 11.sp, color = Color(0xFF64748B)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color(0xFFCBD5E1),
+                            focusedBorderColor = Color(0xFF2DD4BF),
+                            unfocusedBorderColor = Color(0xFF334155),
+                            focusedContainerColor = Color(0xFF15233D),
+                            unfocusedContainerColor = Color(0xFF15233D)
+                        )
+                    )
+
+                    // Optional Surveyor Notes
+                    Text(
+                        text = "Field Observation Notes (Optional):",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF94A3B8)
+                    )
+                    OutlinedTextField(
+                        value = surveyNoteText,
+                        onValueChange = { surveyNoteText = it },
+                        placeholder = { Text("Add landmark details, lane info, or water flow remarks", fontSize = 11.sp, color = Color(0xFF64748B)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color(0xFFCBD5E1),
+                            focusedBorderColor = Color(0xFF2DD4BF),
+                            unfocusedBorderColor = Color(0xFF334155),
+                            focusedContainerColor = Color(0xFF15233D),
+                            unfocusedContainerColor = Color(0xFF15233D)
+                        )
+                    )
+
+                    Spacer(Modifier.height(4.dp))
+
+                    // Submit Button: Sync Twin & Award Karma
+                    Button(
+                        onClick = {
+                            // 1. Mark verified in state
+                            verifiedMap = verifiedMap + (sPhoto.id to true)
+                            // 2. Add flag
+                            val prevF = flagMap[sPhoto.assetId] ?: 14
+                            flagMap = flagMap + (sPhoto.assetId to prevF + 1)
+                            flaggedByMeMap = flaggedByMeMap + (sPhoto.assetId to true)
+                            // 3. Persist in SharedPreferences
+                            prefs.edit()
+                                .putBoolean("survey_verified_${sPhoto.id}", true)
+                                .putString("survey_desc_${sPhoto.id}", refinedDescriptionText)
+                                .putString("survey_note_${sPhoto.id}", surveyNoteText)
+                                .putInt("flag_${sPhoto.assetId}", prevF + 1)
+                                .putBoolean("flagged_me_${sPhoto.assetId}", true)
+                                .apply()
+                            // 4. Synchronize 3D Digital Twin asset status
+                            onAssetVerified(sPhoto.assetId, "Citizen-Verified (Survey Flag)")
+                            // 5. Toast
+                            successToast = "+15 Karma! Survey Flag Logged & 3D Twin Synchronized ✓"
+                            // 6. Dismiss
+                            surveyModalPhoto = null
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF047857)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Submit Survey Flag & Sync Twin (+15 Karma)",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
             }
         }
     }

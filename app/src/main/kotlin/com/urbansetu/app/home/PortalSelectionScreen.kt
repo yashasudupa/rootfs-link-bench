@@ -256,7 +256,7 @@ fun PortalSelectionScreen(
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        text = if (isKannada) "ಪಾಲಿಕೆ ಅಧಿಕಾರಿ (ಅಡ್ಮಿನ್)" else "Admin Portal (BBMP Official)",
+                                        text = if (isKannada) "ಪುರಸಭೆ ಸಿಬ್ಬಂದಿ (ಅಡ್ಮಿನ್)" else "Municipality Staff (Admin Portal)",
                                         style = UrbanBodyBold.copy(fontSize = 14.sp, color = UrbanNavy)
                                     )
                                     Spacer(Modifier.width(6.dp))

@@ -28,7 +28,8 @@ import { useGrievances } from '../context/GrievanceContext';
 import { useFlagSync } from '../context/FlagSyncContext';
 import { useGeolocation, BENGALURU_DEFAULT } from '../hooks/useGeolocation';
 import { useSpeech } from '../hooks/useSpeech';
-import { CivicHazardPin } from '../types';
+import { CivicHazardPin, CivicIndexZone } from '../types';
+import { getCumulativeCivicZones } from '../services/civicIndexService';
 
 const INITIAL_PINS: CivicHazardPin[] = [
   {
@@ -104,6 +105,9 @@ export const HomePage: React.FC = () => {
 
   const [selectedFilter, setSelectedFilter] = useState<string>('ALL');
   const [selectedPin, setSelectedPin] = useState<CivicHazardPin | null>(null);
+  const [mapViewMode, setMapViewMode] = useState<'pins' | 'civic_index'>('pins');
+  const [selectedZone, setSelectedZone] = useState<CivicIndexZone | null>(null);
+  const [zones, setZones] = useState<CivicIndexZone[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showServices, setShowServices] = useState(false);
   const [messengerText, setMessengerText] = useState('');
@@ -112,6 +116,25 @@ export const HomePage: React.FC = () => {
     lng: BENGALURU_DEFAULT.lng,
   });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Sync Cumulative Civic Sense Index Zones with survey tickets and active pins
+  useEffect(() => {
+    const updateZones = () => {
+      try {
+        const surveyIssues = JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]');
+        setZones(getCumulativeCivicZones(INITIAL_PINS, surveyIssues));
+      } catch {
+        setZones(getCumulativeCivicZones(INITIAL_PINS, []));
+      }
+    };
+    updateZones();
+    window.addEventListener('urbansetu_survey_issue_logged', updateZones);
+    window.addEventListener('storage', updateZones);
+    return () => {
+      window.removeEventListener('urbansetu_survey_issue_logged', updateZones);
+      window.removeEventListener('storage', updateZones);
+    };
+  }, []);
 
   useEffect(() => {
     getExactLocation().then((pos) => {
@@ -175,6 +198,10 @@ export const HomePage: React.FC = () => {
           pins={filteredPins}
           selectedPin={selectedPin}
           onSelectPin={setSelectedPin}
+          viewMode={mapViewMode}
+          zones={zones}
+          selectedZone={selectedZone}
+          onSelectZone={setSelectedZone}
         />
       </div>
 
@@ -253,6 +280,59 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
+        {/* Map View Mode Switcher: Pins vs Cumulative Civic Sense Index */}
+        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setMapViewMode('pins');
+                setSelectedZone(null);
+              }}
+              className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                mapViewMode === 'pins'
+                  ? 'bg-white text-urbanNavy shadow-xs'
+                  : 'text-slate-500 hover:text-urbanNavy'
+              }`}
+            >
+              <span>📍</span>
+              <span>Hazard Pins</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMapViewMode('civic_index');
+                setSelectedPin(null);
+                if (zones.length > 0 && !selectedZone) {
+                  setSelectedZone(zones[0]);
+                }
+              }}
+              className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                mapViewMode === 'civic_index'
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'text-slate-500 hover:text-urbanNavy'
+              }`}
+            >
+              <span>🌡️</span>
+              <span>Civic Sense Index</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
+            </button>
+          </div>
+
+          {mapViewMode === 'civic_index' ? (
+            <div className="flex items-center gap-1.5 text-[9.5px] font-bold text-slate-600">
+              <span className="text-slate-400">Ward Avg:</span>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-mono">
+                {Math.round(zones.reduce((acc, z) => acc + z.score, 0) / (zones.length || 1))}/100
+              </span>
+            </div>
+          ) : (
+            <div className="text-[9.5px] font-medium text-slate-400">
+              {filteredPins.length} active alerts
+            </div>
+          )}
+        </div>
+
         {/* Horizontal Category Filters Row */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none select-none">
           {[
@@ -295,6 +375,111 @@ export const HomePage: React.FC = () => {
       {/* 4. UNIFIED RESPONSIVE BOTTOM DOCK (ZERO OVERFLOW)    */}
       {/* ==================================================== */}
       <div className="absolute bottom-[84px] left-2.5 right-2.5 z-30 flex flex-col gap-1.5 pointer-events-auto">
+        {/* Civic Sense Heatmap Legend Bar (Visible in civic_index mode) */}
+        {mapViewMode === 'civic_index' && (
+          <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl border border-urbanBorder shadow-md flex items-center justify-between text-[9.5px] animate-fadeIn select-none">
+            <span className="font-bold text-slate-700">Civic Index:</span>
+            <div className="flex items-center gap-1.5 font-medium">
+              <span className="flex items-center gap-0.5 text-red-600 font-bold"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"/> Critical (&lt;40)</span>
+              <span>•</span>
+              <span className="flex items-center gap-0.5 text-orange-600 font-bold"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"/> High Concern</span>
+              <span>•</span>
+              <span className="flex items-center gap-0.5 text-amber-600 font-bold"><span className="w-2 h-2 rounded-full bg-amber-500 inline-block"/> Moderate</span>
+              <span>•</span>
+              <span className="flex items-center gap-0.5 text-emerald-600 font-bold"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"/> Exemplary (&gt;80)</span>
+            </div>
+          </div>
+        )}
+
+        {/* Selected Zone Information Card (Popup in Civic Index Mode) */}
+        {selectedZone && mapViewMode === 'civic_index' && (
+          <div className="animate-slide-up select-none">
+            <div className="bg-white rounded-2xl border border-urbanBorder shadow-2xl p-3 space-y-2">
+              {/* Header */}
+              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center font-bold text-white shadow-xs text-xs font-mono"
+                    style={{ backgroundColor: selectedZone.color }}
+                  >
+                    {selectedZone.score}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <h4 className="text-xs font-bold text-urbanNavy">{selectedZone.name}</h4>
+                      <span
+                        className="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase tracking-wider"
+                        style={{
+                          backgroundColor: `${selectedZone.color}20`,
+                          color: selectedZone.color,
+                          border: `1px solid ${selectedZone.color}40`,
+                        }}
+                      >
+                        {selectedZone.rating}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 font-medium">{selectedZone.wardNumber}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedZone(null)}
+                  className="w-5 h-5 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+
+              {/* Issues Breakdown Chips */}
+              <div className="grid grid-cols-4 gap-1.5 text-center">
+                <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                  <div className="text-[9px] text-slate-400 font-medium">🕳️ Potholes</div>
+                  <div className="text-xs font-bold text-slate-800">{selectedZone.breakdown.potholes}</div>
+                </div>
+                <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                  <div className="text-[9px] text-slate-400 font-medium">🗑️ Waste</div>
+                  <div className="text-xs font-bold text-slate-800">{selectedZone.breakdown.garbage}</div>
+                </div>
+                <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                  <div className="text-[9px] text-slate-400 font-medium">💧 Drainage</div>
+                  <div className="text-xs font-bold text-slate-800">{selectedZone.breakdown.drainage}</div>
+                </div>
+                <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60">
+                  <div className="text-[9px] text-slate-400 font-medium">💡 Lights</div>
+                  <div className="text-xs font-bold text-slate-800">{selectedZone.breakdown.lighting}</div>
+                </div>
+              </div>
+
+              {/* Trend & Recommendation */}
+              <div className="p-2 rounded-xl bg-urbanSurface border border-urbanBorder space-y-1 text-[10.5px]">
+                <div className="flex items-start gap-1">
+                  <span className="font-bold text-slate-600 shrink-0">Trend:</span>
+                  <span className="text-slate-700">{selectedZone.trend}</span>
+                </div>
+                <div className="flex items-start gap-1">
+                  <span className="font-bold text-teal-700 shrink-0">Action:</span>
+                  <span className="text-slate-800">{selectedZone.recommendation}</span>
+                </div>
+              </div>
+
+              {/* Action Bar */}
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[9.5px] text-slate-500 font-medium">
+                  {selectedZone.issueCount} total incidents contributing to index
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate('/explore')}
+                  className="px-3 py-1 rounded-full bg-urbanNavy hover:bg-urbanNavySurface text-white text-[10px] font-bold flex items-center gap-1 shadow-xs cursor-pointer"
+                >
+                  <span>Correlate in 3D Twin</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Selected Pin Information Card (Popup) */}
         {selectedPin && (
           <div className="animate-slide-up">
