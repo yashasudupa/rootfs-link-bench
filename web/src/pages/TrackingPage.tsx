@@ -149,19 +149,21 @@ export const TrackingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full bg-urbanSurface flex flex-col pb-28 max-w-md mx-auto">
+    <div className="w-full max-w-full min-w-0 min-h-full bg-urbanSurface flex flex-col pb-32 overflow-x-hidden">
       {/* Top Header */}
-      <header className="bg-white border-b border-urbanBorder px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-        <div className="flex items-center gap-3">
+      {/* Sticky Top Bar (Header + Case Switcher Tabs) */}
+      <div className="w-full shrink-0 sticky top-0 z-30 bg-white shadow-xs">
+        <header className="w-full px-3.5 py-2.5 flex items-center justify-between border-b border-urbanBorder">
+        <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={() => navigate('/')}
-            className="w-9 h-9 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanNavy hover:bg-slate-100 transition-colors"
+            className="w-8 h-8 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanNavy hover:bg-slate-100 transition-colors shrink-0"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-sm font-bold text-urbanNavy">{strings.trackingTitle}</h1>
-            <p className="text-[10px] font-bold text-urbanTeal uppercase tracking-wider font-mono">
+            <h1 className="text-xs font-bold text-urbanNavy truncate">{strings.trackingTitle}</h1>
+            <p className="text-[9.5px] font-bold text-urbanTeal uppercase tracking-wider font-mono truncate">
               {activeGrievance ? `CASE ${activeGrievance.id}` : strings.noActiveGrievances}
             </p>
           </div>
@@ -169,7 +171,7 @@ export const TrackingPage: React.FC = () => {
 
         <button
           onClick={handleShare}
-          className="w-9 h-9 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-slate-600 hover:text-urbanNavy hover:bg-slate-100 transition-colors cursor-pointer shadow-xs"
+          className="w-8 h-8 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-slate-600 hover:text-urbanNavy hover:bg-slate-100 transition-colors cursor-pointer shadow-xs shrink-0"
           title={strings.shareIssue}
         >
           <Share2 className="w-4 h-4" />
@@ -178,12 +180,12 @@ export const TrackingPage: React.FC = () => {
 
       {/* Case Switcher Tabs if multiple cases exist */}
       {allGrievances.length > 1 && (
-        <div className="bg-white px-3 py-2 border-b border-urbanBorder flex gap-2 overflow-x-auto scrollbar-none">
+        <div className="w-full px-3 py-2 border-b border-urbanBorder flex items-center gap-1.5 overflow-x-auto scrollbar-none">
           {allGrievances.map((g) => (
             <button
               key={g.id}
               onClick={() => setSelectedCaseId(g.id)}
-              className={`px-3 py-1 rounded-full text-xs font-mono font-bold whitespace-nowrap transition-all ${
+              className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold whitespace-nowrap transition-all ${
                 selectedCaseId === g.id
                   ? 'bg-urbanNavy text-white shadow-sm'
                   : 'bg-urbanSurface text-slate-600 hover:text-urbanNavy border border-urbanBorder'
@@ -195,8 +197,10 @@ export const TrackingPage: React.FC = () => {
         </div>
       )}
 
+      </div>
+
       {/* Body Content */}
-      <div className="p-3.5 space-y-3 flex-1">
+      <div className="p-3 space-y-3 flex-1 w-full min-w-0">
         {!activeGrievance ? (
           /* Zero State */
           <div className="mt-12 text-center p-6 bg-white rounded-3xl border border-urbanBorder shadow-sm space-y-3">
@@ -217,32 +221,32 @@ export const TrackingPage: React.FC = () => {
         ) : (
           <>
             {/* Status Header Card */}
-            <div className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between gap-1 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+            <div className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm space-y-2 w-full min-w-0">
+              <div className="flex items-center justify-between gap-1">
+                <span className="px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
                   {activeGrievance.status}
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium shrink-0">
+                <span className="text-[10px] text-slate-500 font-medium shrink-0">
                   Est: <b className="text-urbanNavy">{activeGrievance.estimatedCompletion || 'Within 48h'}</b>
                 </span>
               </div>
 
-              <div>
-                <h2 className="text-sm font-bold text-urbanNavy">{activeGrievance.category}</h2>
+              <div className="min-w-0">
+                <h2 className="text-xs font-bold text-urbanNavy leading-tight break-words">{activeGrievance.category}</h2>
                 <div className="mt-1 flex items-start gap-1.5 text-xs text-slate-600">
                   <MapPin className="w-3.5 h-3.5 text-urbanTeal shrink-0 mt-0.5" />
-                  <span className="text-[11.5px]">{activeGrievance.location}</span>
+                  <span className="text-[11px] leading-snug break-words">{activeGrievance.location}</span>
                 </div>
               </div>
 
-              <p className="text-[11.5px] text-slate-600 leading-relaxed bg-urbanSurface p-2.5 rounded-xl border border-urbanBorder">
+              <p className="text-[11px] text-slate-600 leading-relaxed bg-urbanSurface p-2.5 rounded-xl border border-urbanBorder break-words">
                 "{activeGrievance.description}"
               </p>
             </div>
 
             {/* Dynamic Real-Time Resolution Timeline */}
-            <div className="p-4 rounded-2xl bg-white border border-urbanBorder shadow-sm space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className="p-3.5 rounded-2xl bg-white border border-urbanBorder shadow-sm space-y-3 w-full min-w-0">
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 Official Municipal Audit Timeline
               </h3>
 
@@ -252,7 +256,7 @@ export const TrackingPage: React.FC = () => {
                   const isCurrent = log.isCurrent;
 
                   return (
-                    <div key={index} className="flex gap-3 relative">
+                    <div key={index} className="flex gap-2.5 relative min-w-0">
                       {/* Vertical line connecting steps */}
                       {index < activeGrievance.logs.length - 1 && (
                         <div
@@ -264,7 +268,7 @@ export const TrackingPage: React.FC = () => {
 
                       {/* Icon Bubble */}
                       <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-xs font-bold z-10 ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px] font-bold z-10 ${
                           isFinished
                             ? 'bg-urbanTeal text-white shadow-sm'
                             : isCurrent
@@ -276,14 +280,14 @@ export const TrackingPage: React.FC = () => {
                       </div>
 
                       {/* Log text details */}
-                      <div className="flex-1 pb-1">
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-urbanNavy">{log.title}</h4>
+                      <div className="flex-1 pb-1 min-w-0">
+                        <div className="flex items-center justify-between gap-1">
+                          <h4 className="text-[11px] font-bold text-urbanNavy truncate">{log.title}</h4>
                           {log.timestamp && (
-                            <span className="text-[10px] text-slate-400 font-mono">{log.timestamp}</span>
+                            <span className="text-[9px] text-slate-400 font-mono shrink-0">{log.timestamp}</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{log.subtitle}</p>
+                        <p className="text-[10px] text-slate-500 mt-0.5 leading-snug break-words">{log.subtitle}</p>
                       </div>
                     </div>
                   );
@@ -292,17 +296,17 @@ export const TrackingPage: React.FC = () => {
             </div>
 
             {/* Verify Resolution Trigger if assigned or completed */}
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-                <div>
-                  <div className="text-xs font-bold text-emerald-900">Field Repair Verified?</div>
-                  <div className="text-[10px] text-emerald-700">Audit before/after work to unlock +20 Karma points.</div>
+            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 w-full min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-emerald-900 truncate">Field Repair Verified?</div>
+                  <div className="text-[9.5px] text-emerald-700 leading-tight">Audit repair to unlock +20 Karma.</div>
                 </div>
               </div>
               <button
                 onClick={() => navigate(`/verify-resolution/${activeGrievance.id.replace('#', '')}`)}
-                className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0 transition-colors shadow-sm"
+                className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold shrink-0 transition-colors shadow-xs"
               >
                 Audit Work
               </button>
@@ -312,7 +316,7 @@ export const TrackingPage: React.FC = () => {
             <div className="pt-1">
               <button
                 onClick={handleChatWithOfficer}
-                className="w-full h-[46px] rounded-2xl bg-white hover:bg-slate-50 text-urbanNavy border border-urbanBorder font-semibold text-xs flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99]"
+                className="w-full h-11 rounded-2xl bg-white hover:bg-slate-50 text-urbanNavy border border-urbanBorder font-semibold text-xs flex items-center justify-center gap-2 shadow-xs transition-all active:scale-[0.99]"
               >
                 <MessageSquare className="w-4 h-4 text-urbanTeal" />
                 <span>{strings.chatWithOfficer}</span>
