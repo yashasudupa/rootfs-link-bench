@@ -76,6 +76,14 @@ CLASS_CIVIC_MAPPING = {
     "table": {"label": "Work Surface / Desk", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
 }
 
+try:
+    from citizen_ai.localizer import translate_technical_term
+except Exception:
+    try:
+        from localizer import translate_technical_term
+    except Exception:
+        def translate_technical_term(text, target_lang="en"): return text
+
 def decode_image_base64(b64_str):
     if "," in b64_str:
         b64_str = b64_str.split(",", 1)[1]
@@ -88,7 +96,7 @@ def encode_image_base64(img_bgr):
     b64 = base64.b64encode(buf).decode("utf-8")
     return f"data:image/jpeg;base64,{b64}"
 
-def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Real Device Geolocation"):
+def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Real Device Geolocation", language="en"):
     h, w, _ = img_bgr.shape
     raw_detections = []
 
@@ -154,16 +162,23 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
             "color": "#F59E0B"
         })
 
+        # Tier 1 & Tier 2: Dynamic localization into citizen's regional language
+        loc_label = translate_technical_term(cls_name, target_lang=language)
+        if loc_label == cls_name:
+            loc_label = translate_technical_term(mapping["label"], target_lang=language)
+        loc_severity = translate_technical_term(mapping["severity"], target_lang=language)
+        loc_category = translate_technical_term(mapping["category"], target_lang=language)
+
         detected_objects.append({
             "id": f"OBJ-{frame_idx+1}-{i+1}",
-            "label": mapping["label"],
+            "label": loc_label,
             "raw_class": cls_name,
-            "category": mapping["category"],
+            "category": loc_category,
             "confidence": round(conf, 3),
-            "severity": mapping["severity"],
+            "severity": loc_severity,
             "severityColor": mapping["color"],
             "bbox": [round(rx, 1), round(ry, 1), round(rw, 1), round(rh, 1)],
-            "metricLabel": f"Class: {cls_name} • Conf: {int(conf*100)}%"
+            "metricLabel": f"{loc_label} • {int(conf*100)}%"
         })
 
     # Render bounding boxes onto a copy of image
@@ -255,13 +270,13 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
         }
     }
 
-def process_images_in_memory(images_b64, location_str="Real Device Geolocation"):
+def process_images_in_memory(images_b64, location_str="Real Device Geolocation", language="en"):
     results = []
     for idx, b64 in enumerate(images_b64):
         img = decode_image_base64(b64)
         if img is not None:
             t_offset = (idx + 1) * 0.8
-            res = detect_single_frame(img, frame_idx=idx, time_offset=t_offset, location_str=location_str)
+            res = detect_single_frame(img, frame_idx=idx, time_offset=t_offset, location_str=location_str, language=language)
             results.append(res)
     return results
 

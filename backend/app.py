@@ -646,15 +646,17 @@ def post_annotx_detect_keyframes():
     data = request.get_json(silent=True) or {}
     images = data.get("images", [])
     location = data.get("location", "Real Device Geolocation")
+    language = data.get("language", "en")
     if not images:
         return jsonify({"status": "error", "message": "No images provided"}), 400
 
     if annotx_detector is not None:
         try:
-            results = annotx_detector.process_images_in_memory(images[:6], location_str=location)
+            results = annotx_detector.process_images_in_memory(images[:6], location_str=location, language=language)
             return jsonify({
                 "status": "success",
                 "keyframes": results,
+                "language": language,
                 "engine": "AnnotX YOLOv8 Neural Segmenter"
             }), 200
         except Exception as e:

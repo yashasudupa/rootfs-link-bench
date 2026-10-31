@@ -35,6 +35,8 @@ import {
 import confetti from 'canvas-confetti';
 import { CivicFloatingToast } from '../components/common/CivicFloatingToast';
 import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
+import { useLanguage } from '../context/LanguageContext';
+import { getTechnicalTerm } from '../utils/technicalTranslations';
 
 interface TelemetryData {
   gps: { lat: number; lng: number; alt: number; accuracy: number };
@@ -336,6 +338,7 @@ const DEFAULT_ANNOTX_FRAMES: AnnotXExtractedKeyframe[] = [
 
 export const SurveyPage: React.FC = () => {
   const navigate = useNavigate();
+  const { language } = useLanguage();
 
   const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
     return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'admin';
@@ -1155,6 +1158,7 @@ export const SurveyPage: React.FC = () => {
         body: JSON.stringify({
           images: frames.slice(0, 4),
           location: realAddress,
+          language,
         }),
         signal: controller.signal,
       });
@@ -1228,7 +1232,7 @@ export const SurveyPage: React.FC = () => {
 
         // Label tag
         bCtx.fillStyle = obj.severityColor;
-        const tagText = `${obj.label} • ${Math.round(obj.confidence * 100)}%`;
+        const tagText = `${getTechnicalTerm(obj.label, language)} • ${Math.round(obj.confidence * 100)}%`;
         bCtx.font = 'bold 10px monospace';
         const tw = bCtx.measureText(tagText).width;
         bCtx.fillRect(bx, Math.max(0, by - 16), tw + 8, 16);
@@ -2010,7 +2014,7 @@ export const SurveyPage: React.FC = () => {
                           ? currentFrame.heatmapImageUrl
                           : currentFrame.rawImageUrl
                       }
-                      alt={currentFrame.primaryHazard.title}
+                      alt={getTechnicalTerm(currentFrame.primaryHazard.title, language)}
                       className="w-full h-full object-cover transition-transform duration-300"
                     />
 
@@ -2200,7 +2204,7 @@ export const SurveyPage: React.FC = () => {
                               className="w-2 h-2 rounded-full shrink-0"
                               style={{ backgroundColor: obj.severityColor }}
                             />
-                            <span>{obj.label}</span>
+                            <span>{getTechnicalTerm(obj.label, language)}</span>
                             <span className="text-[9px] font-mono opacity-80">
                               {(obj.confidence * 100).toFixed(0)}%
                             </span>
@@ -2215,7 +2219,7 @@ export const SurveyPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <h4 className="font-bold text-slate-900 leading-snug">
-                          {currentFrame.primaryHazard.title}
+                          {getTechnicalTerm(currentFrame.primaryHazard.title, language)}
                         </h4>
                         <p className="text-[10px] text-slate-500 font-mono mt-0.5">
                           {currentFrame.primaryHazard.location} • Keyframe #{activeFrameIndex + 1}
@@ -2225,7 +2229,7 @@ export const SurveyPage: React.FC = () => {
                         className="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase text-white shrink-0 shadow-2xs"
                         style={{ backgroundColor: currentFrame.primaryHazard.severityColor }}
                       >
-                        {currentFrame.primaryHazard.severity}
+                        {getTechnicalTerm(currentFrame.primaryHazard.severity, language)}
                       </span>
                     </div>
 
