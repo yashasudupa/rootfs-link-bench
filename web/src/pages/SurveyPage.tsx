@@ -78,18 +78,24 @@ export const SurveyPage: React.FC = () => {
   });
 
   const recordedTelemetryRef = useRef<TelemetryData[]>([]);
+  const telemetryRef = useRef<TelemetryData>(telemetry);
+  telemetryRef.current = telemetry;
 
-  // Timer for video recording and telemetry sample logging
+  // Real-time wall-clock timer for street video recording & telemetry logging
   useEffect(() => {
     let timer: any;
     if (isRecording) {
+      const startMs = Date.now();
       timer = setInterval(() => {
-        setRecordingSeconds((prev) => prev + 1);
-        recordedTelemetryRef.current.push({ ...telemetry, timestamp: new Date().toISOString() });
-      }, 1000);
+        const elapsed = Math.floor((Date.now() - startMs) / 1000);
+        setRecordingSeconds(elapsed);
+        recordedTelemetryRef.current.push({ ...telemetryRef.current, timestamp: new Date().toISOString() });
+      }, 250);
     }
-    return () => clearInterval(timer);
-  }, [isRecording, telemetry]);
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [isRecording]);
 
   // Subtle realistic telemetry fluctuation simulation
   useEffect(() => {

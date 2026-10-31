@@ -29,6 +29,21 @@ export const WalletProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }).catch(() => {});
   }, []);
 
+  React.useEffect(() => {
+    const syncBalance = () => {
+      const saved = localStorage.getItem('urbansetu_karma_balance');
+      if (saved) {
+        setBalancePoints(parseInt(saved, 10));
+      }
+    };
+    window.addEventListener('storage', syncBalance);
+    window.addEventListener('urbansetu_karma_earned', syncBalance);
+    return () => {
+      window.removeEventListener('storage', syncBalance);
+      window.removeEventListener('urbansetu_karma_earned', syncBalance);
+    };
+  }, []);
+
   const [coupons, setCoupons] = useState<Coupon[]>(() => {
     const saved = localStorage.getItem('urbansetu_coupons');
     return saved ? JSON.parse(saved) : [

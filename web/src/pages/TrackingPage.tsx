@@ -298,22 +298,37 @@ export const TrackingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Verify Resolution Trigger if assigned or completed */}
-            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 w-full min-w-0">
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-emerald-900 truncate">Field Repair Verified?</div>
-                  <div className="text-[9.5px] text-emerald-700 leading-tight">Audit repair to unlock +20 Karma.</div>
+            {/* Karma Resolution Reward Status Banner */}
+            {activeGrievance.status === 'Resolved' ? (
+              <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 w-full min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-emerald-900 truncate">Civic Resolution Closed & Verified!</div>
+                    <div className="text-[9.5px] text-emerald-700 leading-tight">Admin inspected & verified repair. <b>+30 Karma</b> credited.</div>
+                  </div>
                 </div>
+                <button
+                  onClick={() => navigate('/wallet')}
+                  className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold shrink-0 transition-colors shadow-xs"
+                >
+                  View Wallet
+                </button>
               </div>
-              <button
-                onClick={() => navigate(`/verify-resolution/${activeGrievance.id.replace('#', '')}`)}
-                className="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-bold shrink-0 transition-colors shadow-xs"
-              >
-                Audit Work
-              </button>
-            </div>
+            ) : (
+              <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2 w-full min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <Clock className="w-5 h-5 text-amber-600 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-amber-900 truncate">⏳ +30 Karma Reward Pending</div>
+                    <div className="text-[9.5px] text-amber-700 leading-tight">Unlocked after Municipal Admin inspects, verifies, & closes this issue.</div>
+                  </div>
+                </div>
+                <span className="text-[10px] font-semibold text-amber-800 bg-amber-100/80 px-2 py-0.5 rounded-full shrink-0">
+                  Pending Closure
+                </span>
+              </div>
+            )}
 
             {/* Direct Officer Chat Button in Page Flow */}
             <div className="pt-1">

@@ -218,7 +218,7 @@ export const ReportHazardPage: React.FC = () => {
       };
       offlineQueue.push(offlineItem);
       localStorage.setItem('urbansetu_offline_queue', JSON.stringify(offlineQueue));
-      addPoints(30);
+      // Karma points (+30) will be unlocked after successful civic resolution & admin closure
       setIsOfflineQueued(true);
       setSubmittedCaseId(offlineItem.id);
       setIsSubmitting(false);
@@ -242,7 +242,7 @@ export const ReportHazardPage: React.FC = () => {
     }
 
     // Award +30 Karma Points
-    addPoints(30);
+    // Karma points (+30) will be unlocked after successful civic resolution & admin closure
 
     setSubmittedCaseId(newId);
     setIsSubmitting(false);
@@ -282,7 +282,10 @@ export const ReportHazardPage: React.FC = () => {
 
             <div className="flex items-center justify-between pt-1">
               <span className="text-xs text-slate-500 font-medium">Karma Reward</span>
-              <span className="text-xs font-extrabold text-emerald-600">⭐ +30 Points Added</span>
+              <span className="text-xs font-extrabold text-amber-600 flex items-center gap-1">
+                <span>⏳ +30 Karma Pending</span>
+                <span className="text-[10px] text-slate-500 font-normal">(Earned upon admin resolution)</span>
+              </span>
             </div>
           </div>
         </div>

@@ -166,7 +166,9 @@ export function useGeolocation() {
 
     if (!acquiredCoords) {
       // Strategy 3: Attempt IP-based location
-      acquiredCoords = await fetchIpLocation();
+      if (_userInitiated) {
+        acquiredCoords = await fetchIpLocation();
+      }
     }
 
     // Strategy 4: Fallback to Central Bengaluru Default

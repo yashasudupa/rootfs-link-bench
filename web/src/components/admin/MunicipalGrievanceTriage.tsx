@@ -389,7 +389,17 @@ export const MunicipalGrievanceTriage: React.FC = () => {
       'Remediation Executed & Verified by Municipality Staff',
       5
     );
-    setToastMessage(`🎉 Ticket ${ticketId} remediation completed! Governance loop closed.`);
+
+    // Award +30 Karma points upon successful civic resolution & administrative closure
+    try {
+      const currentBalance = parseInt(localStorage.getItem('urbansetu_karma_balance') || '135', 10);
+      const nextBalance = currentBalance + 30;
+      localStorage.setItem('urbansetu_karma_balance', nextBalance.toString());
+      window.dispatchEvent(new CustomEvent('urbansetu_karma_earned', { detail: { points: 30, ticketId } }));
+      window.dispatchEvent(new CustomEvent('storage'));
+    } catch {}
+
+    setToastMessage(`🎉 Ticket ${ticketId} remediation verified & closed! +30 Karma reward unlocked for citizen.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 

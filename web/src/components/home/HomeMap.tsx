@@ -177,6 +177,30 @@ export const HomeMap: React.FC<HomeMapProps> = ({
     });
   };
 
+function getBengaluruWardLabel(lat: number, lng: number): { ward: string; area: string } {
+  // Indiranagar 100ft Road Corridor (Ward 112)
+  if (lat >= 12.968 && lat <= 12.990 && lng >= 77.630 && lng <= 77.655) {
+    return { ward: 'Ward 112 (Domlur / Indiranagar)', area: 'Indiranagar 100ft Rd Corridor' };
+  }
+  // Central Bengaluru / Cubbon Park / Vidhana Soudha / Kasturba Rd (Ward 111 / 110)
+  if (lat >= 12.960 && lat <= 12.985 && lng >= 77.585 && lng <= 77.615) {
+    return { ward: 'Ward 111 (Shantala Nagar / Central)', area: 'Kasturba Rd • Cubbon Park' };
+  }
+  // Koramangala (Ward 151)
+  if (lat >= 12.925 && lat <= 12.945 && lng >= 77.615 && lng <= 77.640) {
+    return { ward: 'Ward 151 (Koramangala Valley)', area: '11th Main, Koramangala' };
+  }
+  // Jayanagar (Ward 168)
+  if (lat >= 12.915 && lat <= 12.935 && lng >= 77.575 && lng <= 77.595) {
+    return { ward: 'Ward 168 (Jayanagar Commercial)', area: 'Jayanagar 4th Block' };
+  }
+  // Bannerghatta / Arakere (Ward 193)
+  if (lat >= 12.880 && lat <= 12.910 && lng >= 77.585 && lng <= 77.615) {
+    return { ward: 'Ward 193 (Arakere Arterial)', area: 'Bannerghatta Main Road' };
+  }
+  return { ward: 'Bengaluru Municipal Ward', area: `${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E` };
+}
+
   // Helper to update user location marker
   const updateUserLocation = (map: L.Map, loc: { lat: number; lng: number }) => {
     if (userCircleRef.current) {
@@ -193,6 +217,8 @@ export const HomeMap: React.FC<HomeMapProps> = ({
 
     if (userMarkerRef.current) {
       userMarkerRef.current.setLatLng([loc.lat, loc.lng]);
+      const locInfo = getBengaluruWardLabel(loc.lat, loc.lng);
+      userMarkerRef.current.setPopupContent(`<b>📍 Your Live GPS Location</b><br><span style="color:#0d9488;font-weight:700;">${locInfo.area}</span><br><span style="color:#64748b;font-size:10px;">${locInfo.ward}</span>`);
     } else {
       const marker = L.circleMarker([loc.lat, loc.lng], {
         radius: 8,
@@ -201,7 +227,8 @@ export const HomeMap: React.FC<HomeMapProps> = ({
         fillOpacity: 1,
         weight: 3,
       }).addTo(map);
-      marker.bindPopup('<b>Your Live GPS Location</b><br>Ward 112, Indiranagar');
+      const locInfo = getBengaluruWardLabel(loc.lat, loc.lng);
+      marker.bindPopup(`<b>📍 Your Live GPS Location</b><br><span style="color:#0d9488;font-weight:700;">${locInfo.area}</span><br><span style="color:#64748b;font-size:10px;">${locInfo.ward}</span>`);
       userMarkerRef.current = marker;
     }
   };
