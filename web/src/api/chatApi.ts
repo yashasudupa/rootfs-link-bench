@@ -53,6 +53,55 @@ I am here to help you resolve civic grievances, access government welfare scheme
 How can I assist you today?`;
   }
 
+  // 1.5 Karnataka 5 Guarantee Schemes Comprehensive Guide
+  if (lower.includes('scheme') || lower.includes('welfare') || lower.includes('guarantee') || lower.includes('benefit') || lower.includes('yojana')) {
+    if (isKn) {
+      return `**ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಪ್ರಮುಖ ಪಂಚ ಗ್ಯಾರಂಟಿ ಯೋಜನೆಗಳ ವಿವರ:**
+
+1. **ಗೃಹ ಜ್ಯೋತಿ (Gruha Jyothi):** ತಿಂಗಳಿಗೆ 200 ಯುನಿಟ್‌ವರೆಗೆ ಉಚಿತ ಗೃಹಬಳಕೆಯ ವಿದ್ಯುತ್. (ದಾಖಲೆ: ಆಧಾರ್, BESCOM Consumer ID).
+2. **ಗೃಹ ಲಕ್ಷ್ಮಿ (Gruha Lakshmi):** ಕುಟುಂಬದ ಯಜಮಾನಿ ಮಹಿಳೆಗೆ ಪ್ರತಿ ತಿಂಗಳು ₹2,000 ನೇರ ನಗದು ವರ್ಗಾವಣೆ. (ದಾಖಲೆ: ರೇಷನ್ ಕಾರ್ಡ್, ಆಧಾರ್, ಬ್ಯಾಂಕ್ ಖಾತೆ).
+3. **ಯುವ ನಿಧಿ (Yuva Nidhi):** ನಿರುದ್ಯೋಗಿ ಪದವೀಧರರಿಗೆ ₹3,000/ತಿಂಗಳು, ಡಿಪ್ಲೊಮಾ ಪಾಸಾದವರಿಗೆ ₹1,500/ತಿಂಗಳು (ಗರಿಷ್ಠ 2 ವರ್ಷ).
+4. **ಶಕ್ತಿ ಯೋಜನೆ (Shakti):** ಕರ್ನಾಟಕದ ಎಲ್ಲಾ ಮಹಿಳೆಯರಿಗೆ ರಾಜ್ಯದಾದ್ಯಂತ BMTC/KSRTC ಬಸ್‌ಗಳಲ್ಲಿ ಉಚಿತ ಪ್ರಯಾಣ.
+5. **ಅನ್ನ ಭಾಗ್ಯ (Anna Bhagya):** BPL/ಅಂತ್ಯೋದಯ ಫಲಾನುಭವಿಗಳಿಗೆ ಉಚಿತ ಅಕ್ಕಿ ಮತ್ತು ಪೌಷ್ಟಿಕ ಆಹಾರ ಧಾನ್ಯಗಳು/DBT.
+
+**ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ:**
+- **ಸೇವಾ ಸಿಂಧು ಪೋರ್ಟಲ್:** [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+- ಅಥವಾ ಹತ್ತಿರದ **ಬೆಂಗಳೂರು ಒನ್ (Bangalore One)** / ಕರ್ನಾಟಕ ಒನ್ / ಗ್ರಾಮ ಒನ್ ಕೇಂದ್ರಗಳಿಗೆ ಭೇಟಿ ನೀಡಿ.`;
+    }
+    return `**Karnataka 5 Guarantee & Government Welfare Schemes Guide:**
+
+The Government of Karnataka provides 5 flagship citizen guarantee programs to support households and students:
+
+### 1. Gruha Jyothi (Free Domestic Electricity)
+- **Benefit:** Up to **200 units of free power** per month for domestic households.
+- **Eligibility:** Valid for all residential domestic electricity meters (both homeowners and tenants).
+- **Documents:** Aadhaar Card, Consumer Account ID from your BESCOM/MESCOM bill, Rental Agreement (if tenant).
+
+### 2. Gruha Lakshmi (Direct Income Support for Women)
+- **Benefit:** **₹2,000 per month** transferred directly via DBT to the female head of the family.
+- **Eligibility:** Designated woman head on BPL, APL, or Antyodaya ration cards (non-taxpayers).
+- **Documents:** Aadhaar Card of woman and spouse, Ration Card, Aadhaar-seeded Bank Account.
+
+### 3. Yuva Nidhi (Youth Unemployment Assistance)
+- **Benefit:** **₹3,000/month** for degree graduates and **₹1,500/month** for diploma holders for up to 24 months.
+- **Eligibility:** Karnataka students who graduated in eligible academic years and remain unemployed for 180+ days.
+- **Documents:** Degree/Diploma Certificate, Aadhaar, Domicile Certificate, Bank Account.
+
+### 4. Shakti Scheme (Free Public Transport)
+- **Benefit:** **100% free bus travel** for all women, girl students, and transgender persons across Karnataka state corporations (BMTC, KSRTC, NWKRTC, KKRTC).
+- **Documents:** Any Government ID with Karnataka residential address (Aadhaar, Voter ID, Driving License).
+
+### 5. Anna Bhagya (Food Security Scheme)
+- **Benefit:** **10 kg free food grains** (or equivalent cash DBT transfer) per person per month.
+- **Eligibility:** Priority Household (BPL) and Antyodaya (AAY) ration cardholders.
+
+---
+
+### How to Apply & Verify Eligibility:
+1. **Online Application:** Visit the official **Seva Sindhu Portal**: [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+2. **Offline Centers:** Visit any **Bangalore One**, Karnataka One, or Grama One citizen facilitation counter with your Aadhaar and Ration Card.`;
+  }
+
   // 2. Gruha Jyothi Scheme
   if (lower.includes('gruha jyothi') || lower.includes('jyoti') || lower.includes('electricity') || lower.includes('power') || lower.includes('current bill')) {
     if (isKn) {
@@ -220,7 +269,7 @@ export const chatApi = {
 Help citizens with any question, civic grievance, government scheme (Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Annabhagya), education, business, technology, or city issue. 
 Always respond accurately, naturally, and fluently in the requested language (${targetLang}). Provide helpful, structured, comprehensive answers with clear bullet points and actionable steps.`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     const response = await fetch(url, {
       method: 'POST',
@@ -236,7 +285,11 @@ Always respond accurately, naturally, and fluently in the requested language (${
             role: 'user',
             parts: [{ text: userQuery }]
           }
-        ]
+        ],
+        generationConfig: {
+          maxOutputTokens: 2048,
+          temperature: 0.2
+        }
       })
     });
 
