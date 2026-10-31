@@ -1347,64 +1347,66 @@ export const SurveyPage: React.FC = () => {
         {/* ==================================================== */}
         {pipelineStage >= 2 && (
           <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3.5 animate-in fade-in slide-in-from-bottom-2">
-            {/* Header: Engine Title, Keyframe Counter & View Mode Switcher */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-100">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
-                  <Cpu className="w-4 h-4 text-emerald-600" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <h3 className="text-xs font-bold text-slate-900 tracking-tight">
-                      AnnotX AI Hazard Extraction & Multi-Frame Studio
-                    </h3>
-                    <span className="text-[8px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase">
-                      {recordedVideoUrl ? 'REAL VIDEO PROCESSED' : 'OUTPUT LIVE'}
-                    </span>
+            {/* Header: Engine Title & Status */}
+            <div className="space-y-2 pb-2.5 border-b border-slate-100">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <div className="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold shrink-0">
+                    <Cpu className="w-4 h-4 text-teal-600" />
                   </div>
-                  <p className="text-[10px] text-slate-500 font-mono truncate">
-                    Job ID: #ANX-JOB-9102 • YOLOv8-World & Optical Frame Extractor
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h3 className="text-xs font-bold text-slate-900 tracking-tight truncate">
+                        AnnotX AI Hazard Studio
+                      </h3>
+                      <span className="text-[7.5px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase shrink-0">
+                        {recordedVideoUrl ? 'REAL VIDEO' : 'LIVE'}
+                      </span>
+                    </div>
+                    <p className="text-[9.5px] text-slate-500 font-mono truncate">
+                      Job #ANX-9102 • YOLOv8 Multi-Frame
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              {/* View Mode Switcher: AI Boxes vs Heatmap vs Raw Frame */}
-              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[10px] font-bold self-start sm:self-auto shrink-0">
+              {/* View Mode Switcher: Full-width non-overlapping 3-button segment */}
+              <div className="grid grid-cols-3 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[10px] font-bold w-full">
                 <button
                   type="button"
                   onClick={() => setAnnotxViewMode('boxes')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`py-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     annotxViewMode === 'boxes'
-                      ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                      ? 'bg-white text-slate-900 shadow-xs font-extrabold'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <Crosshair className="w-3 h-3 text-teal-600" />
-                  <span>AI Boxes</span>
+                  <Crosshair className="w-3 h-3 text-teal-600 shrink-0" />
+                  <span className="truncate">AI Boxes</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAnnotxViewMode('heatmap')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`py-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     annotxViewMode === 'heatmap'
-                      ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                      ? 'bg-white text-slate-900 shadow-xs font-extrabold'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <Flame className="w-3 h-3 text-amber-500" />
-                  <span>Heatmap</span>
+                  <Flame className="w-3 h-3 text-amber-500 shrink-0" />
+                  <span className="truncate">Heatmap</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setAnnotxViewMode('raw')}
-                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1 ${
+                  className={`py-1.5 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1 ${
                     annotxViewMode === 'raw'
-                      ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                      ? 'bg-white text-slate-900 shadow-xs font-extrabold'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  <Eye className="w-3 h-3 text-blue-500" />
-                  <span>Raw Frame</span>
+                  <Eye className="w-3 h-3 text-blue-500 shrink-0" />
+                  <span className="truncate">Raw Frame</span>
                 </button>
               </div>
             </div>
@@ -1434,18 +1436,14 @@ export const SurveyPage: React.FC = () => {
                     {/* Spotlight Highlight SVG for Selected Object */}
                     {annotxViewMode === 'boxes' && activeObject && (
                       <div
-                        className="absolute border-2 border-dashed border-teal-300 rounded-lg pointer-events-none animate-pulse shadow-[0_0_15px_rgba(45,212,191,0.6)]"
+                        className="absolute border-2 border-dashed border-teal-300 rounded-lg pointer-events-none animate-pulse shadow-[0_0_12px_rgba(45,212,191,0.8)] z-10"
                         style={{
                           left: `${activeObject.bbox[0]}%`,
                           top: `${activeObject.bbox[1]}%`,
                           width: `${activeObject.bbox[2]}%`,
                           height: `${activeObject.bbox[3]}%`,
                         }}
-                      >
-                        <div className="absolute -top-6 left-0 bg-teal-500 text-slate-950 text-[9px] font-bold px-1.5 py-0.5 rounded shadow">
-                          ★ Focused: {activeObject.label}
-                        </div>
-                      </div>
+                      />
                     )}
 
                     {/* Slide Navigation: Left Chevron */}

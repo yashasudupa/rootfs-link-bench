@@ -538,20 +538,20 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
   return (
     <div className="space-y-3">
       {/* 1. TOP HEADER & PAGER BAR */}
-      <div className="bg-[#0B1528] rounded-2xl p-2.5 px-3 border border-white/10 shadow-lg flex items-center justify-between gap-2">
+      <div className="bg-[#0B1528] rounded-2xl p-2.5 px-3 border border-white/10 shadow-lg flex items-center justify-between gap-1.5">
         <div className="flex items-center gap-2 min-w-0 flex-1">
-          <div className="w-7 h-7 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400">
+          <div className="w-7 h-7 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400 shrink-0">
             <Camera className="w-3.5 h-3.5" />
           </div>
-          <div>
-            <div className="flex items-center gap-1 shrink-0">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
               <h2 className="text-[11px] font-bold text-white tracking-wide truncate">
-                INSTANT CIVIC DEFECTS
+                Instant Civic Defects
               </h2>
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             </div>
-            <p className="text-[10px] text-slate-400">
-              Raw ground photos • Swipe sideways to inspect
+            <p className="text-[9.5px] text-slate-400 truncate">
+              Ground truth inspection photos
             </p>
           </div>
         </div>
@@ -559,34 +559,36 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
         {/* Navigation Arrows, Counter & Restart Survey */}
         <div className="flex items-center gap-1 shrink-0">
           <button
+            type="button"
             onClick={handleRestartSurvey}
-            className="w-7 h-7 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white border border-teal-500/40 flex items-center justify-center transition-all cursor-pointer shadow-sm"
-            title="Restart Survey: Reset cards and survey flags for a fresh survey run"
+            className="w-6 h-6 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white border border-teal-500/40 flex items-center justify-center transition-all cursor-pointer shadow-xs"
+            title="Restart Survey"
           >
             <RotateCw className="w-3 h-3 text-teal-300" />
-
           </button>
 
           <button
+            type="button"
             onClick={handlePrev}
             disabled={activeIndex === 0}
-            className="w-7 h-7 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-[#15233D] text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
+            className="w-6 h-6 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-30 text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
             title="Previous Defect"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-3.5 h-3.5" />
           </button>
 
-          <span className="px-2 py-0.5 rounded-md bg-teal-500/15 border border-teal-500/30 text-teal-300 font-mono text-[10px] font-bold whitespace-nowrap">
-            {activeIndex + 1} / {INSTANT_CIVIC_COLLECTION.length}
+          <span className="px-1.5 py-0.5 rounded bg-teal-500/15 border border-teal-500/30 text-teal-300 font-mono text-[9px] font-bold shrink-0">
+            {activeIndex + 1}/{INSTANT_CIVIC_COLLECTION.length}
           </span>
 
           <button
+            type="button"
             onClick={handleNext}
             disabled={activeIndex === INSTANT_CIVIC_COLLECTION.length - 1}
-            className="w-7 h-7 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-40 disabled:hover:bg-[#15233D] text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
+            className="w-6 h-6 rounded-lg bg-[#15233D] hover:bg-slate-700 disabled:opacity-30 text-white flex items-center justify-center transition-all cursor-pointer border border-white/10"
             title="Next Defect"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
