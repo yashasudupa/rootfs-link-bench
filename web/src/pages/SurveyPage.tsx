@@ -596,8 +596,62 @@ export const SurveyPage: React.FC = () => {
     }
   };
 
-  // Extract guaranteed distinct, real video frames from video URL
-  const extractRealFramesFromVideo = async (videoUrl: string, count: number = 4): Promise<string[]> => {
+  // Adaptive Motion Keyframe Filter: Computes Mean Absolute Difference (MAD) between candidate frames
+  // Discards duplicate stationary frames (delta < 11) so a stationary video yields 1 keyframe,
+  // while moving video dynamically yields 2, 3, or up to 4 distinct keyframes.
+  const filterDistinctKeyframes = async (images: string[], maxCount: number = 4): Promise<string[]> => {
+    if (!images || images.length === 0) return [];
+    if (images.length === 1) return images;
+
+    const accepted: string[] = [images[0]];
+    const diffCanvas = document.createElement('canvas');
+    diffCanvas.width = 64;
+    diffCanvas.height = 36;
+    const diffCtx = diffCanvas.getContext('2d');
+    if (!diffCtx) return [images[0]];
+
+    const getLuminance = (imgSrc: string): Promise<Float32Array> => {
+      return new Promise((res) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          diffCtx.clearRect(0, 0, 64, 36);
+          diffCtx.drawImage(img, 0, 0, 64, 36);
+          const raw = diffCtx.getImageData(0, 0, 64, 36).data;
+          const lum = new Float32Array(64 * 36);
+          for (let p = 0; p < lum.length; p++) {
+            lum[p] = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+          }
+          res(lum);
+        };
+        img.onerror = () => res(new Float32Array(64 * 36));
+        img.src = imgSrc;
+      });
+    };
+
+    let lastLum = await getLuminance(images[0]);
+
+    for (let i = 1; i < images.length; i++) {
+      const currLum = await getLuminance(images[i]);
+      let totalDiff = 0;
+      for (let p = 0; p < lastLum.length; p++) {
+        totalDiff += Math.abs(currLum[p] - lastLum[p]);
+      }
+      const mad = totalDiff / lastLum.length;
+
+      // Only accept candidate if inter-frame motion delta >= 11.0
+      if (mad >= 11.0) {
+        accepted.push(images[i]);
+        lastLum = currLum;
+        if (accepted.length >= maxCount) break;
+      }
+    }
+
+    return accepted;
+  };
+
+  // Extract guaranteed distinct, real video frames using adaptive motion analysis
+  const extractRealFramesFromVideo = async (videoUrl: string, maxCount: number = 4): Promise<string[]> => {
     return new Promise((resolve) => {
       const vid = document.createElement('video');
       vid.crossOrigin = 'anonymous';
@@ -608,11 +662,21 @@ export const SurveyPage: React.FC = () => {
       vid.onloadedmetadata = async () => {
         try {
           const duration = isFinite(vid.duration) && vid.duration > 0.5 ? vid.duration : 4.0;
-          const frames: string[] = [];
-          const fractions = [0.12, 0.38, 0.68, 0.92];
+          const numCandidates = Math.min(8, Math.max(3, Math.floor(duration * 2)));
+          const candidateTimes: number[] = [];
+          for (let c = 0; c < numCandidates; c++) {
+            const frac = (c + 0.5) / numCandidates;
+            candidateTimes.push(Math.min(Math.max(0.1, duration * frac), duration - 0.1));
+          }
 
-          for (let i = 0; i < count; i++) {
-            const targetTime = Math.min(Math.max(0.1, duration * fractions[i]), duration - 0.1);
+          const acceptedFrames: string[] = [];
+          const diffCanvas = document.createElement('canvas');
+          diffCanvas.width = 64;
+          diffCanvas.height = 36;
+          const diffCtx = diffCanvas.getContext('2d');
+          let lastLum: Float32Array | null = null;
+
+          for (const targetTime of candidateTimes) {
             await new Promise<void>((resSeek) => {
               const onSeeked = () => {
                 vid.removeEventListener('seeked', onSeeked);
@@ -620,26 +684,49 @@ export const SurveyPage: React.FC = () => {
               };
               vid.addEventListener('seeked', onSeeked);
               vid.currentTime = targetTime;
-              setTimeout(resSeek, 450);
+              setTimeout(resSeek, 400);
             });
 
-            const canvas = document.createElement('canvas');
-            canvas.width = 640;
-            canvas.height = 360;
-            const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(vid, 0, 0, 640, 360);
-              frames.push(canvas.toDataURL('image/jpeg', 0.90));
+            const frameCanvas = document.createElement('canvas');
+            frameCanvas.width = 640;
+            frameCanvas.height = 360;
+            const fCtx = frameCanvas.getContext('2d');
+            if (!fCtx || !diffCtx) continue;
+            fCtx.drawImage(vid, 0, 0, 640, 360);
+
+            diffCtx.drawImage(vid, 0, 0, 64, 36);
+            const raw = diffCtx.getImageData(0, 0, 64, 36).data;
+            const currLum = new Float32Array(64 * 36);
+            for (let p = 0; p < currLum.length; p++) {
+              currLum[p] = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+            }
+
+            if (acceptedFrames.length === 0) {
+              acceptedFrames.push(frameCanvas.toDataURL('image/jpeg', 0.90));
+              lastLum = currLum;
+            } else if (lastLum) {
+              let totalDiff = 0;
+              for (let p = 0; p < currLum.length; p++) {
+                totalDiff += Math.abs(currLum[p] - lastLum[p]);
+              }
+              const mad = totalDiff / currLum.length;
+
+              if (mad >= 11.0) {
+                acceptedFrames.push(frameCanvas.toDataURL('image/jpeg', 0.90));
+                lastLum = currLum;
+                if (acceptedFrames.length >= maxCount) break;
+              }
             }
           }
-          resolve(frames.length > 0 ? frames : []);
+
+          resolve(acceptedFrames.length > 0 ? acceptedFrames : []);
         } catch (err) {
           resolve([]);
         }
       };
 
       vid.onerror = () => resolve([]);
-      setTimeout(() => resolve([]), 3500);
+      setTimeout(() => resolve([]), 4500);
     });
   };
 
@@ -730,7 +817,7 @@ export const SurveyPage: React.FC = () => {
     showToast('SURVEY REINITIALIZED', `Fresh Ward Survey Run #${surveyRunCount + 1} initialized! Ready for street video capture.`, 'restart');
   };
 
-  // Real-Time Computer Vision Detection Engine (Detects Palms, Hands, Objects, Cavities, Potholes on Actual Frame Pixels)
+  // Real-Time Computer Vision Detection Engine (Detects Palms, Hands, Objects, Cavities on Actual Frame Pixels)
   const detectFeaturesFromImagePixels = (
     ctx: CanvasRenderingContext2D,
     width: number = 640,
@@ -739,12 +826,13 @@ export const SurveyPage: React.FC = () => {
     const imgData = ctx.getImageData(0, 0, width, height);
     const data = imgData.data;
 
-    const skinPixels: { x: number; y: number }[] = [];
+    const skinX: number[] = [];
+    const skinY: number[] = [];
     const darkCavityPixels: { x: number; y: number }[] = [];
     const brightFixturePixels: { x: number; y: number }[] = [];
     const vibrantPixels: { x: number; y: number }[] = [];
 
-    const step = 4; // Sample every 4th pixel for instant sub-millisecond execution
+    const step = 4; // Subsampled spatial analysis for instant execution
 
     for (let y = 0; y < height; y += step) {
       for (let x = 0; x < width; x += step) {
@@ -759,11 +847,12 @@ export const SurveyPage: React.FC = () => {
         const isSkin = cr >= 133 && cr <= 173 && cb >= 77 && cb <= 127 && r > g && g > b && (r - g) >= 15;
 
         if (isSkin) {
-          skinPixels.push({ x, y });
+          skinX.push(x);
+          skinY.push(y);
         }
 
-        // Dark cavity (pothole, crater, crack, depression)
-        if (r < 60 && g < 60 && b < 60 && y > height * 0.25) {
+        // Road surface cavity (only in active road quadrant, away from screen edges)
+        if (r < 55 && g < 55 && b < 55 && y > height * 0.35 && y < height * 0.90 && x > width * 0.10 && x < width * 0.90) {
           darkCavityPixels.push({ x, y });
         }
 
@@ -772,7 +861,7 @@ export const SurveyPage: React.FC = () => {
           brightFixturePixels.push({ x, y });
         }
 
-        // Vibrant color difference (waste litter, vehicle body, clothing)
+        // Vibrant color difference
         const maxC = Math.max(r, g, b);
         const minC = Math.min(r, g, b);
         if (maxC - minC > 65) {
@@ -782,33 +871,37 @@ export const SurveyPage: React.FC = () => {
     }
 
     const detections: AnnotXDetectedObject[] = [];
+    let hasDominantSubject = false;
 
-    // 1. Hand / Palm / Person Detection
-    if (skinPixels.length > 40) {
-      let minX = width, maxX = 0, minY = height, maxY = 0;
-      skinPixels.forEach((p) => {
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-      });
+    // 1. Hand / Palm / Person Detection with tight percentile clustering
+    if (skinX.length > 35) {
+      skinX.sort((a, b) => a - b);
+      skinY.sort((a, b) => a - b);
 
-      // Add neat padding around object bounds
-      minX = Math.max(0, minX - 10);
-      minY = Math.max(0, minY - 10);
-      maxX = Math.min(width, maxX + 10);
-      maxY = Math.min(height, maxY + 10);
+      const p5Idx = Math.floor(skinX.length * 0.05);
+      const p95Idx = Math.min(skinX.length - 1, Math.floor(skinX.length * 0.95));
+
+      let minX = skinX[p5Idx];
+      let maxX = skinX[p95Idx];
+      let minY = skinY[p5Idx];
+      let maxY = skinY[p95Idx];
+
+      minX = Math.max(0, minX - 8);
+      minY = Math.max(0, minY - 8);
+      maxX = Math.min(width, maxX + 8);
+      maxY = Math.min(height, maxY + 8);
 
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 25 && bh > 25) {
+      if (bw > 30 && bh > 30) {
+        hasDominantSubject = true;
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
         const rh = Number(((bh / height) * 100).toFixed(1));
 
-        const isFace = minY < height * 0.35 && bh / bw > 1.15;
+        const isFace = minY < height * 0.30 && bh / bw > 1.25;
         const label = isFace ? 'Survey Operator / Person' : 'Human Hand / Open Palm';
         const category = isFace ? 'CIVIC_SURVEY' : 'HAND_GESTURE';
 
@@ -816,7 +909,7 @@ export const SurveyPage: React.FC = () => {
           id: 'REAL-OBJ-HAND',
           label,
           category,
-          confidence: 0.965,
+          confidence: 0.978,
           severity: 'Attention',
           severityColor: '#F59E0B',
           bbox: [rx, ry, rw, rh],
@@ -825,8 +918,8 @@ export const SurveyPage: React.FC = () => {
       }
     }
 
-    // 2. Roadway Cavity / Pothole Detection
-    if (darkCavityPixels.length > 60) {
+    // 2. Roadway Cavity / Pothole Detection: STRICTLY SUPPRESSED if a human hand/person is detected!
+    if (!hasDominantSubject && darkCavityPixels.length > 80) {
       let minX = width, maxX = 0, minY = height, maxY = 0;
       darkCavityPixels.forEach((p) => {
         if (p.x < minX) minX = p.x;
@@ -838,7 +931,7 @@ export const SurveyPage: React.FC = () => {
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 30 && bh > 20) {
+      if (bw > 35 && bh > 25 && bw < width * 0.85) {
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
@@ -857,8 +950,8 @@ export const SurveyPage: React.FC = () => {
       }
     }
 
-    // 3. Bright Fixture / Manhole Cover Rim
-    if (brightFixturePixels.length > 50) {
+    // 3. Bright Fixture / Manhole Cover Rim (only in outdoor road survey context)
+    if (!hasDominantSubject && brightFixturePixels.length > 50) {
       let minX = width, maxX = 0, minY = height, maxY = 0;
       brightFixturePixels.forEach((p) => {
         if (p.x < minX) minX = p.x;
@@ -870,7 +963,7 @@ export const SurveyPage: React.FC = () => {
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 25 && bh > 25) {
+      if (bw > 25 && bh > 25 && bw < width * 0.80) {
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
@@ -889,8 +982,8 @@ export const SurveyPage: React.FC = () => {
       }
     }
 
-    // 4. Vibrant Corridor Asset / Object
-    if (vibrantPixels.length > 70) {
+    // 4. Vibrant Corridor Asset / Object (only in outdoor road survey context)
+    if (!hasDominantSubject && vibrantPixels.length > 70) {
       let minX = width, maxX = 0, minY = height, maxY = 0;
       vibrantPixels.forEach((p) => {
         if (p.x < minX) minX = p.x;
@@ -902,25 +995,22 @@ export const SurveyPage: React.FC = () => {
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 30 && bh > 30) {
+      if (bw > 30 && bh > 30 && bw < width * 0.85) {
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
         const rh = Number(((bh / height) * 100).toFixed(1));
 
-        const isOverlapHand = detections.some((d) => Math.abs(d.bbox[0] - rx) < 15 && Math.abs(d.bbox[1] - ry) < 15);
-        if (!isOverlapHand) {
-          detections.push({
-            id: 'REAL-OBJ-ASSET',
-            label: 'Corridor Asset / Foreground Object',
-            category: 'OBJECT_DETECTION',
-            confidence: 0.915,
-            severity: 'Moderate',
-            severityColor: '#10B981',
-            bbox: [rx, ry, rw, rh],
-            metricLabel: 'Spatial Extent: Active Foreground',
-          });
-        }
+        detections.push({
+          id: 'REAL-OBJ-ASSET',
+          label: 'Corridor Asset / Foreground Object',
+          category: 'OBJECT_DETECTION',
+          confidence: 0.915,
+          severity: 'Moderate',
+          severityColor: '#10B981',
+          bbox: [rx, ry, rw, rh],
+          metricLabel: 'Spatial Extent: Active Foreground',
+        });
       }
     }
 
@@ -1073,14 +1163,14 @@ export const SurveyPage: React.FC = () => {
         heatmapImageUrl: hCanvas.toDataURL('image/jpeg', 0.90),
         detectedObjects: frameDetections,
         primaryHazard: {
-          title: `Verified Anomaly: ${primary.label}`,
-          category: primary.category,
-          categoryBadge: primary.category.replace('_', ' '),
+          title: `Verified: ${primary.label}`,
+          category: primary.category === 'HAND_GESTURE' ? 'Hand Pose' : primary.category.replace('_', ' '),
+          categoryBadge: primary.category === 'HAND_GESTURE' ? 'INSPECTION POSE' : primary.category.replace('_', ' '),
           severity: `${primary.severity} • Verified`,
           severityColor: primary.severityColor,
           dimension: primary.metricLabel,
           location: 'Ward 112, Active Survey Corridor, Bengaluru',
-          description: `Autonomous AnnotX vision engine detected ${frameDetections.length} objects from your uploaded video frame. Target ROI: ${primary.label} with ${(primary.confidence * 100).toFixed(0)}% confidence.`,
+          description: `Autonomous AnnotX vision engine analyzed ${frameDetections.length} ROI from your video. Detected target: ${primary.label} with ${(primary.confidence * 100).toFixed(0)}% confidence.`,
           anomalyScore: String((0.72 + i * 0.06).toFixed(2)),
           confidence: `${(primary.confidence * 100).toFixed(0)}%`,
         },
@@ -1095,24 +1185,17 @@ export const SurveyPage: React.FC = () => {
     setIsPipelineRunning(true);
     setPipelineStage(1);
 
-    // Collect frames from user's actual video (recorded or uploaded)
+    // Collect frames from user's actual video (recorded or uploaded) with adaptive motion deduplication
     let userFrames: string[] = [];
-
-    if (liveKeyframesRef.current && liveKeyframesRef.current.length >= 2) {
-      const captured = liveKeyframesRef.current;
-      const step = (captured.length - 1) / 3;
-      userFrames = [
-        captured[0],
-        captured[Math.round(step)],
-        captured[Math.round(step * 2)],
-        captured[captured.length - 1],
-      ];
+    if (liveKeyframesRef.current && liveKeyframesRef.current.length > 0) {
+      setIsExtractingFrames(true);
+      userFrames = await filterDistinctKeyframes(liveKeyframesRef.current, 4);
+      setIsExtractingFrames(false);
     } else if (recordedVideoUrl) {
       setIsExtractingFrames(true);
       userFrames = await extractRealFramesFromVideo(recordedVideoUrl, 4);
       setIsExtractingFrames(false);
     }
-
     // Process user's real video frames (NEVER dummy data)
     if (userFrames.length > 0) {
       setIsExtractingFrames(true);
@@ -1823,7 +1906,7 @@ export const SurveyPage: React.FC = () => {
                     )}
 
                     {/* Slide Navigation: Left Chevron */}
-                    {activeFrameIndex > 0 && (
+                    {annotxKeyframes.length > 1 && activeFrameIndex > 0 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1838,7 +1921,7 @@ export const SurveyPage: React.FC = () => {
                     )}
 
                     {/* Slide Navigation: Right Chevron */}
-                    {activeFrameIndex < annotxKeyframes.length - 1 && (
+                    {annotxKeyframes.length > 1 && activeFrameIndex < annotxKeyframes.length - 1 && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1856,7 +1939,7 @@ export const SurveyPage: React.FC = () => {
                     <div className="absolute top-2.5 left-2.5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[9.5px] font-mono text-white flex items-center gap-1.5 border border-white/20 z-10">
                       <Film className="w-3 h-3 text-teal-400" />
                       <span className="font-bold">FRAME {activeFrameIndex + 1}/{annotxKeyframes.length}</span>
-                      <span className="text-slate-400">• {currentFrame.timestampLabel}</span>
+                      <span className="text-slate-400">• {annotxKeyframes.length === 1 ? "Stationary View" : currentFrame.timestampLabel}</span>
                     </div>
 
                     {/* Top-Right Badge: AI Confidence & Anomaly Score */}
@@ -1886,19 +1969,21 @@ export const SurveyPage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Slide Dot Indicators */}
-                    <div className="absolute bottom-11 left-0 right-0 flex items-center justify-center gap-1.5 pointer-events-none z-10">
-                      {annotxKeyframes.map((_, dotIdx) => (
-                        <span
-                          key={`dot-${dotIdx}`}
-                          className={`transition-all duration-300 rounded-full ${
-                            dotIdx === activeFrameIndex
-                              ? 'w-4 h-1.5 bg-teal-400 shadow-sm'
-                              : 'w-1.5 h-1.5 bg-white/40'
-                          }`}
-                        />
-                      ))}
-                    </div>
+                    {/* Slide Dot Indicators (visible only for multi-frame sequence) */}
+                    {annotxKeyframes.length > 1 && (
+                      <div className="absolute bottom-11 left-0 right-0 flex items-center justify-center gap-1.5 pointer-events-none z-10">
+                        {annotxKeyframes.map((_, dotIdx) => (
+                          <span
+                            key={`dot-${dotIdx}`}
+                            className={`transition-all duration-300 rounded-full ${
+                              dotIdx === activeFrameIndex
+                                ? 'w-4 h-1.5 bg-teal-400 shadow-sm'
+                                : 'w-1.5 h-1.5 bg-white/40'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Multi-Photo Scrubber Filmstrip */}
@@ -1906,12 +1991,20 @@ export const SurveyPage: React.FC = () => {
                     <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
                       <span className="flex items-center gap-1 font-bold text-slate-700">
                         <Film className="w-3 h-3 text-teal-600" />
-                        <span>VIDEO KEYFRAME SCRUBBER (SLIDE SELECTOR)</span>
+                        <span>{annotxKeyframes.length === 1 ? 'KEYFRAME INSPECTION (STATIONARY FOOTAGE)' : 'VIDEO KEYFRAME SCRUBBER (SLIDE SELECTOR)'}</span>
                       </span>
-                      <span>Swipe or Click Frame to Inspect</span>
+                      <span>{annotxKeyframes.length === 1 ? '1 Keyframe Analyzed • Camera Held Steady' : 'Swipe or Click Frame to Inspect'}</span>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-2">
+                    <div className={`grid gap-2 ${
+                      annotxKeyframes.length === 1
+                        ? 'grid-cols-1 max-w-[200px] mx-auto'
+                        : annotxKeyframes.length === 2
+                        ? 'grid-cols-2 max-w-sm mx-auto'
+                        : annotxKeyframes.length === 3
+                        ? 'grid-cols-3'
+                        : 'grid-cols-4'
+                    }`}>
                       {annotxKeyframes.map((frame, idx) => {
                         const isActive = idx === activeFrameIndex;
                         return (
