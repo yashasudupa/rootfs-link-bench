@@ -116,6 +116,7 @@ export const HomePage: React.FC = () => {
     lng: BENGALURU_DEFAULT.lng,
   });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [surveyPins, setSurveyPins] = useState<CivicHazardPin[]>([]);
 
   // Sync Cumulative Civic Sense Index Zones with survey tickets and active pins
   useEffect(() => {
@@ -123,15 +124,41 @@ export const HomePage: React.FC = () => {
       try {
         const surveyIssues = JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]');
         setZones(getCumulativeCivicZones(INITIAL_PINS, surveyIssues));
+        const dynamicPins: CivicHazardPin[] = surveyIssues
+          .filter((iss: any) => iss.lat && iss.lng)
+          .map((iss: any) => {
+            const cat = iss.category ? iss.category.toUpperCase() : 'POTHOLES';
+            const validCat: 'POTHOLES' | 'LIGHTING' | 'WATER' | 'WASTE' =
+              cat.includes('POTHOLE') || cat.includes('ROAD') ? 'POTHOLES' :
+              cat.includes('LIGHT') ? 'LIGHTING' :
+              cat.includes('WATER') || cat.includes('DRAIN') || cat.includes('SEWER') ? 'WATER' : 'WASTE';
+            return {
+              id: iss.id.startsWith('#') ? iss.id : `#${iss.id}`,
+              title: iss.title || 'Civic Defect',
+              category: validCat,
+              lat: Number(iss.lat),
+              lng: Number(iss.lng),
+              status: iss.status || 'BBMP ASSIGNED',
+              timeAgo: iss.timestamp || 'Survey Detected',
+              accentColor: iss.accentColor || (validCat === 'POTHOLES' ? '#EF4444' : validCat === 'WATER' ? '#2563EB' : '#10B981'),
+              description: iss.description || 'Defect georeferenced by AnnotX AI camera survey.',
+              photoUrl: iss.imageSrc || iss.photoUrl,
+              isSurveyDetected: true,
+            };
+          });
+        setSurveyPins(dynamicPins);
       } catch {
         setZones(getCumulativeCivicZones(INITIAL_PINS, []));
+        setSurveyPins([]);
       }
     };
     updateZones();
     window.addEventListener('urbansetu_survey_issue_logged', updateZones);
+    window.addEventListener('urbansetu_survey_georeferenced', updateZones);
     window.addEventListener('storage', updateZones);
     return () => {
       window.removeEventListener('urbansetu_survey_issue_logged', updateZones);
+      window.removeEventListener('urbansetu_survey_georeferenced', updateZones);
       window.removeEventListener('storage', updateZones);
     };
   }, []);
@@ -174,10 +201,17 @@ export const HomePage: React.FC = () => {
     navigate('/chat', { state: text ? { initialPrompt: text } : undefined });
   };
 
+  const allCombinedPins: CivicHazardPin[] = React.useMemo(() => {
+    const map = new Map<string, CivicHazardPin>();
+    INITIAL_PINS.forEach((p) => map.set(p.id, p));
+    surveyPins.forEach((p) => map.set(p.id, p));
+    return Array.from(map.values());
+  }, [surveyPins]);
+
   const filteredPins =
     selectedFilter === 'ALL'
-      ? INITIAL_PINS
-      : INITIAL_PINS.filter((p) => p.category === selectedFilter);
+      ? allCombinedPins
+      : allCombinedPins.filter((p) => p.category === selectedFilter);
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden bg-urbanSurface select-none">

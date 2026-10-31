@@ -240,7 +240,8 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         const cleanTargetId = (ticket.id || '').replace(/^#/, '').trim();
         const updated = issues.map((iss: any) => {
           const cleanIssId = (iss.id || '').replace(/^#/, '').trim();
-          if (cleanIssId === cleanTargetId || (iss.assetId && iss.assetId === ticket.assetId)) {
+          const titleMatch = iss.title && ticket.title && iss.title.toLowerCase() === ticket.title.toLowerCase();
+          if (cleanIssId === cleanTargetId || (iss.assetId && iss.assetId === ticket.assetId) || titleMatch) {
             return {
               ...iss,
               status: nextStatus,
@@ -252,6 +253,26 @@ export const MunicipalGrievanceTriage: React.FC = () => {
           return iss;
         });
         localStorage.setItem('urbansetu_survey_issues', JSON.stringify(updated));
+      }
+
+      // Also sync to standard grievances if matched
+      const storedGrv = localStorage.getItem('urbansetu_grievances');
+      if (storedGrv) {
+        const grvs = JSON.parse(storedGrv);
+        const cleanTargetId = (ticket.id || '').replace(/^#/, '').trim();
+        const updatedGrvs = grvs.map((g: any) => {
+          const cleanGId = (g.id || '').replace(/^#/, '').trim();
+          const titleMatch = g.category && ticket.title && g.category.toLowerCase().includes(ticket.category.toLowerCase());
+          if (cleanGId === cleanTargetId || titleMatch) {
+            return {
+              ...g,
+              status: step >= 5 ? 'RESOLVED' : step >= 4 ? 'IN EXECUTION' : step >= 3 ? 'AEE SANCTION PENDING' : 'WARD OFFICER REVIEW',
+              hierarchyStep: step,
+            };
+          }
+          return g;
+        });
+        localStorage.setItem('urbansetu_grievances', JSON.stringify(updatedGrvs));
       }
     } catch {}
 
@@ -270,9 +291,9 @@ export const MunicipalGrievanceTriage: React.FC = () => {
 
   // Inspect ticket & advance to Step 2: Ward Officer Triage if pending
   const handleInspectTicket = (ticket: TriageTicket) => {
-    let updated = ticket;
+    let updated = { ...ticket };
     const currentStep = ticket.hierarchyStep || 1;
-    if (ticket.status === 'PENDING_TRIAGE' || (ticket.isCitizenVerified && currentStep <= 1)) {
+    if (currentStep <= 1 || ticket.status === 'PENDING_TRIAGE' || (ticket.isCitizenVerified && currentStep <= 1)) {
       updated = {
         ...ticket,
         status: 'WARD_OFFICER_REVIEW',
@@ -294,114 +315,80 @@ export const MunicipalGrievanceTriage: React.FC = () => {
 
   // Hierarchy Step 1 -> 2: Ward Officer forwards to AEE for budget sanction
   const handleForwardToAEE = (ticketId: string) => {
-    let targetTicket: TriageTicket | undefined;
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          targetTicket = t;
-          return {
-            ...t,
-            status: 'AEE_SANCTION_PENDING',
-            statusLabel: 'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
-          };
-        }
-        return t;
-      })
-    );
+    const targetTicket = tickets.find((t) => t.id === ticketId);
+    if (!targetTicket) return;
+
+    const updatedTicket: TriageTicket = {
+      ...targetTicket,
+      status: 'AEE_SANCTION_PENDING',
+      statusLabel: 'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
+      hierarchyStep: 3,
+    };
+
+    setTickets((prev) => prev.map((t) => (t.id === ticketId ? updatedTicket : t)));
     if (inspectingTicket && inspectingTicket.id === ticketId) {
-      setInspectingTicket((prev) => prev ? {
-        ...prev,
-        status: 'AEE_SANCTION_PENDING',
-        statusLabel: 'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
-        hierarchyStep: 3,
-      } : null);
+      setInspectingTicket(updatedTicket);
     }
-    if (targetTicket) {
-      targetTicket.hierarchyStep = 3;
-      broadcastEscalation(
-        targetTicket,
-        'AEE_SANCTION_PENDING',
-        'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
-        3
-      );
-    }
+    broadcastEscalation(
+      updatedTicket,
+      'AEE_SANCTION_PENDING',
+      'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
+      3
+    );
     setToastMessage(`✅ Escalated ${ticketId} to AEE for budget sanction. Live tracker updated!`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
   // Hierarchy Step 2 -> 3: AEE sanctions budget and forwards to Sub-Division Engineering for Execution
   const handleForwardToSubdivision = (ticketId: string) => {
-    let targetTicket: TriageTicket | undefined;
+    const targetTicket = tickets.find((t) => t.id === ticketId);
+    if (!targetTicket) return;
+
     const wo = `MUN-WO-${Math.floor(2000 + Math.random() * 8000)}`;
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          targetTicket = t;
-          return {
-            ...t,
-            status: 'SUBDIVISION_EXECUTION',
-            statusLabel: 'Forwarded to Sub-Division Engineering Department for Execution',
-            workOrderNumber: wo,
-          };
-        }
-        return t;
-      })
-    );
+    const updatedTicket: TriageTicket = {
+      ...targetTicket,
+      status: 'SUBDIVISION_EXECUTION',
+      statusLabel: 'Forwarded to Sub-Division Engineering Department for Execution',
+      workOrderNumber: wo,
+      hierarchyStep: 4,
+    };
+
+    setTickets((prev) => prev.map((t) => (t.id === ticketId ? updatedTicket : t)));
     if (inspectingTicket && inspectingTicket.id === ticketId) {
-      setInspectingTicket((prev) => prev ? {
-        ...prev,
-        status: 'SUBDIVISION_EXECUTION',
-        statusLabel: 'Forwarded to Sub-Division Engineering Department for Execution',
-        workOrderNumber: wo,
-        hierarchyStep: 4,
-      } : null);
+      setInspectingTicket(updatedTicket);
     }
-    if (targetTicket) {
-      targetTicket.hierarchyStep = 4;
-      broadcastEscalation(
-        targetTicket,
-        'SUBDIVISION_EXECUTION',
-        'Forwarded to Sub-Division Engineering Department for Execution',
-        4
-      );
-    }
+    broadcastEscalation(
+      updatedTicket,
+      'SUBDIVISION_EXECUTION',
+      'Forwarded to Sub-Division Engineering Department for Execution',
+      4
+    );
     setToastMessage(`🚀 Sanction approved! Work order #${wo} forwarded to Sub-Division Engineering.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
   // Hierarchy Step 3 -> 4: Sub-Division marks remediated & closes loop
   const handleMarkResolved = (ticketId: string) => {
-    let targetTicket: TriageTicket | undefined;
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          targetTicket = t;
-          return {
-            ...t,
-            status: 'RESOLVED',
-            statusLabel: 'Remediation Executed & Verified by Municipality Staff',
-          };
-        }
-        return t;
-      })
-    );
+    const targetTicket = tickets.find((t) => t.id === ticketId);
+    if (!targetTicket) return;
+
+    const updatedTicket: TriageTicket = {
+      ...targetTicket,
+      status: 'RESOLVED',
+      statusLabel: 'Remediation Executed & Verified by Municipality Staff',
+      hierarchyStep: 5,
+    };
+
+    setTickets((prev) => prev.map((t) => (t.id === ticketId ? updatedTicket : t)));
     if (inspectingTicket && inspectingTicket.id === ticketId) {
-      setInspectingTicket((prev) => prev ? {
-        ...prev,
-        status: 'RESOLVED',
-        statusLabel: 'Remediation Executed & Verified by Municipality Staff',
-        hierarchyStep: 5,
-      } : null);
+      setInspectingTicket(updatedTicket);
     }
-    if (targetTicket) {
-      targetTicket.hierarchyStep = 5;
-      broadcastEscalation(
-        targetTicket,
-        'RESOLVED',
-        'Remediation Executed & Verified by Municipality Staff',
-        5
-      );
-    }
+    broadcastEscalation(
+      updatedTicket,
+      'RESOLVED',
+      'Remediation Executed & Verified by Municipality Staff',
+      5
+    );
     setToastMessage(`🎉 Ticket ${ticketId} remediation completed! Governance loop closed.`);
     setTimeout(() => setToastMessage(null), 4000);
   };

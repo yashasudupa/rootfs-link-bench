@@ -135,6 +135,7 @@ export interface ChatMessage {
   audioB64?: string;
   detections?: Array<{ icon: string; label: string }>;
   isStreaming?: boolean;
+  fullText?: string;
 }
 
 export interface ImageAnalysisResult {

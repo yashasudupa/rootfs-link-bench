@@ -39,6 +39,9 @@ export const TrackingPage: React.FC = () => {
     const handleRoleUpdate = () => {
       const currentRole = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
       setPortalRole(currentRole);
+      try {
+        setSurveyIssues(JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]'));
+      } catch {}
     };
 
     const handleSurveyUpdate = () => {
@@ -262,7 +265,7 @@ export const TrackingPage: React.FC = () => {
 
               <div className="space-y-4 pt-1">
                 {activeGrievance.logs.map((log, index) => {
-                  const isFinished = !log.isPending;
+                  const isFinished = !log.isPending && !log.isCurrent;
                   const isCurrent = log.isCurrent;
 
                   return (

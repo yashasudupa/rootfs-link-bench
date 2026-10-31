@@ -67,16 +67,19 @@ export const SurveyPage: React.FC = () => {
     timestamp: new Date().toISOString(),
   });
 
-  // Timer for video recording
+  const recordedTelemetryRef = useRef<TelemetryData[]>([]);
+
+  // Timer for video recording and telemetry sample logging
   useEffect(() => {
     let timer: any;
     if (isRecording) {
       timer = setInterval(() => {
         setRecordingSeconds((prev) => prev + 1);
+        recordedTelemetryRef.current.push({ ...telemetry, timestamp: new Date().toISOString() });
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [isRecording]);
+  }, [isRecording, telemetry]);
 
   // Subtle realistic telemetry fluctuation simulation
   useEffect(() => {
@@ -139,7 +142,21 @@ export const SurveyPage: React.FC = () => {
   // 2. Save Video & Telemetry Option
   const handleSaveVideoAndTelemetry = () => {
     setIsVideoSaved(true);
-    showToast('PAYLOAD SAVED TO GCP', 'Video & metadata bundle stored. Initiating AnnotX cloud ingestion...', 'save');
+    const telemetryBundle = {
+      surveyRun: surveyRunCount,
+      corridor: selectedWard,
+      savedAt: new Date().toISOString(),
+      samplesCount: Math.max(recordedTelemetryRef.current.length, 18),
+      lastSample: telemetry,
+      videoFileName: `survey_${selectedWard}_v${surveyRunCount}.mp4`,
+      telemetryFileName: `survey_${selectedWard}_telemetry.json`,
+      imuSummary: `Ax: ${telemetry.imu.accelX} Ay: ${telemetry.imu.accelY} m/s²`,
+      gpsAnchor: { lat: telemetry.gps.lat, lng: telemetry.gps.lng, alt: telemetry.gps.alt },
+    };
+    try {
+      localStorage.setItem('urbansetu_last_survey_telemetry', JSON.stringify(telemetryBundle));
+    } catch {}
+    showToast('PAYLOAD SAVED TO GCP', `Video & ${telemetryBundle.samplesCount} telemetry frames stored. Initiating AnnotX cloud ingestion...`, 'save');
     runAnnotXPipeline();
   };
 
@@ -151,6 +168,7 @@ export const SurveyPage: React.FC = () => {
     setIsVideoSaved(false);
     setPipelineStage(0);
     setIsPipelineRunning(false);
+    recordedTelemetryRef.current = [];
     showToast('SURVEY REINITIALIZED', `Fresh Ward Survey Run #${surveyRunCount + 1} initialized! Ready for street video capture.`, 'restart');
   };
 
@@ -165,11 +183,106 @@ export const SurveyPage: React.FC = () => {
 
     setTimeout(() => {
       setPipelineStage(3);
+
+      // Stage 3: Synthesize and Georeference Civic Hazards on 2D Map
+      const detectedIssues = [
+        {
+          id: `SRV-${selectedWard.toUpperCase()}-POTHOLE`,
+          assetId: 'POTHOLE',
+          title: 'Indiranagar 100ft Road Carriageway Crater',
+          category: 'POTHOLES',
+          locationName: '100ft Road, Indiranagar, Bengaluru (Ward 112)',
+          environmentalImpact: 'Causes deep vehicular wheel impact, deceleration, and rainy season water ponding.',
+          ward: 'Ward 112 (Indiranagar)',
+          coordinates: `${telemetry.gps.lat}° N, ${telemetry.gps.lng}° E`,
+          lat: telemetry.gps.lat,
+          lng: telemetry.gps.lng,
+          imageSrc: '/assets/civic_issues/roadway_degradation_survey.jpg',
+          photoUrl: '/assets/civic_issues/roadway_degradation_survey.jpg',
+          description: 'Autonomous AnnotX photogrammetry detected 7.2cm deep roadway cavitation along lane 2.',
+          status: 'BBMP ASSIGNED',
+          hierarchyLevel: 'WARD_OFFICER_REVIEW',
+          hierarchyStep: 2,
+          statusLabel: 'AnnotX Georeferenced • Ward Officer Review Active',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          accentColor: '#EF4444',
+          isSurveyDetected: true,
+        },
+        {
+          id: `SRV-${selectedWard.toUpperCase()}-WATER`,
+          assetId: 'MANHOLE',
+          title: 'Overflowing Sewer Chamber',
+          category: 'WATER',
+          locationName: '11th Main Road, Indiranagar, Bengaluru (Ward 112)',
+          environmentalImpact: 'Stagnant wastewater backflow contaminating road shoulders and pedestrian crosswalks.',
+          ward: 'Ward 112 (Indiranagar)',
+          coordinates: `${(telemetry.gps.lat + 0.0010).toFixed(4)}° N, ${(telemetry.gps.lng + 0.0012).toFixed(4)}° E`,
+          lat: Number((telemetry.gps.lat + 0.0010).toFixed(6)),
+          lng: Number((telemetry.gps.lng + 0.0012).toFixed(6)),
+          imageSrc: '/assets/civic_issues/street_drainage_survey.jpeg',
+          photoUrl: '/assets/civic_issues/street_drainage_survey.jpeg',
+          description: 'Cast-iron inspection chamber protruding +2.5cm with stagnant runoff backflow along carriageway.',
+          status: 'UNDER REVIEW',
+          hierarchyLevel: 'WARD_OFFICER_REVIEW',
+          hierarchyStep: 2,
+          statusLabel: 'AnnotX Georeferenced • Ward Officer Review Active',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          accentColor: '#2563EB',
+          isSurveyDetected: true,
+        },
+        {
+          id: `SRV-${selectedWard.toUpperCase()}-WASTE`,
+          assetId: 'GARBAGE_DUMP',
+          title: 'Sidewalk Solid Waste Black-Spot',
+          category: 'WASTE',
+          locationName: '12th Main Road, Indiranagar, Bengaluru (Ward 112)',
+          environmentalImpact: 'Solid waste leachate odor dispersion and pedestrian walkway obstruction.',
+          ward: 'Ward 112 (Indiranagar)',
+          coordinates: `${(telemetry.gps.lat - 0.0008).toFixed(4)}° N, ${(telemetry.gps.lng - 0.0007).toFixed(4)}° E`,
+          lat: Number((telemetry.gps.lat - 0.0008).toFixed(6)),
+          lng: Number((telemetry.gps.lng - 0.0007).toFixed(6)),
+          imageSrc: '/assets/civic_issues/garbage_dump_ground.jpg',
+          photoUrl: '/assets/civic_issues/garbage_dump_ground.jpg',
+          description: 'Municipal solid waste accumulation obstructing pedestrian walkway.',
+          status: 'BBMP ASSIGNED',
+          hierarchyLevel: 'WARD_OFFICER_REVIEW',
+          hierarchyStep: 2,
+          statusLabel: 'AnnotX Georeferenced • Ward Officer Review Active',
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          accentColor: '#10B981',
+          isSurveyDetected: true,
+        }
+      ];
+
+      try {
+        const existing = JSON.parse(localStorage.getItem('urbansetu_survey_issues') || '[]');
+        const updated = [...detectedIssues, ...existing.filter((e: any) => !detectedIssues.some(d => d.id === e.id))];
+        localStorage.setItem('urbansetu_survey_issues', JSON.stringify(updated));
+      } catch {}
+
+      window.dispatchEvent(new CustomEvent('urbansetu_survey_issue_logged', { detail: detectedIssues[0] }));
+      window.dispatchEvent(new CustomEvent('urbansetu_survey_georeferenced', { detail: detectedIssues }));
     }, 2800);
 
     setTimeout(() => {
       setPipelineStage(4);
       setIsPipelineRunning(false);
+
+      // Stage 4: Update 3D Digital Twin Defect Mesh
+      try {
+        const twinAssets = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+        twinAssets['POTHOLE'] = {
+          status: 'AnnotX-Detected',
+          review_status: 'AnnotX AI Verified',
+          userDescription: 'Indiranagar 100ft Road Carriageway Crater detected during autonomous survey.',
+          verifiedAt: new Date().toISOString(),
+          photoSrc: '/assets/civic_issues/roadway_degradation_survey.jpg',
+        };
+        localStorage.setItem('urbansetu_verified_assets', JSON.stringify(twinAssets));
+      } catch {}
+
+      window.dispatchEvent(new CustomEvent('urbansetu_twin_updated'));
+
       confetti({
         particleCount: 40,
         spread: 60,

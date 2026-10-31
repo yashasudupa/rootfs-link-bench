@@ -26,10 +26,27 @@ export const AIChatPage: React.FC = () => {
   const { language: appLang } = useLanguage();
 
   const [chatLanguage, setChatLanguage] = useState<LanguageCode>(appLang);
+  const [sessionId] = useState<string>(() => {
+    let sid = localStorage.getItem('urbansetu_chat_session_id');
+    if (!sid) {
+      sid = 'session-' + Date.now();
+      localStorage.setItem('urbansetu_chat_session_id', sid);
+    }
+    return sid;
+  });
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const saved = localStorage.getItem('urbansetu_chat_messages');
     if (saved) {
-      try { return JSON.parse(saved); } catch {}
+      try {
+        const parsed = JSON.parse(saved);
+        // Ensure all loaded messages are marked complete
+        return parsed.map((m: ChatMessage) => ({
+          ...m,
+          text: m.fullText || m.text,
+          isStreaming: false,
+        }));
+      } catch {}
     }
     return [
       {
@@ -71,7 +88,12 @@ export const AIChatPage: React.FC = () => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    localStorage.setItem('urbansetu_chat_messages', JSON.stringify(messages));
+    const sanitizedToSave = messages.map((m) => ({
+      ...m,
+      text: m.fullText || m.text,
+      isStreaming: false,
+    }));
+    localStorage.setItem('urbansetu_chat_messages', JSON.stringify(sanitizedToSave));
   }, [messages, isGenerating]);
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -91,6 +113,20 @@ export const AIChatPage: React.FC = () => {
     const query = (overrideText !== undefined ? overrideText : inputText).trim();
     if (!query && !attachedPhoto) return;
     if (isGenerating) return;
+
+    if (streamingIntervalRef.current) {
+      clearInterval(streamingIntervalRef.current);
+      streamingIntervalRef.current = null;
+    }
+
+    // Immediately finalize any prior assistant streaming message to its fullText
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming && m.fullText
+          ? { ...m, text: m.fullText, isStreaming: false }
+          : m
+      )
+    );
 
     const userMsgId = 'user-' + Date.now();
     const photoUrl = photoPreview || undefined;
@@ -126,6 +162,7 @@ export const AIChatPage: React.FC = () => {
         id: assistantMsgId,
         sender: 'assistant',
         text: '',
+        fullText: fullReply,
         isStreaming: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         detections: response.complaint_email_data ? [{ icon: '🏛️', label: 'Civic Complaint Registered' }] : undefined,
@@ -141,7 +178,7 @@ export const AIChatPage: React.FC = () => {
       }
 
       let charPos = 0;
-      const step = Math.max(3, Math.ceil(fullReply.length / 80));
+      const step = Math.max(4, Math.ceil(fullReply.length / 70));
       streamingIntervalRef.current = setInterval(() => {
         charPos += step;
         const isDone = charPos >= fullReply.length;
@@ -153,15 +190,15 @@ export const AIChatPage: React.FC = () => {
           }
         }
 
-        const currentSlice = fullReply.slice(0, charPos);
+        const currentSlice = isDone ? fullReply : fullReply.slice(0, charPos);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
-              ? { ...m, text: currentSlice, isStreaming: !isDone }
+              ? { ...m, text: currentSlice, fullText: fullReply, isStreaming: !isDone }
               : m
           )
         );
-      }, 20);
+      }, 16);
 
     } catch (err) {
       setIsGenerating(false);
