@@ -22,6 +22,7 @@ import { BrandsPage } from './pages/BrandsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { PetitionsPage } from './pages/PetitionsPage';
 import { HotspotsPage } from './pages/HotspotsPage';
+import { SurveyPage } from './pages/SurveyPage';
 
 export function App() {
   return (
@@ -61,6 +62,7 @@ export function App() {
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/petitions" element={<PetitionsPage />} />
                     <Route path="/hotspots" element={<HotspotsPage />} />
+                    <Route path="/survey" element={<SurveyPage />} />
                   </Route>
 
                   {/* Catch-all redirect to Home */}

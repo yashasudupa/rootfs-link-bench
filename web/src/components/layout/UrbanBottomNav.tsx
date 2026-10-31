@@ -102,9 +102,9 @@ export const UrbanBottomNav: React.FC = () => {
 
               {/* Tab 4: SURVEYS & AUDITS */}
               <button
-                onClick={() => navigate('/welfare')}
+                onClick={() => navigate('/survey')}
                 className={`flex-1 flex flex-col items-center justify-center py-1 transition-all ${
-                  isTabActive('/welfare') ? 'text-amber-400 scale-105 font-bold' : 'text-slate-400 hover:text-slate-200'
+                  isTabActive('/survey') ? 'text-amber-400 scale-105 font-bold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <ClipboardList className="w-[18px] h-[18px]" />

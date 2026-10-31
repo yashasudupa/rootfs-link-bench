@@ -352,6 +352,15 @@ export const ExplorePage: React.FC = () => {
                 <MapIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>2D Map</span>
               </button>
+
+              {/* Admin Tab 4: Ward Survey Studio */}
+              <button
+                onClick={() => navigate('/survey')}
+                className="flex-1 py-1.5 px-1 rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1 transition-all cursor-pointer whitespace-nowrap bg-teal-500/20 text-teal-300 border border-teal-500/40 hover:bg-teal-500/30"
+              >
+                <Layers className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>Survey</span>
+              </button>
             </>
           )}
         </div>

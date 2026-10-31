@@ -1,0 +1,567 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Video,
+  Camera,
+  Play,
+  Square,
+  Save,
+  RotateCw,
+  Sparkles,
+  MapPin,
+  Compass,
+  Layers,
+  CheckCircle2,
+  AlertTriangle,
+  ArrowRight,
+  UploadCloud,
+  Cpu,
+  FileCheck,
+  Radio,
+  Clock,
+  ShieldCheck,
+  ChevronRight,
+  Maximize2,
+  Box
+} from 'lucide-react';
+import confetti from 'canvas-confetti';
+import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
+
+interface TelemetryData {
+  gps: { lat: number; lng: number; alt: number; accuracy: number };
+  imu: { accelX: number; accelY: number; accelZ: number; gyroAlpha: number; gyroBeta: number; gyroGamma: number };
+  pose: { pitch: number; roll: number; yaw: number; heading: string };
+  timestamp: string;
+}
+
+export const SurveyPage: React.FC = () => {
+  const navigate = useNavigate();
+
+  const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
+    return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'admin';
+  });
+
+  const [selectedWard, setSelectedWard] = useState<string>('ward112');
+  const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
+  const [isVideoSaved, setIsVideoSaved] = useState<boolean>(false);
+  const [surveyRunCount, setSurveyRunCount] = useState<number>(1);
+
+  // AnnotX AI Pipeline Execution State
+  // 0: Idle, 1: Telemetry Packaged, 2: Forwarded to GCP (AnnotX Engine), 3: 2D Georeferenced, 4: 3D Twin Updated
+  const [pipelineStage, setPipelineStage] = useState<number>(0);
+  const [isPipelineRunning, setIsPipelineRunning] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Live Simulated Sensor Telemetry
+  const [telemetry, setTelemetry] = useState<TelemetryData>({
+    gps: { lat: 12.9792, lng: 77.6415, alt: 924.4, accuracy: 0.8 },
+    imu: { accelX: 0.12, accelY: 9.81, accelZ: 0.05, gyroAlpha: 1.4, gyroBeta: -0.6, gyroGamma: 42.8 },
+    pose: { pitch: -3.6, roll: 0.1, yaw: 42.5, heading: '042° NE' },
+    timestamp: new Date().toISOString(),
+  });
+
+  // Timer for video recording
+  useEffect(() => {
+    let timer: any;
+    if (isRecording) {
+      timer = setInterval(() => {
+        setRecordingSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [isRecording]);
+
+  // Subtle realistic telemetry fluctuation simulation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = new Date();
+      setTelemetry((prev) => ({
+        gps: {
+          lat: Number((prev.gps.lat + (Math.random() - 0.5) * 0.00004).toFixed(6)),
+          lng: Number((prev.gps.lng + (Math.random() - 0.5) * 0.00004).toFixed(6)),
+          alt: Number((prev.gps.alt + (Math.random() - 0.5) * 0.2).toFixed(1)),
+          accuracy: Number((0.7 + Math.random() * 0.3).toFixed(1)),
+        },
+        imu: {
+          accelX: Number(((Math.random() - 0.5) * 0.3).toFixed(2)),
+          accelY: Number((9.78 + Math.random() * 0.08).toFixed(2)),
+          accelZ: Number(((Math.random() - 0.5) * 0.2).toFixed(2)),
+          gyroAlpha: Number((prev.imu.gyroAlpha + (Math.random() - 0.5) * 0.4).toFixed(1)),
+          gyroBeta: Number((prev.imu.gyroBeta + (Math.random() - 0.5) * 0.3).toFixed(1)),
+          gyroGamma: Number((42.0 + Math.random() * 1.5).toFixed(1)),
+        },
+        pose: {
+          pitch: Number((-3.5 + (Math.random() - 0.5) * 0.6).toFixed(1)),
+          roll: Number(((Math.random() - 0.5) * 0.4).toFixed(1)),
+          yaw: Number((42.0 + Math.random() * 1.2).toFixed(1)),
+          heading: '042° NE',
+        },
+        timestamp: now.toISOString(),
+      }));
+    }, 800);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatTimer = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  // 1. Video Capture Toggle
+  const handleToggleRecording = () => {
+    if (!isRecording) {
+      setIsRecording(true);
+      setIsVideoSaved(false);
+      setRecordingSeconds(0);
+      showToast('🎥 Street video survey recording started with active IMU/GPS sync!');
+    } else {
+      setIsRecording(false);
+      showToast('⏹️ Recording stopped. Video & sensor telemetry stream ready to save.');
+    }
+  };
+
+  // 2. Save Video & Telemetry Option
+  const handleSaveVideoAndTelemetry = () => {
+    setIsVideoSaved(true);
+    showToast('💾 Video and IMU/GPS metadata bundle saved! Initiating AnnotX cloud ingestion...');
+    runAnnotXPipeline();
+  };
+
+  // 3. Start or Restart Ward Survey Option
+  const handleStartOrRestartSurvey = () => {
+    setSurveyRunCount((prev) => prev + 1);
+    setIsRecording(false);
+    setRecordingSeconds(0);
+    setIsVideoSaved(false);
+    setPipelineStage(0);
+    setIsPipelineRunning(false);
+    showToast(`🔄 Fresh Ward Survey Run #${surveyRunCount + 1} initialized! Ready for street video capture.`);
+  };
+
+  // Run AnnotX AI Pipeline Animation
+  const runAnnotXPipeline = () => {
+    setIsPipelineRunning(true);
+    setPipelineStage(1);
+
+    setTimeout(() => {
+      setPipelineStage(2);
+    }, 1400);
+
+    setTimeout(() => {
+      setPipelineStage(3);
+    }, 2800);
+
+    setTimeout(() => {
+      setPipelineStage(4);
+      setIsPipelineRunning(false);
+      confetti({
+        particleCount: 40,
+        spread: 60,
+        origin: { y: 0.7 },
+      });
+      showToast('🎉 Digital Twin and 2D Map successfully updated by AnnotX engine!');
+    }, 4200);
+  };
+
+  const WARD_OPTIONS = [
+    { id: 'ward112', name: 'Ward 112 • Indiranagar 100ft Road Corridor', speed: '30 km/h LiDAR Unit' },
+    { id: 'ward193', name: 'Ward 193 • Bannerghatta Arterial Corridor', speed: '40 km/h Rapid Patrol' },
+    { id: 'ward168', name: 'Ward 168 • Jayanagar 4th Block Commercial', speed: '20 km/h Dense Audit' },
+  ];
+
+  return (
+    <div className="w-full max-w-full min-w-0 min-h-full bg-urbanSurface flex flex-col pb-32 overflow-x-hidden select-none">
+      {/* Toast Alert */}
+      {toastMessage && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#0B1528] text-white border border-teal-500/50 px-4 py-2 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2 pointer-events-none animate-bounce whitespace-nowrap">
+          <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Top Header */}
+      <header className="w-full shrink-0 bg-white border-b border-urbanBorder px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-30 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            onClick={() => navigate('/')}
+            className="w-8 h-8 rounded-full bg-urbanSurface border border-urbanBorder flex items-center justify-center text-urbanNavy hover:bg-slate-100 transition-colors shrink-0"
+          >
+            <Compass className="w-4 h-4 text-urbanTeal" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-xs font-extrabold text-urbanNavy leading-tight truncate">
+              Ward Survey & Telemetry Studio
+            </h1>
+            <p className="text-[9px] font-bold text-amber-600 uppercase tracking-wider font-mono truncate">
+              Admin Survey Initiation • AnnotX AI Pipeline
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-mono font-black uppercase">
+            ADMIN
+          </span>
+          <button
+            onClick={handleStartOrRestartSurvey}
+            className="w-8 h-8 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 flex items-center justify-center transition-colors cursor-pointer"
+            title="Restart Ward Survey"
+          >
+            <RotateCw className="w-3.5 h-3.5 text-teal-700" />
+          </button>
+        </div>
+      </header>
+
+      {/* Body Content */}
+      <div className="p-3 space-y-3 flex-1 w-full min-w-0">
+        {/* Ward Selector Pill Strip */}
+        <div className="bg-white p-2.5 rounded-2xl border border-urbanBorder shadow-xs space-y-1.5">
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+            <MapPin className="w-3 h-3 text-urbanTeal" />
+            <span>Active Municipal Survey Corridor</span>
+          </label>
+          <select
+            value={selectedWard}
+            onChange={(e) => setSelectedWard(e.target.value)}
+            className="w-full bg-urbanSurface border border-urbanBorder rounded-xl px-2.5 py-1.5 text-xs font-bold text-urbanNavy focus:outline-none focus:border-urbanTeal"
+          >
+            {WARD_OPTIONS.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.name} ({w.speed})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* ==================================================== */}
+        {/* OPTION 1: VIDEO CAPTURE OPTION AND SAVE              */}
+        {/* ==================================================== */}
+        <div className="rounded-2xl bg-[#0B1528] border border-white/10 shadow-xl overflow-hidden flex flex-col text-white">
+          {/* Card Top Label */}
+          <div className="p-2.5 px-3 bg-[#15233D] border-b border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-300 shrink-0">
+                <Video className="w-3.5 h-3.5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-xs font-bold tracking-wide truncate">
+                  Option 1: Street Video Capture & Save
+                </h3>
+                <p className="text-[9px] text-teal-300 font-mono">
+                  Autonomous IMU, GPS RTK & Pose Synchronization
+                </p>
+              </div>
+            </div>
+
+            {isRecording ? (
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300 text-[9.5px] font-mono font-bold animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-rose-500" />
+                <span>REC {formatTimer(recordingSeconds)}</span>
+              </div>
+            ) : (
+              <span className="text-[9.5px] font-mono text-slate-400">READY</span>
+            )}
+          </div>
+
+          {/* Viewfinder Window with Crosshairs & Telemetry HUD */}
+          <div className="relative aspect-[16/10] w-full bg-black overflow-hidden flex items-center justify-center">
+            {/* Background Simulated Road View */}
+            <img
+              src="/assets/civic_issues/roadway_degradation_survey.jpg"
+              alt="Road Corridor Live Camera Feed"
+              className={`w-full h-full object-cover transition-all duration-700 ${
+                isRecording ? 'scale-105 filter brightness-105' : 'filter brightness-90'
+              }`}
+            />
+
+            {/* Viewfinder Vignette & Grid */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60 pointer-events-none" />
+
+            {/* Corner Framing Brackets */}
+            <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-teal-400/80 pointer-events-none" />
+            <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-teal-400/80 pointer-events-none" />
+            <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-teal-400/80 pointer-events-none" />
+            <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-teal-400/80 pointer-events-none" />
+
+            {/* Center Crosshair */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-40">
+              <div className="w-8 h-8 border border-white/40 rounded-full flex items-center justify-center">
+                <div className="w-1.5 h-1.5 bg-teal-400 rounded-full" />
+              </div>
+            </div>
+
+            {/* Top Telemetry Strip: GPS & Altitude */}
+            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[9px] font-mono text-slate-200 pointer-events-none">
+              <div className="bg-black/70 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 flex items-center gap-1.5">
+                <MapPin className="w-2.5 h-2.5 text-rose-400 shrink-0" />
+                <span>GPS: {telemetry.gps.lat}, {telemetry.gps.lng}</span>
+                <span className="text-slate-400">(±{telemetry.gps.accuracy}m)</span>
+              </div>
+              <div className="bg-black/70 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 text-emerald-300 font-bold">
+                ALT: {telemetry.gps.alt}m
+              </div>
+            </div>
+
+            {/* Bottom Telemetry Strip: IMU & Camera Pose */}
+            <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[8.5px] font-mono text-slate-300 pointer-events-none">
+              <div className="bg-black/75 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 flex items-center gap-1">
+                <span className="text-amber-400 font-bold">IMU 6-AXIS:</span>
+                <span>Ax: {telemetry.imu.accelX} Ay: {telemetry.imu.accelY} m/s²</span>
+              </div>
+              <div className="bg-black/75 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 text-teal-300 font-bold">
+                POSE: {telemetry.pose.heading} (P: {telemetry.pose.pitch}°)
+              </div>
+            </div>
+          </div>
+
+          {/* Video Controls Bar */}
+          <div className="p-3 bg-[#0B1528] space-y-2.5">
+            <div className="flex items-center gap-2">
+              {/* Record / Stop Button */}
+              <button
+                type="button"
+                onClick={handleToggleRecording}
+                className={`flex-1 py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md ${
+                  isRecording
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                }`}
+              >
+                {isRecording ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-white" />
+                    <span>Stop Recording ({formatTimer(recordingSeconds)})</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <span>Capture Street Video</span>
+                  </>
+                )}
+              </button>
+
+              {/* Save Video & Metadata Bundle Button */}
+              <button
+                type="button"
+                onClick={handleSaveVideoAndTelemetry}
+                disabled={isRecording}
+                className={`flex-1 py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md border ${
+                  isVideoSaved
+                    ? 'bg-teal-500/20 text-teal-300 border-teal-500/40'
+                    : 'bg-urbanNavy hover:bg-slate-800 text-white border-white/15'
+                }`}
+              >
+                <Save className="w-3.5 h-3.5 text-teal-300" />
+                <span>{isVideoSaved ? 'Video & Metadata Saved' : 'Save Video & Telemetry'}</span>
+              </button>
+            </div>
+
+            {/* Saved Payload Information Pill */}
+            <div className="p-2 rounded-xl bg-[#15233D] border border-white/10 text-[10px] text-slate-300 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <FileCheck className="w-3.5 h-3.5 text-teal-400 shrink-0" />
+                <span className="font-mono text-slate-200 truncate">
+                  survey_{selectedWard}_vid_{surveyRunCount}.mp4 + telemetry_imu_gps.json
+                </span>
+              </div>
+              <span className="text-[9px] font-mono text-emerald-400 font-bold shrink-0 ml-1">
+                30 FPS • 48.2 MB
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* ==================================================== */}
+        {/* OPTION 2: START/RESTART SURVEY & STATUS TRACKER      */}
+        {/* ==================================================== */}
+        <div className="rounded-2xl bg-white border border-urbanBorder p-3.5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between pb-1 border-b border-slate-100">
+            <div>
+              <h3 className="text-xs font-bold text-urbanNavy flex items-center gap-1.5">
+                <span>Option 2: Ward Survey & AnnotX Pipeline Tracker</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              </h3>
+              <p className="text-[10px] text-slate-400">
+                Live backend status of cloud hazard detection & digital twin sync
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStartOrRestartSurvey}
+              className="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+            >
+              <RotateCw className="w-3 h-3 text-teal-700" />
+              <span>Restart Survey</span>
+            </button>
+          </div>
+
+          {/* Primary Action Button to Start/Simulate Cloud Ingestion */}
+          <button
+            type="button"
+            onClick={runAnnotXPipeline}
+            disabled={isPipelineRunning}
+            className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-teal-700 to-urbanNavy text-white text-xs font-bold flex items-center justify-center gap-2 shadow-md hover:from-teal-800 hover:to-slate-900 transition-all cursor-pointer active:scale-98 disabled:opacity-60"
+          >
+            {isPipelineRunning ? (
+              <div className="flex items-center gap-2">
+                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>AnnotX Engine Ingestion in Progress...</span>
+              </div>
+            ) : (
+              <>
+                <Cpu className="w-4 h-4 text-amber-300" />
+                <span>
+                  {pipelineStage === 4 ? 'Re-Trigger AnnotX AI Detection' : 'Run AnnotX Cloud Hazard Detection'}
+                </span>
+              </>
+            )}
+          </button>
+
+          {/* Real-Time Processing Status Tracker (Exactly what Sir specified) */}
+          <div className="space-y-2.5 pt-1">
+            <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              Live Survey Processing Pipeline Status
+            </h4>
+
+            {/* Stage 1: Sensor & Video Telemetry Logged */}
+            <div
+              className={`p-2.5 rounded-xl border transition-all ${
+                pipelineStage >= 1
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>1. Sensor Telemetry & Video Logged</span>
+                </div>
+                <span className="text-[9.5px] font-mono">
+                  {pipelineStage >= 1 ? 'COMPLETED' : 'STANDBY'}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-600 mt-0.5">
+                IMU (6-axis), GPS RTK coordinates, camera pose heading, and millisecond timestamps captured in background.
+              </p>
+            </div>
+
+            {/* Stage 2: Forwarded to GCP (AnnotX Engine) -> EXACT STRING SIR REQUESTED */}
+            <div
+              className={`p-2.5 rounded-xl border transition-all ${
+                pipelineStage >= 2
+                  ? 'bg-teal-50 border-teal-400 text-teal-950 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold">
+                <div className="flex items-center gap-1.5">
+                  <UploadCloud className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                  <span>2. Forwarded to GCP (AnnotX Engine)</span>
+                </div>
+                <span className="text-[9.5px] font-mono font-bold text-teal-700">
+                  {pipelineStage >= 2 ? 'ACTIVE / PROCESSED' : 'PENDING'}
+                </span>
+              </div>
+              {/* EXACT QUOTE AS REQUESTED BY YASHAS SIR */}
+              <div className="mt-1 p-2 rounded-lg bg-white border border-teal-200 text-[10.5px] text-teal-900 font-semibold leading-snug">
+                “It was forwarded to GCP (AnnotX engine) for hazard detection and successfully updated the digital twin.”
+              </div>
+            </div>
+
+            {/* Stage 3: Civic Hazards Georeferenced on 2D Map */}
+            <div
+              className={`p-2.5 rounded-xl border transition-all ${
+                pipelineStage >= 3
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>3. Civic Hazards Georeferenced on 2D Map</span>
+                </div>
+                <span className="text-[9.5px] font-mono">
+                  {pipelineStage >= 3 ? 'GEOREFERENCED' : 'PENDING'}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-600 mt-0.5">
+                Classified road cavities, solid waste piles, and drainage defects plotted with GPS coordinates onto ward map layers.
+              </p>
+            </div>
+
+            {/* Stage 4: 3D Digital Twin Mesh Synchronized */}
+            <div
+              className={`p-2.5 rounded-xl border transition-all ${
+                pipelineStage >= 4
+                  ? 'bg-blue-50 border-blue-300 text-blue-950 shadow-xs'
+                  : 'bg-slate-50 border-slate-200 text-slate-500'
+              }`}
+            >
+              <div className="flex items-center justify-between text-xs font-bold">
+                <div className="flex items-center gap-1.5">
+                  <Box className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <span>4. 3D Digital Twin Asset Synchronized</span>
+                </div>
+                <span className="text-[9.5px] font-mono font-bold text-blue-700">
+                  {pipelineStage >= 4 ? 'SYNCHRONIZED' : 'PENDING'}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-600 mt-0.5">
+                Digital twin corridor mesh updated with verified defect bounding boxes, surface elevation offsets, and severity grades.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Inspection Direct Links */}
+          <div className="pt-1 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className="py-2 px-2.5 rounded-xl bg-urbanSurface hover:bg-slate-100 text-urbanNavy border border-urbanBorder text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs"
+            >
+              <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Inspect 2D Map</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/explore')}
+              className="py-2 px-2.5 rounded-xl bg-urbanNavy hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs"
+            >
+              <Box className="w-3.5 h-3.5 text-amber-300" />
+              <span>Inspect 3D Twin</span>
+            </button>
+          </div>
+        </div>
+
+        {/* ==================================================== */}
+        {/* GROUND TRUTH CIVIC DEFECT CORROBORATION GALLERY     */}
+        {/* ==================================================== */}
+        <div className="pt-2">
+          <div className="pb-2 flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold text-urbanNavy">
+                Verified Ground-Truth Civic Defects (9 Survey Images)
+              </h3>
+              <p className="text-[10px] text-slate-400">
+                Photogrammetry evidence corroborating the AnnotX digital twin
+              </p>
+            </div>
+          </div>
+
+          <CivicIssueImageVisualizer />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SurveyPage;
