@@ -22,7 +22,8 @@ import {
   ShieldCheck,
   ChevronRight,
   Maximize2,
-  Box
+  Box,
+  X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
@@ -51,7 +52,12 @@ export const SurveyPage: React.FC = () => {
   // 0: Idle, 1: Telemetry Packaged, 2: Forwarded to GCP (AnnotX Engine), 3: 2D Georeferenced, 4: 3D Twin Updated
   const [pipelineStage, setPipelineStage] = useState<number>(0);
   const [isPipelineRunning, setIsPipelineRunning] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  interface ToastData {
+    title: string;
+    message: string;
+    type: 'success' | 'record' | 'save' | 'restart';
+  }
+  const [toastData, setToastData] = useState<ToastData | null>(null);
 
   // Live Simulated Sensor Telemetry
   const [telemetry, setTelemetry] = useState<TelemetryData>({
@@ -110,9 +116,11 @@ export const SurveyPage: React.FC = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 4000);
+  const showToast = (title: string, message: string, type: 'success' | 'record' | 'save' | 'restart' = 'success') => {
+    setToastData({ title, message, type });
+    setTimeout(() => {
+      setToastData((prev) => (prev?.title === title ? null : prev));
+    }, 4500);
   };
 
   // 1. Video Capture Toggle
@@ -121,17 +129,17 @@ export const SurveyPage: React.FC = () => {
       setIsRecording(true);
       setIsVideoSaved(false);
       setRecordingSeconds(0);
-      showToast('🎥 Street video survey recording started with active IMU/GPS sync!');
+      showToast('SURVEY TELEMETRY LIVE', 'Street video recording started with active IMU/GPS sync.', 'record');
     } else {
       setIsRecording(false);
-      showToast('⏹️ Recording stopped. Video & sensor telemetry stream ready to save.');
+      showToast('RECORDING STOPPED', 'Video and sensor telemetry stream ready to save.', 'save');
     }
   };
 
   // 2. Save Video & Telemetry Option
   const handleSaveVideoAndTelemetry = () => {
     setIsVideoSaved(true);
-    showToast('💾 Video and IMU/GPS metadata bundle saved! Initiating AnnotX cloud ingestion...');
+    showToast('PAYLOAD SAVED TO GCP', 'Video & metadata bundle stored. Initiating AnnotX cloud ingestion...', 'save');
     runAnnotXPipeline();
   };
 
@@ -143,7 +151,7 @@ export const SurveyPage: React.FC = () => {
     setIsVideoSaved(false);
     setPipelineStage(0);
     setIsPipelineRunning(false);
-    showToast(`🔄 Fresh Ward Survey Run #${surveyRunCount + 1} initialized! Ready for street video capture.`);
+    showToast('SURVEY REINITIALIZED', `Fresh Ward Survey Run #${surveyRunCount + 1} initialized! Ready for street video capture.`, 'restart');
   };
 
   // Run AnnotX AI Pipeline Animation
@@ -167,7 +175,7 @@ export const SurveyPage: React.FC = () => {
         spread: 60,
         origin: { y: 0.7 },
       });
-      showToast('🎉 Digital Twin and 2D Map successfully updated by AnnotX engine!');
+      showToast('ANNOTX ENGINE SYNC COMPLETE', 'Digital Twin & 2D Map successfully updated by AnnotX engine!', 'success');
     }, 4200);
   };
 
@@ -179,11 +187,55 @@ export const SurveyPage: React.FC = () => {
 
   return (
     <div className="w-full max-w-full min-w-0 min-h-full bg-urbanSurface flex flex-col pb-32 overflow-x-hidden select-none">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 bg-[#0B1528]/95 backdrop-blur-md text-white border border-teal-400/60 px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-2xl flex items-center gap-2 pointer-events-none w-[90%] max-w-[340px] text-center leading-snug">
-          <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span className="flex-1 break-words">{toastMessage}</span>
+      {/* Premium Dynamic Island Telemetry HUD Toast */}
+      {toastData && (
+        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[348px] pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-top-3">
+          <div className="relative rounded-2xl bg-[#08101E]/95 backdrop-blur-xl border border-teal-400/30 p-2.5 px-3 shadow-2xl shadow-black/90 flex items-center gap-2.5 text-white overflow-hidden">
+            {/* Glowing Icon Badge */}
+            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+              toastData.type === 'success'
+                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 shadow-md shadow-emerald-500/20'
+                : toastData.type === 'record'
+                ? 'bg-rose-500/20 border-rose-400/60 text-rose-300 shadow-md shadow-rose-500/20 animate-pulse'
+                : toastData.type === 'restart'
+                ? 'bg-amber-500/20 border-amber-400/60 text-amber-300 shadow-md shadow-amber-500/20'
+                : 'bg-teal-500/20 border-teal-400/60 text-teal-300 shadow-md shadow-teal-500/20'
+            }`}>
+              {toastData.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-300" />}
+              {toastData.type === 'record' && <Video className="w-5 h-5 text-rose-300" />}
+              {toastData.type === 'save' && <UploadCloud className="w-5 h-5 text-teal-300" />}
+              {toastData.type === 'restart' && <RotateCw className="w-5 h-5 text-amber-300" />}
+            </div>
+
+            {/* Content Column */}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${
+                  toastData.type === 'success' ? 'bg-emerald-400' :
+                  toastData.type === 'record' ? 'bg-rose-400 animate-ping' :
+                  toastData.type === 'restart' ? 'bg-amber-400' : 'bg-teal-400'
+                }`} />
+                <span className="text-[9px] font-mono font-black tracking-wider text-teal-300 uppercase truncate">
+                  {toastData.title}
+                </span>
+              </div>
+              <p className="text-[11.5px] font-bold text-slate-100 leading-snug mt-0.5">
+                {toastData.message}
+              </p>
+            </div>
+
+            {/* Dismiss X Button */}
+            <button
+              onClick={() => setToastData(null)}
+              className="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
+              title="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Glowing Accent Top Line */}
+            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-teal-400 to-transparent opacity-80" />
+          </div>
         </div>
       )}
 
