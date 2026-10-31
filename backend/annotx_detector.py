@@ -10,18 +10,16 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.abspath(os.path.join(current_dir, "..", ".."))
 annotax_dir = os.path.join(project_root, "Annotax")
 
-# Load primary YOLOv8 segmenter model
 model_seg_path = os.path.join(annotax_dir, "weights", "yolov8n-seg.pt")
 if not os.path.exists(model_seg_path):
     model_seg_path = os.path.join(annotax_dir, "yolov8n-seg.pt")
 
-# Load secondary YOLOv8-world model for open-vocabulary detection (cabinets, shelves, etc.)
 model_world_path = os.path.join(annotax_dir, "weights", "yolov8s-world.pt")
 
 try:
     from ultralytics import YOLO
     model_seg = YOLO(model_seg_path)
-    print(f"[AnnotX] YOLOv8-seg model loaded from {model_seg_path}", file=sys.stderr)
+    print(f"[AnnotX] YOLOv8-seg loaded from {model_seg_path}", file=sys.stderr)
 except Exception as e:
     model_seg = None
     print(f"[AnnotX-ERR] Failed to load YOLOv8-seg: {e}", file=sys.stderr)
@@ -31,11 +29,14 @@ try:
     if os.path.exists(model_world_path):
         model_world = YOLO(model_world_path)
         model_world.set_classes([
-            "person", "face", "clothing", "jacket", "shirt",
-            "cabinet", "wardrobe", "shelf", "mirror", "door",
-            "bag", "backpack", "box", "chair", "table", "lamp", "bottle", "cup", "pothole"
+            "auto rickshaw", "vehicle", "car", "motorcycle", "truck", "bus", "bicycle",
+            "manhole cover", "drain cover", "circular drain", "storm drain",
+            "signboard", "advertisement banner", "banner", "billboard", "poster",
+            "garbage", "litter", "waste pile", "debris",
+            "pothole", "road crack", "fence",
+            "person", "pedestrian", "cabinet", "wardrobe", "shelf", "chair", "table"
         ])
-        print(f"[AnnotX] YOLOv8-World open-vocabulary model loaded from {model_world_path}", file=sys.stderr)
+        print(f"[AnnotX] YOLOv8-World open-vocabulary loaded from {model_world_path}", file=sys.stderr)
     else:
         model_world = None
 except Exception as e:
@@ -43,38 +44,36 @@ except Exception as e:
     print(f"[AnnotX-ERR] Failed to load YOLO-World: {e}", file=sys.stderr)
 
 CLASS_CIVIC_MAPPING = {
+    "advertisement banner": {"label": "Corridor Advertisement Banner", "category": "ENCROACHMENT", "severity": "Moderate", "color": "#F59E0B"},
+    "banner": {"label": "Perimeter Banner / Signage", "category": "ENCROACHMENT", "severity": "Moderate", "color": "#F59E0B"},
+    "signboard": {"label": "Corridor Signboard Fixture", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#06B6D4"},
+    "billboard": {"label": "Commercial Billboard", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#06B6D4"},
+    "poster": {"label": "Notice / Poster Fixture", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#10B981"},
+    "auto rickshaw": {"label": "Transit Vehicle (Auto-Rickshaw)", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#10B981"},
+    "vehicle": {"label": "Transit Corridor Vehicle", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#10B981"},
+    "car": {"label": "Transit Vehicle (Car)", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#10B981"},
+    "truck": {"label": "Commercial Logistics Vehicle", "category": "CORRIDOR_SAFETY", "severity": "High", "color": "#F59E0B"},
+    "bus": {"label": "Public Transit Bus", "category": "TRANSIT_PRIORITY", "severity": "Moderate", "color": "#2563EB"},
+    "motorcycle": {"label": "Two-Wheeler Traffic Flow", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#F59E0B"},
+    "bicycle": {"label": "Cyclist / Active Mobility", "category": "PEDESTRIAN_ACCESS", "severity": "Attention", "color": "#06B6D4"},
+    "manhole cover": {"label": "Underground Utility Inspection Cover", "category": "UNDERGROUND_UTILITY", "severity": "High", "color": "#06B6D4"},
+    "drain cover": {"label": "Stormwater Drain Cover Fixture", "category": "STORM_DRAIN", "severity": "Moderate", "color": "#06B6D4"},
+    "circular drain": {"label": "Inspection Chamber Utility Cover", "category": "UNDERGROUND_UTILITY", "severity": "High", "color": "#06B6D4"},
+    "storm drain": {"label": "Stormwater Drainage Inlet", "category": "STORM_DRAIN", "severity": "Moderate", "color": "#06B6D4"},
+    "garbage": {"label": "Roadside Solid Waste / Litter", "category": "SOLID_WASTE", "severity": "Critical", "color": "#EF4444"},
+    "litter": {"label": "Carriageway Litter / Debris", "category": "SOLID_WASTE", "severity": "High", "color": "#EF4444"},
+    "waste pile": {"label": "Solid Waste Accumulation", "category": "SOLID_WASTE", "severity": "Critical", "color": "#EF4444"},
+    "debris": {"label": "Corridor Shoulder Debris", "category": "SOLID_WASTE", "severity": "Moderate", "color": "#F59E0B"},
+    "pothole": {"label": "Road Surface Cavity (Pothole Defect)", "category": "ROAD_SURFACE", "severity": "Critical", "color": "#EF4444"},
+    "road crack": {"label": "Asphalt Longitudinal Fracture", "category": "PAVEMENT_DISTRESS", "severity": "High", "color": "#F59E0B"},
+    "fence": {"label": "Perimeter Corridor Fence", "category": "STRUCTURE", "severity": "Low", "color": "#10B981"},
     "person": {"label": "Survey Operator / Person", "category": "OPERATOR_SURVEY", "severity": "Attention", "color": "#06B6D4"},
-    "face": {"label": "Survey Operator (Facial ROI)", "category": "OPERATOR_SURVEY", "severity": "Attention", "color": "#06B6D4"},
-    "refrigerator": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
+    "pedestrian": {"label": "Pedestrian / Citizen", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#06B6D4"},
     "cabinet": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
     "wardrobe": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
     "shelf": {"label": "Shelving / Overhead Rack", "category": "STRUCTURE", "severity": "Low", "color": "#06B6D4"},
-    "mirror": {"label": "Reflective Mirror Panel", "category": "STRUCTURE", "severity": "Low", "color": "#06B6D4"},
-    "door": {"label": "Access Doorway", "category": "STRUCTURE", "severity": "Low", "color": "#10B981"},
-    "clothing": {"label": "Apparel / Hanging Garment", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
-    "jacket": {"label": "Apparel / Hanging Garment", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
-    "shirt": {"label": "Apparel / Shirt", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
-    "bag": {"label": "Personal Bag / Parcel", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
-    "backpack": {"label": "Personal Backpack", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
-    "box": {"label": "Container / Packaging Box", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#F59E0B"},
     "chair": {"label": "Seating / Chair", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
-    "couch": {"label": "Lounge / Seating Surface", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
     "table": {"label": "Work Surface / Desk", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
-    "bottle": {"label": "Container / Bottle", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#EF4444"},
-    "cup": {"label": "Drinking Vessel / Cup", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#F59E0B"},
-    "book": {"label": "Reading Material / Manual", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#06B6D4"},
-    "cell phone": {"label": "Survey Telemetry Instrument", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
-    "laptop": {"label": "Computing Node / Workstation", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
-    "tv": {"label": "Display Monitor / Screen", "category": "TELEMETRY", "severity": "Low", "color": "#06B6D4"},
-    "pothole": {"label": "Road Surface Cavity (Pothole Defect)", "category": "ROAD_SURFACE", "severity": "Critical", "color": "#EF4444"},
-    "car": {"label": "Transit Vehicle (Car)", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#10B981"},
-    "motorcycle": {"label": "Two-Wheeler Traffic Flow", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#F59E0B"},
-    "bus": {"label": "Public Transit Bus", "category": "TRANSIT_PRIORITY", "severity": "Moderate", "color": "#2563EB"},
-    "truck": {"label": "Commercial Logistics Vehicle", "category": "CORRIDOR_SAFETY", "severity": "High", "color": "#F59E0B"},
-    "bicycle": {"label": "Cyclist / Active Mobility", "category": "PEDESTRIAN_ACCESS", "severity": "Attention", "color": "#06B6D4"},
-    "traffic light": {"label": "Corridor Signal Luminaire", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#10B981"},
-    "fire hydrant": {"label": "Municipal Hydrant Fixture", "category": "UTILITY", "severity": "Low", "color": "#06B6D4"},
-    "stop sign": {"label": "Regulatory Traffic Sign", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#10B981"},
 }
 
 def decode_image_base64(b64_str):
@@ -93,41 +92,44 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
     h, w, _ = img_bgr.shape
     raw_detections = []
 
-    # 1. Predict with primary YOLOv8-seg model
-    if model_seg is not None:
-        try:
-            res_seg = model_seg.predict(img_bgr, verbose=False, conf=0.18, iou=0.40)[0]
-            for b in res_seg.boxes:
-                cls_id = int(b.cls[0])
-                cls_name = model_seg.names[cls_id]
-                conf = float(b.conf[0])
-                x1, y1, x2, y2 = b.xyxy[0].tolist()
-                raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
-        except Exception as e:
-            print(f"[Seg Model Err] {e}", file=sys.stderr)
-
-    # 2. Predict with YOLOv8-world for open-vocabulary furniture/structures
+    # 1. Open-vocabulary detection for civic assets, vehicles, manholes, signs, banners
     if model_world is not None:
         try:
-            res_world = model_world.predict(img_bgr, verbose=False, conf=0.18, iou=0.40)[0]
+            res_world = model_world.predict(img_bgr, verbose=False, conf=0.05, iou=0.40)[0]
             for b in res_world.boxes:
                 cls_id = int(b.cls[0])
                 cls_name = model_world.names[cls_id]
                 conf = float(b.conf[0])
                 x1, y1, x2, y2 = b.xyxy[0].tolist()
+                # Ignore noisy wide spans (> 75% width) unless confidence is high
+                if (x2 - x1) > w * 0.75 and conf < 0.15:
+                    continue
                 raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
         except Exception as e:
             print(f"[World Model Err] {e}", file=sys.stderr)
 
-    # 3. Non-Maximum Suppression (IoU deduplication)
+    # 2. General COCO segmenter: filter strictly to civic/transport subjects
+    COCO_CIVIC_ALLOWED = {"person", "car", "motorcycle", "bus", "truck", "bicycle", "traffic light", "stop sign"}
+    if model_seg is not None:
+        try:
+            res_seg = model_seg.predict(img_bgr, verbose=False, conf=0.20, iou=0.40)[0]
+            for b in res_seg.boxes:
+                cls_id = int(b.cls[0])
+                cls_name = model_seg.names[cls_id]
+                if cls_name in COCO_CIVIC_ALLOWED:
+                    conf = float(b.conf[0])
+                    x1, y1, x2, y2 = b.xyxy[0].tolist()
+                    raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
+        except Exception as e:
+            print(f"[Seg Model Err] {e}", file=sys.stderr)
+
+    # 3. NMS Deduplication
     kept_detections = []
-    # Sort by confidence descending
     raw_detections.sort(key=lambda x: x[1], reverse=True)
 
     for name, conf, (x1, y1, x2, y2) in raw_detections:
         dup = False
         for kname, kconf, (kx1, ky1, kx2, ky2) in kept_detections:
-            # Overlap check
             xx1 = max(x1, kx1)
             yy1 = max(y1, ky1)
             xx2 = min(x2, kx2)
@@ -137,7 +139,7 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
             area2 = (kx2 - kx1) * (ky2 - ky1)
             union = area1 + area2 - inter
             iou = inter / union if union > 0 else 0
-            if (name == kname and iou > 0.35) or iou > 0.70:
+            if (name == kname and iou > 0.35) or iou > 0.65:
                 dup = True
                 break
         if not dup:
@@ -151,7 +153,7 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
         rh = ((y2 - y1) / h) * 100.0
 
         mapping = CLASS_CIVIC_MAPPING.get(cls_name, {
-            "label": f"Identified Object ({cls_name.capitalize()})",
+            "label": f"Corridor Feature ({cls_name.capitalize()})",
             "category": "OBJECT_DETECTION",
             "severity": "Moderate",
             "color": "#F59E0B"
@@ -168,47 +170,6 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
             "bbox": [round(rx, 1), round(ry, 1), round(rw, 1), round(rh, 1)],
             "metricLabel": f"Class: {cls_name} • Conf: {int(conf*100)}%"
         })
-
-    # Fallback only if ZERO objects detected on low-contrast outdoor road
-    if len(detected_objects) == 0:
-        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-        hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
-        sat_mean = np.mean(hsv[:, :, 1])
-        mean_val = np.mean(gray)
-
-        if sat_mean < 40 and 60 < mean_val < 140:
-            blur = cv2.GaussianBlur(gray, (7, 7), 0)
-            edges = cv2.Canny(blur, 60, 160)
-            contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            contours = sorted(contours, key=cv2.contourArea, reverse=True)[:2]
-            for idx, cnt in enumerate(contours):
-                area = cv2.contourArea(cnt)
-                if area > 600:
-                    x, y, cw, ch = cv2.boundingRect(cnt)
-                    if x > w * 0.10 and (x + cw) < w * 0.90 and y > h * 0.35 and cw < w * 0.8:
-                        detected_objects.append({
-                            "id": f"ANX-{frame_idx+1}-{idx+1}",
-                            "label": "Road Surface Texture Anomaly" if idx == 0 else "Pavement Fracture Distress",
-                            "raw_class": "surface_defect",
-                            "category": "ROAD_SURFACE",
-                            "confidence": 0.892,
-                            "severity": "High" if idx == 0 else "Moderate",
-                            "severityColor": "#EF4444" if idx == 0 else "#F59E0B",
-                            "bbox": [round((x/w)*100, 1), round((y/h)*100, 1), round((cw/w)*100, 1), round((ch/h)*100, 1)],
-                            "metricLabel": f"Defect Area: {int(area)} px²"
-                        })
-        else:
-            detected_objects.append({
-                "id": f"ROI-{frame_idx+1}-1",
-                "label": "General Camera View (Clear / No Defect)",
-                "raw_class": "general_view",
-                "category": "VISUAL_SURVEY",
-                "confidence": 0.950,
-                "severity": "Attention",
-                "severityColor": "#06B6D4",
-                "bbox": [20, 20, 60, 60],
-                "metricLabel": "Optical Center Focus Area"
-            })
 
     # Render bounding boxes onto a copy of image
     boxes_img = img_bgr.copy()
@@ -268,7 +229,13 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
     heat_color = cv2.applyColorMap(heat_norm, cv2.COLORMAP_JET)
     cv2.addWeighted(heat_color, 0.65, heatmap_img, 0.35, 0, heatmap_img)
 
-    primary = detected_objects[0]
+    primary = detected_objects[0] if detected_objects else {
+        "label": "Roadway Corridor",
+        "category": "INFRASTRUCTURE",
+        "severity": "Moderate",
+        "severityColor": "#10B981",
+        "metricLabel": "Corridor Survey Area"
+    }
 
     return {
         "id": f"KEYFRAME-{frame_idx+1}",

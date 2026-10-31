@@ -634,24 +634,54 @@ export const SurveyPage: React.FC = () => {
     }, 4500);
   };
 
-  // Handle user uploading an external video file directly
+  // Handle user uploading an external video or photo file directly
   const handleVideoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setRecordedVideoUrl(url);
-      setIsVideoSaved(true);
-      setIsRecording(false);
-      liveKeyframesRef.current = [];
-      showToast('VIDEO UPLOADED', `Survey video "${file.name}" loaded successfully. Ready for AnnotX AI!`, 'save');
+    if (!file) return;
 
-      // Pre-extract frames immediately from uploaded video
-      extractRealFramesFromVideo(url).then((frames) => {
-        if (frames.length > 0) {
-          liveKeyframesRef.current = frames;
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target?.result as string;
+        if (dataUrl) {
+          liveKeyframesRef.current = [dataUrl];
+          setRecordedVideoUrl(dataUrl);
+          setIsVideoSaved(true);
+          setIsRecording(false);
+          showToast('SURVEY PHOTO LOADED', `"${file.name}" loaded. Analyzing objects with AnnotX AI...`, 'save');
+
+          // Immediately process this exact photo with AnnotX AI
+          setIsExtractingFrames(true);
+          try {
+            const processed = await processRealVideoKeyframes([dataUrl]);
+            if (processed && processed.length > 0) {
+              setAnnotxKeyframes(processed);
+              setActiveFrameIndex(0);
+            }
+          } catch (err) {
+            console.warn('Photo processing error:', err);
+          } finally {
+            setIsExtractingFrames(false);
+          }
         }
-      });
+      };
+      reader.readAsDataURL(file);
+      return;
     }
+
+    const url = URL.createObjectURL(file);
+    setRecordedVideoUrl(url);
+    setIsVideoSaved(true);
+    setIsRecording(false);
+    liveKeyframesRef.current = [];
+    showToast('VIDEO UPLOADED', `Survey video "${file.name}" loaded successfully. Ready for AnnotX AI!`, 'save');
+
+    // Pre-extract frames immediately from uploaded video
+    extractRealFramesFromVideo(url).then((frames) => {
+      if (frames.length > 0) {
+        liveKeyframesRef.current = frames;
+      }
+    });
   };
 
   // Adaptive Motion Keyframe Filter: Computes Mean Absolute Difference (MAD) between candidate frames
@@ -971,26 +1001,28 @@ export const SurveyPage: React.FC = () => {
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 30 && bh > 30) {
+      // Validate that this is truly a human subject and NOT outdoor brown soil / road terrain
+      // Human subjects are vertically compact (bw < width * 0.50) and located in foreground
+      if (bw > 25 && bh > 25 && bw < width * 0.50) {
         hasDominantSubject = true;
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
         const rh = Number(((bh / height) * 100).toFixed(1));
 
-        const isPerson = (minY < height * 0.45) || (bw > width * 0.22 && bh > height * 0.30);
-        const label = isPerson ? 'Survey Operator / Person' : 'Human Hand / In-Frame ROI';
-        const category = isPerson ? 'OPERATOR_SURVEY' : 'HAND_ROI';
+        const isFace = minY < height * 0.40 && bh >= bw * 0.75;
+        const label = isFace ? 'Survey Operator / Person' : 'Human Hand / Gesture ROI';
+        const category = isFace ? 'OPERATOR_SURVEY' : 'HAND_ROI';
 
         detections.push({
-          id: 'REAL-OBJ-HAND',
+          id: 'REAL-OBJ-SUBJECT',
           label,
           category,
-          confidence: 0.978,
+          confidence: 0.965,
           severity: 'Attention',
-          severityColor: '#F59E0B',
+          severityColor: '#06B6D4',
           bbox: [rx, ry, rw, rh],
-          metricLabel: isPerson ? 'Subject Proximity: ~1.2m • Person ROI' : 'Palm Surface Span: ~14.5 cm',
+          metricLabel: isFace ? 'Face / Upper Body ROI' : 'Palm ROI',
         });
       }
     }
@@ -1269,15 +1301,21 @@ export const SurveyPage: React.FC = () => {
     setIsPipelineRunning(true);
     setPipelineStage(1);
 
-    // Collect frames from user's actual video (recorded or uploaded) with adaptive motion deduplication
+    // Collect frames from user's actual video or photo (recorded or uploaded) with adaptive motion deduplication
     let userFrames: string[] = [];
     if (liveKeyframesRef.current && liveKeyframesRef.current.length > 0) {
       setIsExtractingFrames(true);
-      userFrames = await filterDistinctKeyframes(liveKeyframesRef.current, 4);
+      userFrames = liveKeyframesRef.current.length === 1
+        ? liveKeyframesRef.current
+        : await filterDistinctKeyframes(liveKeyframesRef.current, 4);
       setIsExtractingFrames(false);
     } else if (recordedVideoUrl) {
       setIsExtractingFrames(true);
-      userFrames = await extractRealFramesFromVideo(recordedVideoUrl, 4);
+      if (recordedVideoUrl.startsWith('data:image') || recordedVideoUrl.includes('image')) {
+        userFrames = [recordedVideoUrl];
+      } else {
+        userFrames = await extractRealFramesFromVideo(recordedVideoUrl, 4);
+      }
       setIsExtractingFrames(false);
     }
     // Process user's real video frames (NEVER dummy data)
@@ -1657,7 +1695,7 @@ export const SurveyPage: React.FC = () => {
               <input
                 type="file"
                 ref={fileInputRef}
-                accept="video/*"
+                accept="video/*,image/*"
                 className="hidden"
                 onChange={handleVideoFileUpload}
               />
@@ -1670,7 +1708,7 @@ export const SurveyPage: React.FC = () => {
                 title="Upload phone or road video file directly"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>Upload Video</span>
+                <span>Upload Media</span>
               </button>
 
               {/* Save Video & Metadata Bundle Button */}
