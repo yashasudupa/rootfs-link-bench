@@ -131,9 +131,9 @@ class CitizenAI:
             }
 
         # -----------------------------------------------------------------
-        # OPTIMIZATION 2: CIVIC COMPLAINT EMAIL RESOLUTION & DISPATCH
+        # MULTIMODAL EVIDENCE COMPLAINT DISPATCH (Camera & Ground Evidence Only)
         # -----------------------------------------------------------------
-        if self.mailer.is_civic_complaint_query(message):
+        if defect_data or photo_path:
             try:
                 mailer_res = self.mailer.process_and_dispatch(
                     query=message,

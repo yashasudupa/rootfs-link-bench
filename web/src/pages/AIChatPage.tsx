@@ -109,24 +109,6 @@ export const AIChatPage: React.FC = () => {
     setPhotoPreview(null);
     setIsGenerating(true);
 
-    // Detect civic tags in query - exclude educational, tech, career roadmaps
-    const isTechOrEdu = /\b(roadmap|tutorial|python|code|developer|fullstack|learn|career|course|syllabus|salary|definition)\b/i.test(query);
-    const detections: Array<{ icon: string; label: string }> = [];
-    if (!isTechOrEdu) {
-      if (/\b(broken streetlight|dark street|lamp post|streetlight defect|ದೀಪ|लाइट)\b/i.test(query)) {
-        detections.push({ icon: '💡', label: 'Broken Streetlight' });
-      }
-      if (/\b(pothole|potholes|crater|damaged road|road cavity|ಗುಂಡಿ|गड्ढा)\b/i.test(query)) {
-        detections.push({ icon: '🕳️', label: 'Pothole / Road Hazard' });
-      }
-      if (/\b(garbage dump|trash dump|waste accumulation|ಕಸ|कचरा)\b/i.test(query)) {
-        detections.push({ icon: '🗑️', label: 'Garbage Dumping' });
-      }
-      if (/\b(water leak|drainage overflow|sewage leak|ನೀರು ಸೋರಿಕೆ|पानी लीकेज)\b/i.test(query)) {
-        detections.push({ icon: '💧', label: 'Water / Drainage Leak' });
-      }
-    }
-
     try {
       const response = await chatApi.sendMessage({
         message: query,
@@ -146,8 +128,8 @@ export const AIChatPage: React.FC = () => {
         text: '',
         isStreaming: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        detections: detections.length > 0 ? detections : undefined,
-        quickActionTitle: response.quick_action_title || (detections.length > 0 ? 'Report this on Map' : undefined),
+        detections: response.complaint_email_data ? [{ icon: '🏛️', label: 'Civic Complaint Registered' }] : undefined,
+        quickActionTitle: response.quick_action_title,
         quickActionPayload: response.quick_action_payload,
       };
 
