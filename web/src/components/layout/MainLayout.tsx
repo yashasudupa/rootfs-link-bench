@@ -12,6 +12,8 @@ import {
   Smartphone,
   FileText,
   Database,
+  ShieldCheck,
+  Building2,
 } from 'lucide-react';
 import { UrbanBottomNav } from './UrbanBottomNav';
 import { AppEntryScreen, OnboardingStep } from '../../pages/AppEntryScreen';
@@ -137,20 +139,30 @@ export const MainLayout: React.FC = () => {
       {/* ============================================================ */}
       {workspaceMode === 'EMULATOR' && (
         <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn pt-10 pb-2">
-          {/* Top Role Switcher Pill - only shown once user enters the main app */}
+          {/* Top Role Switcher Pill - Clean GovTech Architecture */}
           {entryStep === 'MAIN' && (
             <div className="absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40">
               <button
                 onClick={togglePortalRole}
-                className={`px-3.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 shadow-xl border transition-all cursor-pointer backdrop-blur-md ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2 shadow-lg border transition-all cursor-pointer backdrop-blur-md ${
                   portalRole === 'citizen'
-                    ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300 hover:bg-emerald-900'
-                    : 'bg-indigo-950/90 border-indigo-500/50 text-indigo-300 hover:bg-indigo-900'
+                    ? 'bg-slate-900/95 border-emerald-500/40 text-emerald-300 hover:bg-slate-800'
+                    : 'bg-slate-900/95 border-blue-500/40 text-blue-300 hover:bg-slate-800'
                 }`}
                 title="Click to toggle between Citizen Portal and Admin Command"
               >
-                <span>{portalRole === 'citizen' ? '🛡️ Citizen Portal' : '🏛️ Municipality Staff'}</span>
-                <span className="text-[9px] opacity-75 font-mono">⇄ SWITCH</span>
+                {portalRole === 'citizen' ? (
+                  <>
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Citizen Portal</span>
+                  </>
+                ) : (
+                  <>
+                    <Building2 className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Municipality Staff</span>
+                  </>
+                )}
+                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20">Switch Role</span>
               </button>
             </div>
           )}

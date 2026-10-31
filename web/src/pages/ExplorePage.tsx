@@ -28,6 +28,7 @@ import {
 } from '../components/explore/ThreeTwinViewer';
 import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
 import { useWallet } from '../context/WalletContext';
+import { CivicFloatingToast } from '../components/common/CivicFloatingToast';
 import { useFlagSync } from '../context/FlagSyncContext';
 import { visionApi } from '../api/visionApi';
 import { ImageAnalysisResult, CivicHazardPin } from '../types';
@@ -454,17 +455,13 @@ export const ExplorePage: React.FC = () => {
             onLocationChange={(locId) => setSelectedLocationId(locId)}
           />
 
-          {/* Success Feedback Alert Toast */}
+          {/* Standard Non-Intrusive Floating Toast */}
           {showSuccessToast && (
-            <div className="p-3 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-between shadow-xl animate-slide-down">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-100" />
-                <span>{showSuccessToast}</span>
-              </div>
-              <button onClick={() => setShowSuccessToast(null)} className="p-0.5 hover:bg-white/20 rounded">
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <CivicFloatingToast
+              message={showSuccessToast}
+              variant="success"
+              onClose={() => setShowSuccessToast(null)}
+            />
           )}
 
           {/* C. LOCALIZED CIVIC ASSETS IN STITCHED LOCATION */}

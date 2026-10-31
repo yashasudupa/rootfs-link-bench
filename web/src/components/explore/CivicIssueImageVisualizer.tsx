@@ -3,6 +3,8 @@ import {
   MapPin,
   CheckCircle2,
   AlertTriangle,
+  Trash2,
+  Wrench,
   Award,
   Sparkles,
   Camera,
@@ -22,6 +24,7 @@ import {
   RotateCw
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { CivicFloatingToast } from '../common/CivicFloatingToast';
 import { useWallet } from '../../context/WalletContext';
 import { useFlagSync } from '../../context/FlagSyncContext';
 
@@ -274,6 +277,35 @@ interface CivicIssueImageVisualizerProps {
   onSwitchTo3DTwin?: (locationId: string) => void;
 }
 
+
+const getCategoryIcon = (category: string) => {
+  switch (category) {
+    case 'garbage':
+      return <Trash2 className="w-5 h-5 text-emerald-400" />;
+    case 'manhole':
+      return <Layers className="w-5 h-5 text-teal-400" />;
+    case 'patch_work':
+      return <Wrench className="w-5 h-5 text-amber-400" />;
+    case 'pothole':
+    default:
+      return <AlertTriangle className="w-5 h-5 text-rose-400" />;
+  }
+};
+
+const getCategoryIconSmall = (category: string) => {
+  switch (category) {
+    case 'garbage':
+      return <Trash2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />;
+    case 'manhole':
+      return <Layers className="w-3.5 h-3.5 text-teal-400 shrink-0" />;
+    case 'patch_work':
+      return <Wrench className="w-3.5 h-3.5 text-amber-400 shrink-0" />;
+    case 'pothole':
+    default:
+      return <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />;
+  }
+};
+
 export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps> = ({
   onAssetVerified,
   onSwitchTo3DTwin,
@@ -428,7 +460,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
     setVerifiedMap({});
     setActiveIndex(0);
     scrollToIndex(0);
-    setToastMessage('🔄 Survey session restarted! All 9 civic defect cards are open for a fresh survey run.');
+    setToastMessage('Survey session restarted. All 9 civic defect cards reset for inspection.');
     setTimeout(() => setToastMessage(null), 4000);
   };
 
@@ -482,8 +514,8 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
       setVerifiedMap((prev) => ({ ...prev, [photo.id]: true }));
       setVerifyingId(null);
 
-      // Award 25 Karma points
-      addPoints(25);
+      // Karma (+25) unlocked after admin inspection & ticket closure
+      // addPoints(25);
 
       // Celebration Confetti
       try {
@@ -498,7 +530,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
       // Notify parent to update asset in 3D digital twin
       onAssetVerified?.(photo.assetId, photo.verifiedStatus);
 
-      setToastMessage(`🎉 Level 2 Verified! +25 Karma awarded for ${photo.title}`);
+      setToastMessage(`Field evidence corroborated for ${photo.title} (Karma pending admin closure)`);
       setTimeout(() => setToastMessage(null), 4500);
     }, 600);
   };
@@ -559,17 +591,13 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
         </div>
       </div>
 
-      {/* Toast Alert */}
+      {/* Standard Non-Intrusive Floating Toast */}
       {toastMessage && (
-        <div className="p-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-xs font-bold flex items-center justify-between shadow-xl animate-bounce">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{toastMessage}</span>
-          </div>
-          <button onClick={() => setToastMessage(null)} className="p-0.5 hover:bg-white/20 rounded">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <CivicFloatingToast
+          message={toastMessage}
+          variant="success"
+          onClose={() => setToastMessage(null)}
+        />
       )}
 
       {/* 2. HORIZONTAL STORY / CATEGORY PILLS BAR */}
@@ -587,7 +615,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   : 'bg-[#0B1528] text-slate-300 hover:text-white border-white/10 hover:border-white/20'
               }`}
             >
-              <span>{photo.iconEmoji}</span>
+              {getCategoryIconSmall(photo.category)}
               <span>{photo.categoryLabel}</span>
               {isVerified && <Check className="w-2.5 h-2.5 text-emerald-300 stroke-[3]" />}
             </button>
@@ -691,7 +719,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                         border: `1.5px solid ${photo.severityColor}`,
                       }}
                     >
-                      {photo.iconEmoji}
+                      {getCategoryIcon(photo.category)}
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-white leading-tight">
@@ -720,7 +748,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
 
                 {/* EXACT OPTION 2 TWO-LINE SPECIFICATION */}
                 <div className="space-y-2 p-3 rounded-xl bg-[#15233D] border border-white/10 text-xs">
-                  {/* Line 1: Location Line */}
+                  {/* Line 1: Location */}
                   <div className="flex items-start gap-2">
                     <MapPin className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                     <div>
@@ -733,7 +761,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                     </div>
                   </div>
 
-                  {/* Line 2: Environmental Impact Line */}
+                  {/* Line 2: Civic & Environmental Consequence */}
                   <div className="flex items-start gap-2 pt-2 border-t border-white/5">
                     <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <div>
@@ -839,30 +867,30 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                 </div>
               </div>
 
-              {/* Clean Option 2 Format: Location Line & Environmental Impact Line */}
+              {/* Clean Option 2 Format: Location & Civic & Environmental Consequence */}
               <div className="space-y-2 p-3 rounded-xl bg-[#15233D] border border-white/10 text-xs">
-                {/* Location Line */}
+                {/* Location */}
                 <div className="flex items-start gap-2">
                   <MapPin className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
-                      Location Line
+                      Location
                     </span>
                     <p className="text-[12px] font-semibold text-teal-200 leading-snug">
-                      Location: {surveyModalPhoto.locationName}
+                      {surveyModalPhoto.locationName}
                     </p>
                   </div>
                 </div>
 
-                {/* Environmental Impact Line */}
+                {/* Civic & Environmental Consequence */}
                 <div className="flex items-start gap-2 pt-2 border-t border-white/5">
                   <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <span className="text-[10px] uppercase font-bold text-amber-400 block tracking-wider">
-                      Environmental Impact Line
+                      Civic & Environmental Consequence
                     </span>
                     <p className="text-[12px] text-slate-200 leading-relaxed font-medium">
-                      Environmental Impact: {surveyModalPhoto.environmentalImpact}
+                      {surveyModalPhoto.environmentalImpact}
                     </p>
                   </div>
                 </div>

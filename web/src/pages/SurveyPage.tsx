@@ -26,6 +26,7 @@ import {
   X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { CivicFloatingToast } from '../components/common/CivicFloatingToast';
 import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
 
 interface TelemetryData {
@@ -56,6 +57,7 @@ export const SurveyPage: React.FC = () => {
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
+  const [showTelemetryDetails, setShowTelemetryDetails] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   // AnnotX AI Pipeline Execution State
@@ -299,7 +301,7 @@ export const SurveyPage: React.FC = () => {
     }
   };
 
-  // 2. Save Video & Telemetry Option
+  // 2. Save Survey Clip Option
   const handleSaveVideoAndTelemetry = () => {
     setIsVideoSaved(true);
     const telemetryBundle = {
@@ -460,56 +462,14 @@ export const SurveyPage: React.FC = () => {
 
   return (
     <div className="w-full max-w-full min-w-0 min-h-full bg-urbanSurface flex flex-col pb-32 overflow-x-hidden select-none">
-      {/* Premium Dynamic Island Telemetry HUD Toast */}
+      {/* Standard Non-Intrusive Floating Toast */}
       {toastData && (
-        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[348px] pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-top-3">
-          <div className="relative rounded-2xl bg-[#08101E]/95 backdrop-blur-xl border border-teal-400/30 p-2.5 px-3 shadow-2xl shadow-black/90 flex items-center gap-2.5 text-white overflow-hidden">
-            {/* Glowing Icon Badge */}
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-              toastData.type === 'success'
-                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300 shadow-md shadow-emerald-500/20'
-                : toastData.type === 'record'
-                ? 'bg-rose-500/20 border-rose-400/60 text-rose-300 shadow-md shadow-rose-500/20 animate-pulse'
-                : toastData.type === 'restart'
-                ? 'bg-amber-500/20 border-amber-400/60 text-amber-300 shadow-md shadow-amber-500/20'
-                : 'bg-teal-500/20 border-teal-400/60 text-teal-300 shadow-md shadow-teal-500/20'
-            }`}>
-              {toastData.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-300" />}
-              {toastData.type === 'record' && <Video className="w-5 h-5 text-rose-300" />}
-              {toastData.type === 'save' && <UploadCloud className="w-5 h-5 text-teal-300" />}
-              {toastData.type === 'restart' && <RotateCw className="w-5 h-5 text-amber-300" />}
-            </div>
-
-            {/* Content Column */}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${
-                  toastData.type === 'success' ? 'bg-emerald-400' :
-                  toastData.type === 'record' ? 'bg-rose-400 animate-ping' :
-                  toastData.type === 'restart' ? 'bg-amber-400' : 'bg-teal-400'
-                }`} />
-                <span className="text-[9px] font-mono font-black tracking-wider text-teal-300 uppercase truncate">
-                  {toastData.title}
-                </span>
-              </div>
-              <p className="text-[11.5px] font-bold text-slate-100 leading-snug mt-0.5">
-                {toastData.message}
-              </p>
-            </div>
-
-            {/* Dismiss X Button */}
-            <button
-              onClick={() => setToastData(null)}
-              className="w-6 h-6 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-400 hover:text-white transition-colors shrink-0 cursor-pointer"
-              title="Dismiss"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Glowing Accent Top Line */}
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-teal-400 to-transparent opacity-80" />
-          </div>
-        </div>
+        <CivicFloatingToast
+          title={toastData.title}
+          message={toastData.message}
+          variant={toastData.type}
+          onClose={() => setToastData(null)}
+        />
       )}
 
       {/* Top Header */}
@@ -578,10 +538,10 @@ export const SurveyPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xs font-bold tracking-wide leading-tight">
-                  Option 1: Video Capture & Save
+                  Step 1: Street Video Inspection
                 </h3>
                 <p className="text-[9px] text-teal-300/90 font-mono leading-tight">
-                  Autonomous IMU, GPS & Pose Telemetry
+                  Synchronized phone camera, GPS & motion telemetry
                 </p>
               </div>
             </div>
@@ -666,29 +626,45 @@ export const SurveyPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Top Telemetry Strip: GPS & Altitude */}
-            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between text-[9px] font-mono text-slate-200 pointer-events-none">
-              <div className="bg-black/70 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 flex items-center gap-1.5">
-                <MapPin className="w-2.5 h-2.5 text-rose-400 shrink-0" />
-                <span>GPS: {telemetry.gps.lat}, {telemetry.gps.lng}</span>
+            {/* Minimalist Top Status Pill (Non-blocking) */}
+            <div className="absolute top-2.5 left-2.5 flex items-center gap-2 text-[10px] font-mono text-white/90 pointer-events-none">
+              <div className="bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/20 flex items-center gap-1.5 shadow-sm">
+                <MapPin className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span>{telemetry.gps.lat.toFixed(4)}, {telemetry.gps.lng.toFixed(4)}</span>
                 <span className="text-slate-400">(±{telemetry.gps.accuracy}m)</span>
-              </div>
-              <div className="bg-black/70 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 text-emerald-300 font-bold">
-                ALT: {telemetry.gps.alt}m
-              </div>
-            </div>
-
-            {/* Bottom Telemetry Strip: IMU & Camera Pose */}
-            <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-[8.5px] font-mono text-slate-300 pointer-events-none">
-              <div className="bg-black/75 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 flex items-center gap-1">
-                <span className="text-amber-400 font-bold">IMU 6-AXIS:</span>
-                <span>Ax: {telemetry.imu.accelX} Ay: {telemetry.imu.accelY} m/s²</span>
-              </div>
-              <div className="bg-black/75 backdrop-blur-md px-2 py-0.5 rounded border border-white/15 text-teal-300 font-bold">
-                POSE: {telemetry.pose.heading} (P: {telemetry.pose.pitch}°)
               </div>
             </div>
           </div>
+
+          {/* Collapsible Telemetry Status Strip */}
+          <div className="bg-[#0F1D38] border-t border-white/10 px-3 py-2 flex items-center justify-between text-[11px] text-slate-300">
+            <div className="flex items-center gap-2 font-mono">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="text-white font-semibold">Live Sensors Synced</span>
+              <span className="text-slate-400 text-[10px]">• Alt: {telemetry.gps.alt}m</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowTelemetryDetails(!showTelemetryDetails)}
+              className="text-[10px] font-semibold text-teal-300 hover:text-teal-200 cursor-pointer underline flex items-center gap-1"
+            >
+              {showTelemetryDetails ? 'Hide Telemetry' : 'Telemetry HUD'}
+            </button>
+          </div>
+
+          {/* Expanded Telemetry Drawer */}
+          {showTelemetryDetails && (
+            <div className="bg-[#0A1326] border-t border-white/10 p-2.5 px-3 grid grid-cols-2 gap-2 text-[10px] font-mono text-slate-300 animate-in fade-in">
+              <div className="bg-white/5 p-2 rounded-lg border border-white/10">
+                <span className="text-amber-400 block font-bold text-[9px] uppercase">IMU 6-Axis Motion</span>
+                <span className="text-slate-200">Ax: {telemetry.imu.accelX} | Ay: {telemetry.imu.accelY} m/s²</span>
+              </div>
+              <div className="bg-white/5 p-2 rounded-lg border border-white/10">
+                <span className="text-teal-400 block font-bold text-[9px] uppercase">Camera Pose</span>
+                <span className="text-slate-200">{telemetry.pose.heading} (Pitch {telemetry.pose.pitch}°)</span>
+              </div>
+            </div>
+          )}
 
           {/* Video Controls Bar */}
           <div className="p-3 bg-[#0B1528] space-y-2.5">
@@ -711,7 +687,7 @@ export const SurveyPage: React.FC = () => {
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 fill-white" />
-                    <span>Capture Street Video</span>
+                    <span>Start Camera Recording</span>
                   </>
                 )}
               </button>
@@ -728,7 +704,7 @@ export const SurveyPage: React.FC = () => {
                 }`}
               >
                 <Save className="w-3.5 h-3.5 text-teal-300" />
-                <span>{isVideoSaved ? 'Video & Metadata Saved' : 'Save Video & Telemetry'}</span>
+                <span>{isVideoSaved ? 'Video & Metadata Saved' : 'Save Survey Clip'}</span>
               </button>
             </div>
 
@@ -772,11 +748,11 @@ export const SurveyPage: React.FC = () => {
           <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
             <div className="min-w-0 flex-1">
               <h3 className="text-xs font-bold text-urbanNavy flex items-center gap-1.5 leading-snug">
-                <span>Option 2: Ward Survey & AnnotX Pipeline</span>
+                <span>Step 2: Automated Hazard Extraction</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               </h3>
               <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
-                Live status of cloud hazard detection & digital twin sync
+                Cloud AI georeferencing and ward hazard mapping
               </p>
             </div>
             <button
@@ -805,7 +781,7 @@ export const SurveyPage: React.FC = () => {
               <>
                 <Cpu className="w-4 h-4 text-amber-300" />
                 <span>
-                  {pipelineStage === 4 ? 'Re-Trigger AnnotX AI Detection' : 'Run AnnotX Cloud Hazard Detection'}
+                  {pipelineStage === 4 ? 'Re-run Hazard Analysis' : 'Analyze Hazards via AnnotX AI'}
                 </span>
               </>
             )}

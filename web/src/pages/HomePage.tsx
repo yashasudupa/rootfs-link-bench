@@ -22,6 +22,7 @@ import {
   Building2
 } from 'lucide-react';
 import { HomeMap } from '../components/home/HomeMap';
+import { CivicFloatingToast } from '../components/common/CivicFloatingToast';
 import { useLanguage } from '../context/LanguageContext';
 import { useUserProfile } from '../context/UserProfileContext';
 import { useGrievances } from '../context/GrievanceContext';
@@ -215,12 +216,14 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden bg-urbanSurface select-none">
-      {/* Toast Alert Notification */}
+      {/* Standard Non-Intrusive Floating Toast */}
       {toastMsg && (
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-50 bg-urbanNavy text-white px-4 py-2 rounded-full text-xs font-semibold shadow-xl flex items-center gap-2 pointer-events-none animate-fade-in whitespace-nowrap">
-          <CheckCircle className="w-3.5 h-3.5 text-urbanTeal" />
-          <span>{toastMsg}</span>
-        </div>
+        <CivicFloatingToast
+          message={toastMsg}
+          variant="info"
+          duration={3000}
+          onClose={() => setToastMsg(null)}
+        />
       )}
 
       {/* ==================================================== */}

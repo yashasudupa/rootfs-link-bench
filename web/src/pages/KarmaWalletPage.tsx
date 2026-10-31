@@ -173,15 +173,15 @@ export const KarmaWalletPage: React.FC = () => {
               onClick={() => navigate('/report')}
               className="flex-1 py-2.5 rounded-full bg-urbanTeal hover:bg-urbanTealDark text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Earn +30 Pts</span>
+              <Award className="w-3.5 h-3.5" />
+              <span>Report Civic Issue</span>
             </button>
 
             <button
               onClick={() => navigate('/verify-resolution')}
               className="flex-1 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
             >
-              <span>Audit Work (+20)</span>
+              <span>Audit Repair (+20)</span>
             </button>
           </div>
         </div>

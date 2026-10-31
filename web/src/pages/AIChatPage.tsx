@@ -247,7 +247,7 @@ export const AIChatPage: React.FC = () => {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               </div>
               <div className="text-[10px] text-urbanTealDark font-semibold tracking-wider uppercase">
-                Gemini 3.8 Flash · Multilingual
+                Civic Sahayak Assistant · Multilingual
               </div>
             </div>
           </div>
@@ -432,9 +432,13 @@ export const AIChatPage: React.FC = () => {
 
         {/* Streaming Thinking Bubble */}
         {isGenerating && (
-          <div className="flex items-center gap-2 p-3 rounded-2xl bg-white border border-urbanBorder text-xs text-urbanTextSecondary max-w-xs animate-pulse">
-            <Sparkles className="w-4 h-4 text-urbanTeal animate-spin" />
-            <span>UrbanSetu AI is thinking...</span>
+          <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-urbanBorder text-xs text-slate-600 max-w-xs shadow-xs">
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce [animation-delay:-0.3s]" />
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce [animation-delay:-0.15s]" />
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce" />
+            </div>
+            <span className="text-[11.5px] font-medium text-slate-600">Sahayak is consulting ward records...</span>
           </div>
         )}
 

@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react';
 import { useFlagSync } from '../../context/FlagSyncContext';
+import { CivicFloatingToast } from '../common/CivicFloatingToast';
 
 interface TriageTicket {
   id: string;
@@ -399,7 +400,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
       window.dispatchEvent(new CustomEvent('storage'));
     } catch {}
 
-    setToastMessage(`🎉 Ticket ${ticketId} remediation verified & closed! +30 Karma reward unlocked for citizen.`);
+    setToastMessage(`Ticket ${ticketId} remediation verified & closed. +30 Karma credited to citizen.`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
@@ -512,12 +513,13 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         </div>
       </header>
 
-      {/* Toast Alert */}
+      {/* Standard Non-Intrusive Floating Toast */}
       {toastMessage && (
-        <div className="fixed top-28 left-1/2 -translate-x-1/2 z-50 bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-semibold shadow-2xl flex items-center gap-2 pointer-events-none animate-fade-in border border-emerald-400">
-          <CheckCircle2 className="w-4 h-4 text-white" />
-          <span>{toastMessage}</span>
-        </div>
+        <CivicFloatingToast
+          message={toastMessage}
+          variant="success"
+          onClose={() => setToastMessage(null)}
+        />
       )}
 
       {/* 2. INCOMING COMPLAINTS TRIAGE QUEUE */}
