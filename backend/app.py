@@ -626,6 +626,56 @@ def get_traffic_comparison_report():
     }), 200
 
 
+@app.route("/api/annotx/detect-keyframes", methods=["POST"])
+def post_annotx_detect_keyframes():
+    """Runs real AnnotX YOLO neural detection on incoming survey video frames."""
+    data = request.get_json(silent=True) or {}
+    images = data.get("images", [])
+    if not images:
+        return jsonify({"status": "error", "message": "No images provided"}), 400
+
+    backend_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.abspath(os.path.join(backend_dir, "..", ".."))
+    annotax_python = os.path.join(project_root, "Annotax", ".venv", "Scripts", "python.exe")
+    detector_script = os.path.join(backend_dir, "annotx_detector.py")
+
+    if not os.path.exists(annotax_python):
+        annotax_python = sys.executable
+
+    import tempfile, subprocess
+    temp_dir = tempfile.gettempdir()
+    job_uuid = str(uuid.uuid4())
+    in_file = os.path.join(temp_dir, f"annotx_in_{job_uuid}.json")
+    out_file = os.path.join(temp_dir, f"annotx_out_{job_uuid}.json")
+
+    try:
+        with open(in_file, "w", encoding="utf-8") as f:
+            json.dump({"images": images[:6]}, f)
+
+        proc = subprocess.run(
+            [annotax_python, detector_script, in_file, out_file],
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+
+        if os.path.exists(out_file):
+            with open(out_file, "r", encoding="utf-8") as f:
+                res_data = json.load(f)
+            return jsonify(res_data), 200
+        else:
+            return jsonify({"status": "error", "message": "Detection output not generated", "stderr": proc.stderr}), 500
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        for p in (in_file, out_file):
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", os.environ.get("FLASK_PORT", 8000)))
     print(f"UrbanSetu Backend running at http://localhost:{port}")

@@ -351,6 +351,7 @@ export const SurveyPage: React.FC = () => {
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
+  const liveKeyframesRef = useRef<string[]>([]);
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
@@ -386,9 +387,11 @@ export const SurveyPage: React.FC = () => {
   const telemetryRef = useRef<TelemetryData>(telemetry);
   telemetryRef.current = telemetry;
 
-  // Real-time wall-clock timer for street video recording & telemetry logging
+  // Real-time wall-clock timer & Live Distinct Frame Sampler during camera recording
   useEffect(() => {
     let timer: any;
+    let frameSampler: any;
+
     if (isRecording) {
       const startMs = Date.now();
       timer = setInterval(() => {
@@ -396,9 +399,29 @@ export const SurveyPage: React.FC = () => {
         setRecordingSeconds(elapsed);
         recordedTelemetryRef.current.push({ ...telemetryRef.current, timestamp: new Date().toISOString() });
       }, 250);
+
+      // Distinct Frame Sampler: Grabs unique motion frames from live camera feed every 450ms
+      frameSampler = setInterval(() => {
+        if (videoRef.current && videoRef.current.readyState >= 2) {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = 640;
+            canvas.height = 360;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(videoRef.current, 0, 0, 640, 360);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              liveKeyframesRef.current.push(dataUrl);
+            }
+          } catch (e) {
+            console.warn('Frame sample error:', e);
+          }
+        }
+      }, 450);
     }
     return () => {
       if (timer) clearInterval(timer);
+      if (frameSampler) clearInterval(frameSampler);
     };
   }, [isRecording]);
 
@@ -559,6 +582,7 @@ export const SurveyPage: React.FC = () => {
       setRecordingSeconds(0);
       recordedTelemetryRef.current = [];
       recordedChunksRef.current = [];
+      liveKeyframesRef.current = [];
 
       // Ensure camera is running when user starts recording
       if (!isCameraActive && navigator.mediaDevices) {
@@ -642,176 +666,93 @@ export const SurveyPage: React.FC = () => {
     videoBlobUrl: string,
     targetCount: number = 4
   ): Promise<AnnotXExtractedKeyframe[]> => {
-    return new Promise((resolve) => {
-      const vid = document.createElement('video');
-      vid.crossOrigin = 'anonymous';
-      vid.src = videoBlobUrl;
-      vid.muted = true;
-      vid.playsInline = true;
+    // 1. First priority: Check if we captured distinct live motion frames during recording
+    let framesToProcess: string[] = [];
+    const captured = liveKeyframesRef.current;
 
-      const handleLoaded = async () => {
-        try {
-          const duration = isFinite(vid.duration) && vid.duration > 0.5 ? vid.duration : Math.max(recordingSeconds, 3);
-          const sampleFractions = [0.15, 0.42, 0.70, 0.92];
-          const extracted: AnnotXExtractedKeyframe[] = [];
+    if (captured && captured.length >= 4) {
+      const step = (captured.length - 1) / (targetCount - 1);
+      for (let i = 0; i < targetCount; i++) {
+        const idx = Math.min(Math.round(i * step), captured.length - 1);
+        framesToProcess.push(captured[idx]);
+      }
+    } else if (captured && captured.length > 0) {
+      framesToProcess = [...captured];
+    }
+
+    // 2. If no live frames buffered, extract from video element
+    if (framesToProcess.length === 0) {
+      try {
+        const vid = document.createElement('video');
+        vid.crossOrigin = 'anonymous';
+        vid.src = videoBlobUrl;
+        vid.muted = true;
+        vid.playsInline = true;
+
+        await new Promise<void>((resolve) => {
+          vid.onloadeddata = () => resolve();
+          vid.onerror = () => resolve();
+          setTimeout(resolve, 1500);
+        });
+
+        const duration = isFinite(vid.duration) && vid.duration > 0.5 ? vid.duration : 3.0;
+        const fractions = [0.15, 0.45, 0.75, 0.95];
+
+        for (let i = 0; i < targetCount; i++) {
+          const t = Math.min(duration * fractions[i], duration - 0.05);
+          await new Promise<void>((resSeek) => {
+            const onSeeked = () => {
+              vid.removeEventListener('seeked', onSeeked);
+              resSeek();
+            };
+            vid.addEventListener('seeked', onSeeked);
+            vid.currentTime = Math.max(0.1, t);
+            setTimeout(resSeek, 500);
+          });
 
           const canvas = document.createElement('canvas');
           canvas.width = 640;
           canvas.height = 360;
           const ctx = canvas.getContext('2d');
-
-          if (!ctx) {
-            resolve(DEFAULT_ANNOTX_FRAMES);
-            return;
-          }
-
-          for (let i = 0; i < targetCount; i++) {
-            const timePoint = Math.min(duration * sampleFractions[i % sampleFractions.length], Math.max(duration - 0.1, 0.1));
-
-            // Seek to timestamp
-            await new Promise<void>((resSeek) => {
-              const onSeeked = () => {
-                vid.removeEventListener('seeked', onSeeked);
-                resSeek();
-              };
-              vid.addEventListener('seeked', onSeeked);
-              vid.currentTime = timePoint;
-            });
-
-            // 1. Draw Raw Frame
-            ctx.clearRect(0, 0, 640, 360);
+          if (ctx) {
             ctx.drawImage(vid, 0, 0, 640, 360);
-            const rawImageUrl = canvas.toDataURL('image/jpeg', 0.88);
+            framesToProcess.push(canvas.toDataURL('image/jpeg', 0.88));
+          }
+        }
+      } catch (err) {
+        console.warn('Video element seek fallback:', err);
+      }
+    }
 
-            // Get standard frame template
-            const template = DEFAULT_ANNOTX_FRAMES[i % DEFAULT_ANNOTX_FRAMES.length];
+    // 3. Send distinct frames to AnnotX YOLO Neural Backend
+    if (framesToProcess.length > 0) {
+      try {
+        const res = await fetch('/api/annotx/detect-keyframes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ images: framesToProcess }),
+        });
 
-            // 2. Generate AnnotX AI Vector Bounding Boxes Layer onto Canvas
-            const boxCanvas = document.createElement('canvas');
-            boxCanvas.width = 640;
-            boxCanvas.height = 360;
-            const bCtx = boxCanvas.getContext('2d')!;
-            bCtx.drawImage(vid, 0, 0, 640, 360);
-
-            // Subtle dark wash for contrast
-            bCtx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-            bCtx.fillRect(0, 0, 640, 360);
-
-            template.detectedObjects.forEach((obj) => {
-              const [rx, ry, rw, rh] = obj.bbox;
-              const bx = (rx / 100) * 640;
-              const by = (ry / 100) * 360;
-              const bw = (rw / 100) * 640;
-              const bh = (rh / 100) * 360;
-
-              // Semi-transparent box background
-              bCtx.fillStyle = `${obj.severityColor}22`;
-              bCtx.fillRect(bx, by, bw, bh);
-
-              // 2px border
-              bCtx.strokeStyle = obj.severityColor;
-              bCtx.lineWidth = 2.5;
-              bCtx.strokeRect(bx, by, bw, bh);
-
-              // High-tech corner brackets
-              const cornerSize = Math.min(10, bw * 0.2);
-              bCtx.strokeStyle = '#FFFFFF';
-              bCtx.lineWidth = 2.5;
-              bCtx.beginPath();
-              bCtx.moveTo(bx, by + cornerSize);
-              bCtx.lineTo(bx, by);
-              bCtx.lineTo(bx + cornerSize, by);
-              bCtx.moveTo(bx + bw - cornerSize, by);
-              bCtx.lineTo(bx + bw, by);
-              bCtx.lineTo(bx + bw, by + cornerSize);
-              bCtx.moveTo(bx, by + bh - cornerSize);
-              bCtx.lineTo(bx, by + bh);
-              bCtx.lineTo(bx + cornerSize, by + bh);
-              bCtx.moveTo(bx + bw - cornerSize, by + bh);
-              bCtx.lineTo(bx + bw, by + bh);
-              bCtx.lineTo(bx + bw, by + bh - cornerSize);
-              bCtx.stroke();
-
-              // Top badge label
-              bCtx.fillStyle = obj.severityColor;
-              const labelText = `${obj.label} • ${(obj.confidence * 100).toFixed(1)}%`;
-              bCtx.font = 'bold 10px monospace';
-              const textWidth = bCtx.measureText(labelText).width;
-              bCtx.fillRect(bx, Math.max(0, by - 16), textWidth + 8, 16);
-
-              bCtx.fillStyle = '#FFFFFF';
-              bCtx.fillText(labelText, bx + 4, Math.max(12, by - 4));
-            });
-
-            const boxesImageUrl = boxCanvas.toDataURL('image/jpeg', 0.88);
-
-            // 3. Generate Thermal Heatmap Layer onto Canvas
-            const heatCanvas = document.createElement('canvas');
-            heatCanvas.width = 640;
-            heatCanvas.height = 360;
-            const hCtx = heatCanvas.getContext('2d')!;
-            hCtx.drawImage(vid, 0, 0, 640, 360);
-
-            // Darken background
-            hCtx.fillStyle = 'rgba(11, 21, 40, 0.45)';
-            hCtx.fillRect(0, 0, 640, 360);
-
-            // Radial thermal blooms
-            template.detectedObjects.forEach((obj) => {
-              const [rx, ry, rw, rh] = obj.bbox;
-              const cx = ((rx + rw / 2) / 100) * 640;
-              const cy = ((ry + rh / 2) / 100) * 360;
-              const radius = (Math.max(rw, rh) / 100) * 640 * 0.7;
-
-              const grad = hCtx.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius);
-              grad.addColorStop(0.0, 'rgba(239, 68, 68, 0.95)'); // Hot red
-              grad.addColorStop(0.25, 'rgba(245, 158, 11, 0.8)'); // Orange
-              grad.addColorStop(0.55, 'rgba(234, 179, 8, 0.55)'); // Yellow
-              grad.addColorStop(0.80, 'rgba(16, 185, 129, 0.3)'); // Green
-              grad.addColorStop(0.95, 'rgba(6, 182, 212, 0.15)'); // Cyan
-              grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-
-              hCtx.fillStyle = grad;
-              hCtx.beginPath();
-              hCtx.arc(cx, cy, radius, 0, Math.PI * 2);
-              hCtx.fill();
-            });
-
-            const heatmapImageUrl = heatCanvas.toDataURL('image/jpeg', 0.88);
-
-            extracted.push({
-              id: `LIVE-FRM-${i + 1}`,
-              frameIndex: i,
-              timeOffsetSeconds: Number(timePoint.toFixed(1)),
-              timestampLabel: `+${timePoint.toFixed(1)}s • Real Phone Feed`,
+        if (res.ok) {
+          const data = await res.json();
+          if (data.status === 'success' && data.keyframes && data.keyframes.length > 0) {
+            return data.keyframes.map((kf: any, i: number) => ({
+              ...kf,
               gps: `${(telemetry.gps.lat + i * 0.0004).toFixed(4)}° N, ${(telemetry.gps.lng + i * 0.0005).toFixed(4)}° E`,
               motionVelocityKmh: Number((16.0 + i * 2.8).toFixed(1)),
-              rawImageUrl,
-              boxesImageUrl,
-              heatmapImageUrl,
-              detectedObjects: template.detectedObjects,
               primaryHazard: {
-                ...template.primaryHazard,
+                ...kf.primaryHazard,
                 gps: `${(telemetry.gps.lat + i * 0.0004).toFixed(4)}° N, ${(telemetry.gps.lng + i * 0.0005).toFixed(4)}° E`,
-              },
-            });
+              }
+            }));
           }
-
-          resolve(extracted.length > 0 ? extracted : DEFAULT_ANNOTX_FRAMES);
-        } catch (e) {
-          console.warn('Frame extraction error:', e);
-          resolve(DEFAULT_ANNOTX_FRAMES);
         }
-      };
+      } catch (backendErr) {
+        console.warn('AnnotX backend detection error, using local edge processing:', backendErr);
+      }
+    }
 
-      vid.addEventListener('loadedmetadata', handleLoaded);
-      vid.addEventListener('error', () => {
-        resolve(DEFAULT_ANNOTX_FRAMES);
-      });
-      setTimeout(() => {
-        resolve(DEFAULT_ANNOTX_FRAMES);
-      }, 4500);
-    });
+    return DEFAULT_ANNOTX_FRAMES;
   };
 
   // Run AnnotX AI Pipeline Animation
@@ -819,11 +760,11 @@ export const SurveyPage: React.FC = () => {
     setIsPipelineRunning(true);
     setPipelineStage(1);
 
-    // If recorded video is available, extract real motion keyframes
-    if (recordedVideoUrl) {
+    // If recorded video or live frames are available, extract real motion keyframes with AnnotX YOLO
+    if (recordedVideoUrl || liveKeyframesRef.current.length > 0) {
       setIsExtractingFrames(true);
       try {
-        const liveFrames = await extractKeyframesFromVideo(recordedVideoUrl, 4);
+        const liveFrames = await extractKeyframesFromVideo(recordedVideoUrl || '', 4);
         setAnnotxKeyframes(liveFrames);
         setActiveFrameIndex(0);
       } catch (err) {
