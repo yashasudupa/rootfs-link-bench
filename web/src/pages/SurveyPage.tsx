@@ -36,6 +36,75 @@ interface TelemetryData {
   timestamp: string;
 }
 
+
+interface AnnotXOutputHazard {
+  id: string;
+  title: string;
+  category: string;
+  categoryBadge: string;
+  severity: string;
+  severityColor: string;
+  confidence: string;
+  anomalyScore: string;
+  dimension: string;
+  location: string;
+  gps: string;
+  description: string;
+  boxesImage: string;
+  heatmapImage: string;
+}
+
+const ANNOTX_OUTPUT_HAZARDS: AnnotXOutputHazard[] = [
+  {
+    id: 'ANX-HAZ-001',
+    title: 'Carriageway Cavitation & Asphalt Fracturing',
+    category: 'Pothole Defect',
+    categoryBadge: 'ROAD INFRASTRUCTURE',
+    severity: 'Critical • P1',
+    severityColor: '#EF4444',
+    confidence: '96.4%',
+    anomalyScore: '0.84',
+    dimension: 'Cavitation Depth: 7.2 cm • Area: 0.85 m²',
+    location: '100ft Road Corridor, Ward 112, Indiranagar',
+    gps: '12.9789° N, 77.6415° E',
+    description: 'Autonomous AnnotX photogrammetry detected 7.2cm deep roadway cavitation along lane 2. Severe impact hazard for two-wheelers.',
+    boxesImage: '/assets/annotx/Potholes_boxes.jpg',
+    heatmapImage: '/assets/annotx/Potholes_heatmap.jpg',
+  },
+  {
+    id: 'ANX-HAZ-002',
+    title: 'Manhole Collar Displacement & Runoff Stagnation',
+    category: 'Drainage Hazard',
+    categoryBadge: 'UNDERGROUND UTILITY',
+    severity: 'High • P2',
+    severityColor: '#F59E0B',
+    confidence: '92.1%',
+    anomalyScore: '0.78',
+    dimension: 'Rim Elevation Offset: +2.5 cm',
+    location: '11th Main Road, Ward 112, Bengaluru',
+    gps: '12.9799° N, 77.6427° E',
+    description: 'Cast-iron inspection chamber protruding +2.5cm with wastewater backflow. Requires collar re-seating and asphalt blending.',
+    boxesImage: '/assets/annotx/Infrastructure_boxes.jpg',
+    heatmapImage: '/assets/annotx/Infrastructure_heatmap.jpg',
+  },
+  {
+    id: 'ANX-HAZ-003',
+    title: 'Sidewalk Solid Waste Leachate Blackspot',
+    category: 'Sanitation Hazard',
+    categoryBadge: 'PUBLIC HEALTH',
+    severity: 'Moderate • P2',
+    severityColor: '#10B981',
+    confidence: '88.7%',
+    anomalyScore: '0.71',
+    dimension: 'Volume Estimate: 1.4 m³',
+    location: '12th Main Crossroad, Ward 112, Bengaluru',
+    gps: '12.9781° N, 77.6408° E',
+    description: 'Accumulation of mixed municipal solid waste encroaching carriageway shoulder and blocking pedestrian access.',
+    boxesImage: '/assets/annotx/Pollution_boxes.jpg',
+    heatmapImage: '/assets/annotx/Pollution_heatmap.jpg',
+  },
+];
+
 export const SurveyPage: React.FC = () => {
   const navigate = useNavigate();
 
@@ -58,6 +127,9 @@ export const SurveyPage: React.FC = () => {
   const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
   const [showTelemetryDetails, setShowTelemetryDetails] = useState<boolean>(false);
+  const [annotxViewMode, setAnnotxViewMode] = useState<'boxes' | 'heatmap'>('boxes');
+  const [selectedAnnotxHazard, setSelectedAnnotxHazard] = useState<number>(0);
+
   const [cameraError, setCameraError] = useState<string | null>(null);
 
   // AnnotX AI Pipeline Execution State
@@ -888,7 +960,7 @@ export const SurveyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/')}
-              className="py-2 px-2.5 rounded-xl bg-urbanSurface hover:bg-slate-100 text-urbanNavy border border-urbanBorder text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs"
+              className="py-2 px-2.5 rounded-xl bg-urbanSurface hover:bg-slate-100 text-urbanNavy border border-urbanBorder text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5 text-emerald-600" />
               <span>Inspect 2D Map</span>
@@ -896,13 +968,199 @@ export const SurveyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/explore')}
-              className="py-2 px-2.5 rounded-xl bg-urbanNavy hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs"
+              className="py-2 px-2.5 rounded-xl bg-urbanNavy hover:bg-slate-800 text-white text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-xs cursor-pointer"
             >
               <Box className="w-3.5 h-3.5 text-amber-300" />
               <span>Inspect 3D Twin</span>
             </button>
           </div>
         </div>
+
+        {/* ==================================================== */}
+        {/* ANNOTX AI HAZARD ANALYTICS OUTPUT STUDIO (LIVE OUTPUT) */}
+        {/* ==================================================== */}
+        {pipelineStage >= 2 && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3.5 animate-in fade-in slide-in-from-bottom-2">
+            {/* Header: Engine Title & Active Model */}
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 font-bold shrink-0">
+                  <Cpu className="w-4 h-4 text-emerald-600" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-xs font-bold text-slate-900 tracking-tight">
+                      AnnotX AI Hazard Analytics Output
+                    </h3>
+                    <span className="text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 uppercase">
+                      OUTPUT LIVE
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-mono truncate">
+                    Job ID: #ANX-JOB-9102 • YOLOv8-World + Semantic Mask Engine
+                  </p>
+                </div>
+              </div>
+
+              {/* View Switcher: Bounding Boxes vs Heatmap */}
+              <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-[10px] font-bold shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setAnnotxViewMode('boxes')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    annotxViewMode === 'boxes'
+                      ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  AI Boxes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnnotxViewMode('heatmap')}
+                  className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                    annotxViewMode === 'heatmap'
+                      ? 'bg-white text-slate-900 shadow-2xs font-extrabold'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  Heatmap
+                </button>
+              </div>
+            </div>
+
+            {/* Visual Frame Output Viewer with AI Anomaly Visualizations */}
+            <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner group">
+              <img
+                src={
+                  annotxViewMode === 'boxes'
+                    ? ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].boxesImage
+                    : ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].heatmapImage
+                }
+                alt={ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].title}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
+              />
+
+              {/* Top-Left Tag: Detection Method */}
+              <div className="absolute top-2.5 left-2.5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[9.5px] font-mono text-white flex items-center gap-1.5 border border-white/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-bold">
+                  {annotxViewMode === 'boxes' ? 'BOUNDING BOX CLUSTER' : 'THERMAL DENSITY MAP'}
+                </span>
+                <span className="text-slate-400 font-normal">
+                  ({ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].category})
+                </span>
+              </div>
+
+              {/* Top-Right Badge: AI Confidence & Anomaly Score */}
+              <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                <span className="bg-emerald-500/90 backdrop-blur-md px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-white shadow-xs">
+                  CONF: {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].confidence}
+                </span>
+                <span className="bg-amber-500/90 backdrop-blur-md px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-slate-950 shadow-xs">
+                  ANOMALY: {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].anomalyScore}
+                </span>
+              </div>
+
+              {/* Bottom Strip: Georeferenced GPS & Dimension Metrics */}
+              <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-black/85 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/15 flex items-center justify-between text-[10px] font-mono text-slate-200">
+                <div className="flex items-center gap-1.5 truncate">
+                  <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span className="truncate">{ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].gps}</span>
+                </div>
+                <div className="text-emerald-400 font-bold shrink-0 ml-2">
+                  {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].dimension.split('•')[0]}
+                </div>
+              </div>
+            </div>
+
+            {/* Defect Selector Pills Carousel */}
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
+              {ANNOTX_OUTPUT_HAZARDS.map((haz, idx) => {
+                const isSelected = idx === selectedAnnotxHazard;
+                return (
+                  <button
+                    key={haz.id}
+                    type="button"
+                    onClick={() => setSelectedAnnotxHazard(idx)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10.5px] font-bold transition-all cursor-pointer shrink-0 border ${
+                      isSelected
+                        ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                        : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border-slate-200'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: haz.severityColor }}
+                    />
+                    <span>{haz.category}</span>
+                    <span className="text-[9.5px] opacity-70 font-mono">#{idx + 1}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Structured Detection Analytics Card */}
+            <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl space-y-2 text-xs">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h4 className="font-bold text-slate-900 leading-snug">
+                    {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].title}
+                  </h4>
+                  <p className="text-[10px] text-slate-500 font-mono mt-0.5">
+                    {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].location}
+                  </p>
+                </div>
+                <span
+                  className="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase text-white shrink-0 shadow-2xs"
+                  style={{ backgroundColor: ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].severityColor }}
+                >
+                  {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].severity}
+                </span>
+              </div>
+
+              <p className="text-[11px] text-slate-600 leading-relaxed font-normal">
+                {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].description}
+              </p>
+
+              {/* 4-Stat Grid: Key Engineering Diagnostics */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-200/60 text-center">
+                <div className="bg-white p-2 rounded-lg border border-slate-200/80">
+                  <span className="text-[8.5px] uppercase font-bold text-slate-400 block font-mono">AI Confidence</span>
+                  <span className="text-xs font-bold text-emerald-600 font-mono">
+                    {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].confidence}
+                  </span>
+                </div>
+                <div className="bg-white p-2 rounded-lg border border-slate-200/80">
+                  <span className="text-[8.5px] uppercase font-bold text-slate-400 block font-mono">Anomaly Score</span>
+                  <span className="text-xs font-bold text-amber-600 font-mono">
+                    {ANNOTX_OUTPUT_HAZARDS[selectedAnnotxHazard].anomalyScore}
+                  </span>
+                </div>
+                <div className="bg-white p-2 rounded-lg border border-slate-200/80">
+                  <span className="text-[8.5px] uppercase font-bold text-slate-400 block font-mono">Candidates Evaluated</span>
+                  <span className="text-xs font-bold text-slate-800 font-mono">47 ROIs</span>
+                </div>
+                <div className="bg-white p-2 rounded-lg border border-slate-200/80">
+                  <span className="text-[8.5px] uppercase font-bold text-slate-400 block font-mono">BBMP Sakala SLA</span>
+                  <span className="text-xs font-bold text-rose-600 font-mono">48 Hours</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Direct Workflow Navigation from AnnotX Output */}
+            <div className="pt-0.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/track')}
+                className="flex-1 py-2 px-3 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              >
+                <FileCheck className="w-3.5 h-3.5" />
+                <span>Open in Municipal Triage Queue ➔</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* ==================================================== */}
         {/* GROUND TRUTH CIVIC DEFECT CORROBORATION GALLERY     */}
