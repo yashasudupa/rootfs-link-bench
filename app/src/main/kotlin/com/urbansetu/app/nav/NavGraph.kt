@@ -1,5 +1,7 @@
 package com.urbansetu.app.nav
 
+import com.urbansetu.app.survey.SurveyScreen
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ sealed class Route(val r: String) {
     object Tracking : Route("tracking")
     object ReportHazard : Route("report_hazard")
     object Welfare : Route("welfare")
+    object Survey : Route("survey")
     object Wallet : Route("wallet")
     object VerifyResolution : Route("verify_resolution")
     object Profile : Route("profile")
@@ -127,6 +130,15 @@ fun NavGraph(
                 onDismiss = { navController.popBackStack() },
                 onTrackProgress = { _ -> navController.navigate(Route.Tracking.r) },
                 onFinishToHome = { navController.navigate(Route.Home.r) }
+            )
+        }
+
+        // ADMIN WARD SURVEY & TELEMETRY STUDIO
+        composable(Route.Survey.r) {
+            SurveyScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToMap = { navController.navigate(Route.Home.r) },
+                onNavigateToTwin = { navController.navigate(Route.Explore.r) }
             )
         }
 

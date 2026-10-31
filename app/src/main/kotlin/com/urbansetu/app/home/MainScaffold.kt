@@ -33,6 +33,7 @@ fun MainScaffold(startRoute: String = Route.Home.r) {
                         Route.Home.r -> "home"
                         Route.Explore.r, Route.Map.r, Route.DigitalTwin.r -> "explore"
                         Route.Tracking.r -> "track"
+                        Route.Survey.r -> "survey"
                         Route.Welfare.r, Route.Wallet.r -> "welfare"
                         else -> ""
                     },
@@ -60,6 +61,16 @@ fun MainScaffold(startRoute: String = Route.Home.r) {
                             "track" -> {
                                 if (currentDestination != Route.Tracking.r) {
                                     nav.navigate(Route.Tracking.r) {
+                                        popUpTo(nav.graph.startDestinationId) {
+                                            inclusive = false
+                                        }
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                            "survey" -> {
+                                if (currentDestination != Route.Survey.r) {
+                                    nav.navigate(Route.Survey.r) {
                                         popUpTo(nav.graph.startDestinationId) {
                                             inclusive = false
                                         }

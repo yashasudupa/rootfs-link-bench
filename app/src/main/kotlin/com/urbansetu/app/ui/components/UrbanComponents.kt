@@ -387,8 +387,8 @@ fun UrbanBottomNavBar(
                     UrbanNavItem(
                         label = "Surveys",
                         icon = Icons.Default.Assessment,
-                        isSelected = currentRoute == "welfare",
-                        onClick = { onNavigate("welfare") }
+                        isSelected = currentRoute == "survey",
+                        onClick = { onNavigate("survey") }
                     )
                 } else {
                     // Citizen Tab 1: HOME
