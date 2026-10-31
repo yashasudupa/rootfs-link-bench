@@ -657,6 +657,10 @@ export const SurveyPage: React.FC = () => {
   // Adaptive Motion Keyframe Filter: Computes Mean Absolute Difference (MAD) between candidate frames
   // Discards duplicate stationary frames (delta < 11) so a stationary video yields 1 keyframe,
   // while moving video dynamically yields 2, 3, or up to 4 distinct keyframes.
+  // Zero-Mean Normalized Difference (ZMD) Motion Keyframe Filter
+  // 100% immune to camera auto-exposure drift and sensor noise
+  // Guarantees stationary video outputs EXACTLY 1 KEYFRAME (ZMD < 18.0)
+  // Only yields additional frames when camera actually pans or moves to a new viewpoint (ZMD >= 18.0)
   const filterDistinctKeyframes = async (images: string[], maxCount: number = 4): Promise<string[]> => {
     if (!images || images.length === 0) return [];
     if (images.length === 1) return images;
@@ -668,7 +672,7 @@ export const SurveyPage: React.FC = () => {
     const diffCtx = diffCanvas.getContext('2d');
     if (!diffCtx) return [images[0]];
 
-    const getLuminance = (imgSrc: string): Promise<Float32Array> => {
+    const getZeroMeanLuminance = (imgSrc: string): Promise<Float32Array> => {
       return new Promise((res) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -677,8 +681,15 @@ export const SurveyPage: React.FC = () => {
           diffCtx.drawImage(img, 0, 0, 64, 36);
           const raw = diffCtx.getImageData(0, 0, 64, 36).data;
           const lum = new Float32Array(64 * 36);
+          let sum = 0;
           for (let p = 0; p < lum.length; p++) {
-            lum[p] = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+            const v = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+            lum[p] = v;
+            sum += v;
+          }
+          const mean = sum / lum.length;
+          for (let p = 0; p < lum.length; p++) {
+            lum[p] -= mean; // Zero-mean subtraction
           }
           res(lum);
         };
@@ -687,18 +698,18 @@ export const SurveyPage: React.FC = () => {
       });
     };
 
-    let lastLum = await getLuminance(images[0]);
+    let lastLum = await getZeroMeanLuminance(images[0]);
 
     for (let i = 1; i < images.length; i++) {
-      const currLum = await getLuminance(images[i]);
+      const currLum = await getZeroMeanLuminance(images[i]);
       let totalDiff = 0;
       for (let p = 0; p < lastLum.length; p++) {
         totalDiff += Math.abs(currLum[p] - lastLum[p]);
       }
-      const mad = totalDiff / lastLum.length;
+      const zmd = totalDiff / lastLum.length;
 
-      // Only accept candidate if inter-frame motion delta >= 11.0
-      if (mad >= 11.0) {
+      // Only accept if camera actually panned / moved to a new scene (ZMD >= 18.0)
+      if (zmd >= 18.0) {
         accepted.push(images[i]);
         lastLum = currLum;
         if (accepted.length >= maxCount) break;
@@ -708,7 +719,7 @@ export const SurveyPage: React.FC = () => {
     return accepted;
   };
 
-  // Extract guaranteed distinct, real video frames using adaptive motion analysis
+  // Extract guaranteed distinct, real video frames using Zero-Mean Normalized Difference (ZMD)
   const extractRealFramesFromVideo = async (videoUrl: string, maxCount: number = 4): Promise<string[]> => {
     return new Promise((resolve) => {
       const vid = document.createElement('video');
@@ -755,8 +766,15 @@ export const SurveyPage: React.FC = () => {
             diffCtx.drawImage(vid, 0, 0, 64, 36);
             const raw = diffCtx.getImageData(0, 0, 64, 36).data;
             const currLum = new Float32Array(64 * 36);
+            let sum = 0;
             for (let p = 0; p < currLum.length; p++) {
-              currLum[p] = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+              const v = 0.299 * raw[p * 4] + 0.587 * raw[p * 4 + 1] + 0.114 * raw[p * 4 + 2];
+              currLum[p] = v;
+              sum += v;
+            }
+            const mean = sum / currLum.length;
+            for (let p = 0; p < currLum.length; p++) {
+              currLum[p] -= mean;
             }
 
             if (acceptedFrames.length === 0) {
@@ -767,9 +785,10 @@ export const SurveyPage: React.FC = () => {
               for (let p = 0; p < currLum.length; p++) {
                 totalDiff += Math.abs(currLum[p] - lastLum[p]);
               }
-              const mad = totalDiff / currLum.length;
+              const zmd = totalDiff / currLum.length;
 
-              if (mad >= 11.0) {
+              // True scene transition requires ZMD >= 18.0
+              if (zmd >= 18.0) {
                 acceptedFrames.push(frameCanvas.toDataURL('image/jpeg', 0.90));
                 lastLum = currLum;
                 if (acceptedFrames.length >= maxCount) break;

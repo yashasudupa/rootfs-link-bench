@@ -5,44 +5,76 @@ import base64
 import io
 import cv2
 import numpy as np
-from PIL import Image
 
-# Add Annotax root to path if needed
 current_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.abspath(os.path.join(current_dir, "..", ".."))
 annotax_dir = os.path.join(project_root, "Annotax")
 
-# Load YOLO model
-model_path = os.path.join(annotax_dir, "weights", "yolov8n-seg.pt")
-if not os.path.exists(model_path):
-    model_path = os.path.join(annotax_dir, "yolov8n-seg.pt")
+# Load primary YOLOv8 segmenter model
+model_seg_path = os.path.join(annotax_dir, "weights", "yolov8n-seg.pt")
+if not os.path.exists(model_seg_path):
+    model_seg_path = os.path.join(annotax_dir, "yolov8n-seg.pt")
+
+# Load secondary YOLOv8-world model for open-vocabulary detection (cabinets, shelves, etc.)
+model_world_path = os.path.join(annotax_dir, "weights", "yolov8s-world.pt")
 
 try:
     from ultralytics import YOLO
-    model = YOLO(model_path)
-    print(f"[AnnotX] YOLOv8 neural model loaded successfully from {model_path}", file=sys.stderr)
+    model_seg = YOLO(model_seg_path)
+    print(f"[AnnotX] YOLOv8-seg model loaded from {model_seg_path}", file=sys.stderr)
 except Exception as e:
-    model = None
-    print(f"[AnnotX-ERR] Failed to load YOLO: {e}", file=sys.stderr)
+    model_seg = None
+    print(f"[AnnotX-ERR] Failed to load YOLOv8-seg: {e}", file=sys.stderr)
 
-# Realistic mapping for real-world computer vision detection
+try:
+    from ultralytics import YOLO
+    if os.path.exists(model_world_path):
+        model_world = YOLO(model_world_path)
+        model_world.set_classes([
+            "person", "face", "clothing", "jacket", "shirt",
+            "cabinet", "wardrobe", "shelf", "mirror", "door",
+            "bag", "backpack", "box", "chair", "table", "lamp", "bottle", "cup", "pothole"
+        ])
+        print(f"[AnnotX] YOLOv8-World open-vocabulary model loaded from {model_world_path}", file=sys.stderr)
+    else:
+        model_world = None
+except Exception as e:
+    model_world = None
+    print(f"[AnnotX-ERR] Failed to load YOLO-World: {e}", file=sys.stderr)
+
 CLASS_CIVIC_MAPPING = {
     "person": {"label": "Survey Operator / Person", "category": "OPERATOR_SURVEY", "severity": "Attention", "color": "#06B6D4"},
+    "face": {"label": "Survey Operator (Facial ROI)", "category": "OPERATOR_SURVEY", "severity": "Attention", "color": "#06B6D4"},
+    "refrigerator": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
+    "cabinet": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
+    "wardrobe": {"label": "Storage Cabinet / Wardrobe", "category": "STRUCTURE", "severity": "Low", "color": "#F59E0B"},
+    "shelf": {"label": "Shelving / Overhead Rack", "category": "STRUCTURE", "severity": "Low", "color": "#06B6D4"},
+    "mirror": {"label": "Reflective Mirror Panel", "category": "STRUCTURE", "severity": "Low", "color": "#06B6D4"},
+    "door": {"label": "Access Doorway", "category": "STRUCTURE", "severity": "Low", "color": "#10B981"},
+    "clothing": {"label": "Apparel / Hanging Garment", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
+    "jacket": {"label": "Apparel / Hanging Garment", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
+    "shirt": {"label": "Apparel / Shirt", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
+    "bag": {"label": "Personal Bag / Parcel", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
+    "backpack": {"label": "Personal Backpack", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#10B981"},
+    "box": {"label": "Container / Packaging Box", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#F59E0B"},
+    "chair": {"label": "Seating / Chair", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
+    "couch": {"label": "Lounge / Seating Surface", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
+    "table": {"label": "Work Surface / Desk", "category": "FURNITURE", "severity": "Low", "color": "#10B981"},
+    "bottle": {"label": "Container / Bottle", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#EF4444"},
+    "cup": {"label": "Drinking Vessel / Cup", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#F59E0B"},
+    "book": {"label": "Reading Material / Manual", "category": "OBJECT_DETECTION", "severity": "Low", "color": "#06B6D4"},
+    "cell phone": {"label": "Survey Telemetry Instrument", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
+    "laptop": {"label": "Computing Node / Workstation", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
+    "tv": {"label": "Display Monitor / Screen", "category": "TELEMETRY", "severity": "Low", "color": "#06B6D4"},
+    "pothole": {"label": "Road Surface Cavity (Pothole Defect)", "category": "ROAD_SURFACE", "severity": "Critical", "color": "#EF4444"},
     "car": {"label": "Transit Vehicle (Car)", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#10B981"},
     "motorcycle": {"label": "Two-Wheeler Traffic Flow", "category": "TRAFFIC_FLOW", "severity": "Moderate", "color": "#F59E0B"},
-    "bus": {"label": "Public Transit Bus Incursion", "category": "TRANSIT_PRIORITY", "severity": "Moderate", "color": "#2563EB"},
+    "bus": {"label": "Public Transit Bus", "category": "TRANSIT_PRIORITY", "severity": "Moderate", "color": "#2563EB"},
     "truck": {"label": "Commercial Logistics Vehicle", "category": "CORRIDOR_SAFETY", "severity": "High", "color": "#F59E0B"},
     "bicycle": {"label": "Cyclist / Active Mobility", "category": "PEDESTRIAN_ACCESS", "severity": "Attention", "color": "#06B6D4"},
     "traffic light": {"label": "Corridor Signal Luminaire", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#10B981"},
     "fire hydrant": {"label": "Municipal Hydrant Fixture", "category": "UTILITY", "severity": "Low", "color": "#06B6D4"},
     "stop sign": {"label": "Regulatory Traffic Sign", "category": "INFRASTRUCTURE", "severity": "Low", "color": "#10B981"},
-    "bottle": {"label": "Carriageway Debris / Litter", "category": "SOLID_WASTE", "severity": "Moderate", "color": "#EF4444"},
-    "chair": {"label": "Footpath Obstacle / Furniture", "category": "ENCROACHMENT", "severity": "High", "color": "#F59E0B"},
-    "couch": {"label": "Sidewalk Encroachment / Waste", "category": "ENCROACHMENT", "severity": "High", "color": "#EF4444"},
-    "backpack": {"label": "Corridor Parcel / Bag Object", "category": "CIVIC_SURVEY", "severity": "Low", "color": "#06B6D4"},
-    "cell phone": {"label": "Survey Telemetry Instrument", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
-    "laptop": {"label": "Survey Workstation / Computing Node", "category": "TELEMETRY", "severity": "Low", "color": "#10B981"},
-    "cup": {"label": "Corridor Litter / Cup", "category": "SOLID_WASTE", "severity": "Low", "color": "#F59E0B"},
 }
 
 def decode_image_base64(b64_str):
@@ -59,82 +91,92 @@ def encode_image_base64(img_bgr):
 
 def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Real Device Geolocation"):
     h, w, _ = img_bgr.shape
-    detected_objects = []
+    raw_detections = []
 
-    if model is not None:
+    # 1. Predict with primary YOLOv8-seg model
+    if model_seg is not None:
         try:
-            results = model.predict(img_bgr, verbose=False, conf=0.32, iou=0.40)[0]
-            boxes = results.boxes
-            # Perform NMS deduplication to keep single highest-confidence box per object instance
-            kept_boxes = []
-            for b in boxes:
+            res_seg = model_seg.predict(img_bgr, verbose=False, conf=0.18, iou=0.40)[0]
+            for b in res_seg.boxes:
                 cls_id = int(b.cls[0])
+                cls_name = model_seg.names[cls_id]
                 conf = float(b.conf[0])
                 x1, y1, x2, y2 = b.xyxy[0].tolist()
-                
-                # Check overlap with already kept boxes of same class
-                duplicate = False
-                for kb in kept_boxes:
-                    if kb['cls_id'] == cls_id:
-                        # compute IoU
-                        xx1 = max(x1, kb['x1'])
-                        yy1 = max(y1, kb['y1'])
-                        xx2 = min(x2, kb['x2'])
-                        yy2 = min(y2, kb['y2'])
-                        w_inter = max(0.0, xx2 - xx1)
-                        h_inter = max(0.0, yy2 - yy1)
-                        inter = w_inter * h_inter
-                        area1 = (x2 - x1) * (y2 - y1)
-                        area2 = (kb['x2'] - kb['x1']) * (kb['y2'] - kb['y1'])
-                        union = area1 + area2 - inter
-                        iou = inter / union if union > 0 else 0
-                        if iou > 0.35:
-                            duplicate = True
-                            break
-                if not duplicate:
-                    kept_boxes.append({'cls_id': cls_id, 'conf': conf, 'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2})
-
-            for i, kb in enumerate(kept_boxes):
-                cls_id = kb['cls_id']
-                cls_name = model.names[cls_id]
-                conf = kb['conf']
-                x1, y1, x2, y2 = kb['x1'], kb['y1'], kb['x2'], kb['y2']
-                rx = (x1 / w) * 100.0
-                ry = (y1 / h) * 100.0
-                rw = ((x2 - x1) / w) * 100.0
-                rh = ((y2 - y1) / h) * 100.0
-
-                mapping = CLASS_CIVIC_MAPPING.get(cls_name, {
-                    "label": f"Identified Object ({cls_name.capitalize()})",
-                    "category": "OBJECT_DETECTION",
-                    "severity": "Moderate",
-                    "color": "#F59E0B"
-                })
-
-                detected_objects.append({
-                    "id": f"OBJ-{frame_idx+1}-{i+1}",
-                    "label": mapping["label"],
-                    "raw_class": cls_name,
-                    "category": mapping["category"],
-                    "confidence": round(conf, 3),
-                    "severity": mapping["severity"],
-                    "severityColor": mapping["color"],
-                    "bbox": [round(rx, 1), round(ry, 1), round(rw, 1), round(rh, 1)],
-                    "metricLabel": f"Class: {cls_name} • Conf: {int(conf*100)}%"
-                })
+                raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
         except Exception as e:
-            print(f"[Inference Err] {e}", file=sys.stderr)
+            print(f"[Seg Model Err] {e}", file=sys.stderr)
 
-    # Only if ZERO objects detected, check if this is an outdoor asphalt roadway with texture defects
+    # 2. Predict with YOLOv8-world for open-vocabulary furniture/structures
+    if model_world is not None:
+        try:
+            res_world = model_world.predict(img_bgr, verbose=False, conf=0.18, iou=0.40)[0]
+            for b in res_world.boxes:
+                cls_id = int(b.cls[0])
+                cls_name = model_world.names[cls_id]
+                conf = float(b.conf[0])
+                x1, y1, x2, y2 = b.xyxy[0].tolist()
+                raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
+        except Exception as e:
+            print(f"[World Model Err] {e}", file=sys.stderr)
+
+    # 3. Non-Maximum Suppression (IoU deduplication)
+    kept_detections = []
+    # Sort by confidence descending
+    raw_detections.sort(key=lambda x: x[1], reverse=True)
+
+    for name, conf, (x1, y1, x2, y2) in raw_detections:
+        dup = False
+        for kname, kconf, (kx1, ky1, kx2, ky2) in kept_detections:
+            # Overlap check
+            xx1 = max(x1, kx1)
+            yy1 = max(y1, ky1)
+            xx2 = min(x2, kx2)
+            yy2 = min(y2, ky2)
+            inter = max(0.0, xx2 - xx1) * max(0.0, yy2 - yy1)
+            area1 = (x2 - x1) * (y2 - y1)
+            area2 = (kx2 - kx1) * (ky2 - ky1)
+            union = area1 + area2 - inter
+            iou = inter / union if union > 0 else 0
+            if (name == kname and iou > 0.35) or iou > 0.70:
+                dup = True
+                break
+        if not dup:
+            kept_detections.append((name, conf, [x1, y1, x2, y2]))
+
+    detected_objects = []
+    for i, (cls_name, conf, (x1, y1, x2, y2)) in enumerate(kept_detections):
+        rx = (x1 / w) * 100.0
+        ry = (y1 / h) * 100.0
+        rw = ((x2 - x1) / w) * 100.0
+        rh = ((y2 - y1) / h) * 100.0
+
+        mapping = CLASS_CIVIC_MAPPING.get(cls_name, {
+            "label": f"Identified Object ({cls_name.capitalize()})",
+            "category": "OBJECT_DETECTION",
+            "severity": "Moderate",
+            "color": "#F59E0B"
+        })
+
+        detected_objects.append({
+            "id": f"OBJ-{frame_idx+1}-{i+1}",
+            "label": mapping["label"],
+            "raw_class": cls_name,
+            "category": mapping["category"],
+            "confidence": round(conf, 3),
+            "severity": mapping["severity"],
+            "severityColor": mapping["color"],
+            "bbox": [round(rx, 1), round(ry, 1), round(rw, 1), round(rh, 1)],
+            "metricLabel": f"Class: {cls_name} • Conf: {int(conf*100)}%"
+        })
+
+    # Fallback only if ZERO objects detected on low-contrast outdoor road
     if len(detected_objects) == 0:
         gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
-        mean_val = np.mean(gray)
-        std_val = np.std(gray)
-        # Outdoor road asphalt typically has mean 70-130 and low saturation
         hsv = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2HSV)
         sat_mean = np.mean(hsv[:, :, 1])
+        mean_val = np.mean(gray)
 
-        if sat_mean < 45 and 60 < mean_val < 140:
+        if sat_mean < 40 and 60 < mean_val < 140:
             blur = cv2.GaussianBlur(gray, (7, 7), 0)
             edges = cv2.Canny(blur, 60, 160)
             contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
@@ -143,8 +185,7 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
                 area = cv2.contourArea(cnt)
                 if area > 600:
                     x, y, cw, ch = cv2.boundingRect(cnt)
-                    # Exclude edge borders
-                    if x > w * 0.08 and (x + cw) < w * 0.92 and y > h * 0.35 and cw < w * 0.8:
+                    if x > w * 0.10 and (x + cw) < w * 0.90 and y > h * 0.35 and cw < w * 0.8:
                         detected_objects.append({
                             "id": f"ANX-{frame_idx+1}-{idx+1}",
                             "label": "Road Surface Texture Anomaly" if idx == 0 else "Pavement Fracture Distress",
@@ -157,7 +198,6 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
                             "metricLabel": f"Defect Area: {int(area)} px²"
                         })
         else:
-            # Indoor / General Scene ROI without false defect tags
             detected_objects.append({
                 "id": f"ROI-{frame_idx+1}-1",
                 "label": "General Camera View (Clear / No Defect)",
@@ -183,17 +223,14 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
         bw = int((rw / 100.0) * w)
         bh = int((rh / 100.0) * h)
 
-        # Parse hex color
         hex_col = obj["severityColor"].lstrip("#")
         r_c = int(hex_col[0:2], 16)
         g_c = int(hex_col[2:4], 16)
         b_c = int(hex_col[4:6], 16)
         bgr_col = (b_c, g_c, r_c)
 
-        # Draw box
         cv2.rectangle(boxes_img, (bx, by), (bx + bw, by + bh), bgr_col, 2)
         
-        # Corner brackets
         c_len = min(12, int(bw * 0.25))
         cv2.line(boxes_img, (bx, by), (bx + c_len, by), (255, 255, 255), 2)
         cv2.line(boxes_img, (bx, by), (bx, by + c_len), (255, 255, 255), 2)
@@ -204,12 +241,11 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
         cv2.line(boxes_img, (bx + bw, by + bh), (bx + bw - c_len, by + bh), (255, 255, 255), 2)
         cv2.line(boxes_img, (bx + bw, by + bh), (bx + bw, by + bh - c_len), (255, 255, 255), 2)
 
-        # Label tag
         label = f"{obj['label']} • {int(obj['confidence']*100)}%"
-        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.42, 1)
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.40, 1)
         tag_y = max(th + 4, by)
         cv2.rectangle(boxes_img, (bx, tag_y - th - 6), (bx + tw + 8, tag_y + 2), bgr_col, -1)
-        cv2.putText(boxes_img, label, (bx + 4, tag_y - 2), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(boxes_img, label, (bx + 4, tag_y - 2), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
 
     # Render Thermal Heatmap
     heatmap_img = img_bgr.copy()
@@ -230,8 +266,6 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
 
     heat_norm = np.clip(heat_overlay * 255.0, 0, 255).astype(np.uint8)
     heat_color = cv2.applyColorMap(heat_norm, cv2.COLORMAP_JET)
-    
-    # Blend with original
     cv2.addWeighted(heat_color, 0.65, heatmap_img, 0.35, 0, heatmap_img)
 
     primary = detected_objects[0]
@@ -270,15 +304,19 @@ def process_images_in_memory(images_b64, location_str="Real Device Geolocation")
     return results
 
 def warmup():
-    if model is not None:
+    dummy = np.zeros((360, 640, 3), dtype=np.uint8)
+    if model_seg is not None:
         try:
-            dummy = np.zeros((360, 640, 3), dtype=np.uint8)
-            model.predict(dummy, verbose=False)
-            print("[AnnotX] Neural model pre-warmed in memory.", file=sys.stderr)
-        except Exception as e:
-            print(f"[AnnotX] Warmup warning: {e}", file=sys.stderr)
+            model_seg.predict(dummy, verbose=False)
+        except Exception:
+            pass
+    if model_world is not None:
+        try:
+            model_world.predict(dummy, verbose=False)
+        except Exception:
+            pass
+    print("[AnnotX] Neural models pre-warmed in memory.", file=sys.stderr)
 
-# Pre-warm at module load
 warmup()
 
 def main():
