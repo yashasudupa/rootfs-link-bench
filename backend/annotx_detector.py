@@ -95,31 +95,26 @@ def detect_single_frame(img_bgr, frame_idx=0, time_offset=0.5, location_str="Rea
     # 1. Open-vocabulary detection for civic assets, vehicles, manholes, signs, banners
     if model_world is not None:
         try:
-            res_world = model_world.predict(img_bgr, verbose=False, conf=0.05, iou=0.40)[0]
+            res_world = model_world.predict(img_bgr, verbose=False, conf=0.08, iou=0.40)[0]
             for b in res_world.boxes:
                 cls_id = int(b.cls[0])
                 cls_name = model_world.names[cls_id]
                 conf = float(b.conf[0])
                 x1, y1, x2, y2 = b.xyxy[0].tolist()
-                # Ignore noisy wide spans (> 75% width) unless confidence is high
-                if (x2 - x1) > w * 0.75 and conf < 0.15:
-                    continue
                 raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
         except Exception as e:
             print(f"[World Model Err] {e}", file=sys.stderr)
 
-    # 2. General COCO segmenter: filter strictly to civic/transport subjects
-    COCO_CIVIC_ALLOWED = {"person", "car", "motorcycle", "bus", "truck", "bicycle", "traffic light", "stop sign"}
+    # 2. General COCO segmenter for standard vehicles & persons
     if model_seg is not None:
         try:
-            res_seg = model_seg.predict(img_bgr, verbose=False, conf=0.20, iou=0.40)[0]
+            res_seg = model_seg.predict(img_bgr, verbose=False, conf=0.10, iou=0.40)[0]
             for b in res_seg.boxes:
                 cls_id = int(b.cls[0])
                 cls_name = model_seg.names[cls_id]
-                if cls_name in COCO_CIVIC_ALLOWED:
-                    conf = float(b.conf[0])
-                    x1, y1, x2, y2 = b.xyxy[0].tolist()
-                    raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
+                conf = float(b.conf[0])
+                x1, y1, x2, y2 = b.xyxy[0].tolist()
+                raw_detections.append((cls_name, conf, [x1, y1, x2, y2]))
         except Exception as e:
             print(f"[Seg Model Err] {e}", file=sys.stderr)
 
