@@ -234,8 +234,8 @@ export const ExplorePage: React.FC = () => {
     try {
       const result = await visionApi.analyzeUpload(file);
       setAnalysisResult(result);
-      addPoints(15);
-      setShowSuccessToast('AI classified street defects with millimeter accuracy (+15 Karma)');
+      // Karma (+15) unlocked strictly after admin inspects & verifies issue closure
+      setShowSuccessToast('AI classified street defects with millimeter accuracy (⏳ Karma pending admin resolution)');
       setTimeout(() => setShowSuccessToast(null), 4000);
     } catch {
       alert('AI scan failed. Please try a clearer road photo.');

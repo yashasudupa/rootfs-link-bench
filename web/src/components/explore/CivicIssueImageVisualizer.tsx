@@ -11,6 +11,7 @@ import {
   Maximize2,
   X,
   Check,
+  Clock,
   Flag,
   ChevronLeft,
   ChevronRight,
@@ -340,7 +341,9 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
         statusLabel: 'Submitted ➔ Verified (Forwarded to Ward Officer)',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         notes: surveyNotes || 'Confirmed ground defect during citizen route survey.',
-        karmaAwarded: 15,
+        karmaAwarded: 0,
+        karmaPending: 15,
+        karmaStatus: 'Pending Admin Resolution',
       };
 
       // 1. Store survey issue in localStorage
@@ -374,8 +377,8 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
         localStorage.setItem('urbansetu_verified_assets', JSON.stringify(twinAssets));
       } catch {}
 
-      // 3. Award +15 Karma points
-      addPoints(15);
+      // 3. Karma points (+15) unlocked strictly after municipal admin inspects, verifies, & closes issue
+      // addPoints(15);
 
       // 4. Mark verified locally
       setVerifiedMap((prev) => ({ ...prev, [photo.id]: true }));
@@ -411,7 +414,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
       setSurveyModalPhoto(null);
       setSurveyNotes('');
       setToastMessage(
-        `🎉 Survey Issue #${issueId} created! 3D Twin Asset synchronized with BBMP dispatch (+15 Karma)`
+        `🎉 Survey Issue #${issueId} created! 3D Twin Asset synchronized with BBMP dispatch (⏳ Karma pending admin resolution)`
       );
       setTimeout(() => setToastMessage(null), 5000);
     }, 600);
@@ -757,7 +760,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                     <span>
                       {isVerified
                         ? 'View Citizen Survey Record & Twin Status'
-                        : 'Tap to Open Survey Window & Refine Flag (+15 Karma)'}
+                        : 'Tap to Open Survey Window & Refine Flag (Karma Pending)'}
                     </span>
                   </button>
                 </div>
@@ -909,6 +912,12 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   and dispatches live triage notification to <b>Municipality Staff</b>.
                 </p>
               </div>
+
+              {/* Karma Reward Notice */}
+              <div className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-[10.5px] flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                <span><b>Karma Reward:</b> +15 Karma points unlocked after Municipal Admin inspects, verifies, & closes this issue.</span>
+              </div>
             </div>
 
             {/* Modal Footer CTA */}
@@ -932,7 +941,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                 ) : (
                   <div className="flex items-center gap-2 min-w-0 flex-1">
                     <Send className="w-3.5 h-3.5" />
-                    <span>Submit Survey Flag & Sync Twin (+15 Karma)</span>
+                    <span>Submit Survey Flag & Sync Twin (Karma Pending)</span>
                   </div>
                 )}
               </button>

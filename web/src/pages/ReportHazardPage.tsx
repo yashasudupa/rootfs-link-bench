@@ -513,7 +513,7 @@ export const ReportHazardPage: React.FC = () => {
             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : (
             <>
-              <span>Submit Grievance (+30 Pts)</span>
+              <span>Submit Grievance (Karma Pending)</span>
               <ArrowRight className="w-4 h-4 text-white" />
             </>
           )}

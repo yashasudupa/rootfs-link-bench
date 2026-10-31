@@ -123,7 +123,7 @@ export const translations: Record<LanguageCode, TranslationStrings> = {
     attachPhoto: 'Attach Photo Evidence (Optional)',
     liveCamera: 'Live Camera',
     fromGallery: 'From Gallery',
-    submitBtn: 'Submit Grievance (+30 Pts)',
+    submitBtn: 'Submit Grievance (Karma Pending)',
 
     tabHome: 'HOME',
     tabExplore: 'EXPLORE',
@@ -204,7 +204,7 @@ export const translations: Record<LanguageCode, TranslationStrings> = {
     attachPhoto: 'ಫೋಟೋ ಸಾಕ್ಷಿ ಲಗತ್ತಿಸಿ (ಐಚ್ಛಿಕ)',
     liveCamera: 'ಲೈವ್ ಕ್ಯಾಮೆರಾ',
     fromGallery: 'ಗ್ಯಾಲರಿಯಿಂದ',
-    submitBtn: 'ದೂರು ಸಲ್ಲಿಸಿ (+30 ಅಂಕಗಳು)',
+    submitBtn: 'ದೂರು ಸಲ್ಲಿಸಿ (ಕರ್ಮ ಬಾಕಿ)',
 
     tabHome: 'ಮುಖಪುಟ',
     tabExplore: 'ಅನ್ವೇಷಿಸಿ',
@@ -366,7 +366,7 @@ export const translations: Record<LanguageCode, TranslationStrings> = {
     attachPhoto: 'புகைப்படம் இணைக்கவும்',
     liveCamera: 'கேமரா',
     fromGallery: 'கேலரி',
-    submitBtn: 'புகாரைச் சமர்ப்பிக்கவும் (+30)',
+    submitBtn: 'புகாரைச் சமர்ப்பிக்கவும் (கர்மா நிலுவை)',
 
     tabHome: 'முகப்பு',
     tabExplore: 'ஆராய்க',
@@ -528,7 +528,7 @@ export const translations: Record<LanguageCode, TranslationStrings> = {
     attachPhoto: 'ഫോട്ടോ ചേർക്കുക',
     liveCamera: 'ക്യാമറ',
     fromGallery: 'ഗാലറി',
-    submitBtn: 'പരാതി സമർപ്പിക്കുക (+30)',
+    submitBtn: 'പരാതി സമർപ്പിക്കുക (കർമ്മ ബാക്കി)',
 
     tabHome: 'ഹോം',
     tabExplore: 'പര്യവേക്ഷണം',

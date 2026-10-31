@@ -97,7 +97,7 @@ export const GrievanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
               },
               {
                 title: 'Report Submitted Successfully',
-                subtitle: `Registered via Citizen AI & GPS Telemetry (+30 Karma)`,
+                subtitle: `Registered via Citizen AI & GPS Telemetry (⏳ Karma pending resolution)`,
                 timestamp: g.created_at || 'Logged',
                 isPending: false,
                 isCurrent: false,
