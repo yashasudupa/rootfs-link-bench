@@ -109,3 +109,4 @@ export const CivicFloatingToast: React.FC<CivicToastProps> = ({
     </aside>
   );
 };
+

@@ -413,58 +413,58 @@ export const MunicipalGrievanceTriage: React.FC = () => {
   });
 
   return (
-    <div className="w-full min-h-full bg-slate-900 text-white flex flex-col pb-28">
-      {/* 1. MUNICIPALITY STAFF EXECUTIVE HEADER */}
-      <header className="sticky top-0 z-30 bg-[#0B1528] border-b border-white/10 px-4 py-3 shadow-lg">
+    <div className="w-full min-h-full bg-slate-50 text-slate-900 flex flex-col pb-28">
+      {/* 1. MUNICIPALITY STAFF EXECUTIVE HEADER - Clean GovTech Light Theme */}
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
-              <Building2 className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0">
+              <Building2 className="w-5 h-5 text-slate-700" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-sm font-bold text-white tracking-wide truncate">
+                <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate">
                   Municipality Staff Grievance Triage
                 </h1>
-                <span className="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 uppercase">
+                <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
                   MUNICIPALITY ADMIN
                 </span>
               </div>
-              <p className="text-[9.5px] font-mono text-teal-400 mt-0.5 truncate">
+              <p className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
                 Ward 193 / 112 • Digital Twin Executive Triage Panel
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-950/80 border border-rose-500/50 text-[9.5px] font-mono font-bold text-rose-300 animate-pulse shrink-0 whitespace-nowrap shadow-sm">
-            <span>🚩</span>
+          <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-mono font-bold text-rose-700 shrink-0 whitespace-nowrap shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
             <span>{totalFlags} FLAGS</span>
           </div>
         </div>
 
         {/* Executive KPI Stats Bar */}
-        <div className="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-white/10 text-center">
-          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-white font-mono">{tickets.length}</div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Active Cases</div>
+        <div className="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-center">
+          <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="text-[14px] font-bold text-slate-900 font-mono">{tickets.length}</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Active Cases</div>
           </div>
-          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-emerald-400 font-mono">
+          <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="text-[14px] font-bold text-emerald-600 font-mono">
               {tickets.filter((t) => t.isCitizenVerified).length}
             </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Citizen Verified</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Citizen Verified</div>
           </div>
-          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-amber-400 font-mono">
+          <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="text-[14px] font-bold text-amber-600 font-mono">
               {tickets.filter((t) => t.status === 'WARD_OFFICER_REVIEW' || t.status === 'AEE_SANCTION_PENDING').length}
             </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">Escalating</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Escalating</div>
           </div>
-          <div className="bg-[#15233D] p-2 rounded-xl border border-white/5">
-            <div className="text-[14px] font-bold text-teal-400 font-mono">
+          <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
+            <div className="text-[14px] font-bold text-blue-600 font-mono">
               {tickets.filter((t) => t.status === 'SUBDIVISION_EXECUTION' || t.status === 'CREW_DISPATCHED').length}
             </div>
-            <div className="text-[8.5px] uppercase text-slate-400 font-semibold mt-0.5">In Execution</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">In Execution</div>
           </div>
         </div>
 
@@ -474,8 +474,8 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             onClick={() => setFilter('ALL')}
             className={`px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               filter === 'ALL'
-                ? 'bg-urbanTeal text-white shadow-sm'
-                : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             All Tickets ({tickets.length})
@@ -484,8 +484,8 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             onClick={() => setFilter('P1')}
             className={`px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               filter === 'P1'
-                ? 'bg-rose-600 text-white shadow-sm'
-                : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                ? 'bg-rose-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             🚨 P1 Critical
@@ -494,8 +494,8 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             onClick={() => setFilter('PENDING')}
             className={`px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               filter === 'PENDING'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             ⏳ Awaiting Work Order
@@ -504,8 +504,8 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             onClick={() => setFilter('DISPATCHED')}
             className={`px-3 py-1 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
               filter === 'DISPATCHED'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
             🛠️ Crew Dispatched
@@ -530,13 +530,13 @@ export const MunicipalGrievanceTriage: React.FC = () => {
           return (
             <div
               key={ticket.id}
-              className="bg-[#0B1528] rounded-2xl border border-white/15 p-3.5 shadow-xl space-y-3 text-left transition-all"
+              className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md space-y-3 text-left transition-all text-slate-900"
             >
               {/* Ticket Top Meta Header */}
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-extrabold text-teal-300">{ticket.id}</span>
+                    <span className="font-mono text-xs font-bold text-slate-800">{ticket.id}</span>
                     <span
                       className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shadow"
                       style={{ backgroundColor: ticket.severityColor }}
@@ -545,22 +545,22 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">{ticket.reportedTime}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-white mt-1 leading-snug">{ticket.title}</h3>
+                  <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug">{ticket.title}</h3>
                 </div>
 
                 {/* Live Citizen Flag Counter Badge */}
-                <div className="flex items-center gap-1 bg-rose-950/70 border border-rose-500/60 px-2 py-1 rounded-lg text-rose-300 shrink-0">
+                <div className="flex items-center gap-1 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg text-rose-700 shrink-0">
                   <span className="text-xs">🚩</span>
                   <span className="text-[10.5px] font-mono font-bold">{defectFlags} Flags</span>
                 </div>
               </div>
 
               {/* Location & Coordinates */}
-              <div className="flex items-start gap-1.5 text-xs text-slate-300 bg-[#15233D] p-2.5 rounded-xl border border-white/5">
+              <div className="flex items-start gap-1.5 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
                 <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <div className="font-semibold text-slate-200">{ticket.location}</div>
-                  <div className="text-[10px] font-mono text-slate-400 mt-0.5">
+                  <div className="font-semibold text-slate-800">{ticket.location}</div>
+                  <div className="text-[10px] font-mono text-slate-500 mt-0.5">
                     {ticket.ward} • {ticket.coordinates}
                   </div>
                 </div>
@@ -589,11 +589,11 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 </div>
 
                 <div className="col-span-2 space-y-1 text-xs">
-                  <p className="text-slate-300 text-[11px] leading-relaxed line-clamp-2">
+                  <p className="text-slate-600 text-xs leading-relaxed line-clamp-2">
                     {ticket.description}
                   </p>
                   <div className="text-[10px] text-slate-400">
-                    Reported by: <span className="text-slate-200 font-semibold">{ticket.reporterName}</span>
+                    Reported by: <span className="text-slate-700 font-semibold">{ticket.reporterName}</span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-teal-400 font-semibold">
                     <Wrench className="w-3 h-3" />
@@ -604,13 +604,13 @@ export const MunicipalGrievanceTriage: React.FC = () => {
 
               {/* Clean Option 2 Line Display */}
               {ticket.environmentalImpact && (
-                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs">
+                <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-900">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-[9.5px] uppercase font-bold text-amber-400 block tracking-wider">
+                    <span className="text-[9.5px] uppercase font-bold text-amber-800 block tracking-wider">
                       Environmental Impact
                     </span>
-                    <p className="text-[11px] text-slate-200 leading-snug">
+                    <p className="text-[11px] text-amber-950 leading-snug">
                       {ticket.environmentalImpact}
                     </p>
                   </div>
@@ -618,10 +618,10 @@ export const MunicipalGrievanceTriage: React.FC = () => {
               )}
 
               {/* Status Badge Strip with Citizen-Verified Indicator */}
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10">
+              <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[10.5px] font-bold text-slate-200">{ticket.statusLabel}</span>
+                  <span className="text-[11px] font-bold text-slate-700">{ticket.statusLabel}</span>
                 </div>
 
                 {ticket.workOrderNumber && (
@@ -676,7 +676,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 {/* 1. Dedicated Asset Inspection Window Button */}
                 <button
                   onClick={() => handleInspectTicket(ticket)}
-                  className="h-8 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-teal-500/40 transition-colors cursor-pointer"
+                  className="h-9 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 border border-slate-200 transition-colors cursor-pointer shadow-2xs"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
                   <span>Inspect Asset Window</span>
@@ -685,7 +685,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 {/* 2. Open 3D Twin Corridor */}
                 <button
                   onClick={() => navigate('/explore')}
-                  className="h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-white/10 transition-colors cursor-pointer"
+                  className="h-9 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 border border-slate-200 transition-colors cursor-pointer shadow-2xs"
                 >
                   <Eye className="w-3.5 h-3.5 text-teal-400" />
                   <span>3D Digital Twin</span>
@@ -699,16 +699,16 @@ export const MunicipalGrievanceTriage: React.FC = () => {
       {/* 3. EXECUTIVE ASSET INSPECTION PANEL (MODAL) */}
       {inspectingTicket && (
         <div className="fixed inset-0 z-[70] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 pb-24 sm:pb-4 animate-fade-in pointer-events-auto">
-          <div className="relative max-w-lg w-full bg-[#0B1528] rounded-2xl border border-teal-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[calc(100%-80px)]">
+          <div className="relative max-w-lg w-full bg-white text-slate-900 rounded-3xl border border-slate-200 overflow-hidden shadow-2xl flex flex-col max-h-[calc(100%-80px)]">
             {/* Header */}
-            <div className="flex items-center justify-between p-3.5 border-b border-white/10 bg-[#15233D]">
+            <div className="flex items-center justify-between p-3.5 border-b border-slate-200 bg-slate-50">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-base">
                   🏢
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-xs font-bold text-white font-mono">
+                    <h3 className="text-xs font-bold text-slate-900 font-mono">
                       {inspectingTicket.id}
                     </h3>
                     <span
@@ -721,14 +721,14 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                       {inspectingTicket.isCitizenVerified ? 'Citizen-Verified ✓' : 'AI-Detected'}
                     </span>
                   </div>
-                  <p className="text-[10.5px] text-teal-300 font-medium truncate mt-0.5">
+                  <p className="text-[11px] text-slate-600 font-medium truncate mt-0.5">
                     {inspectingTicket.title}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setInspectingTicket(null)}
-                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer"
+                className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 flex items-center justify-center text-slate-700 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -753,17 +753,17 @@ export const MunicipalGrievanceTriage: React.FC = () => {
               </div>
 
               {/* Option 2: Clean Two-Line Presentation */}
-              <div className="p-3 rounded-xl bg-[#15233D] border border-white/10 space-y-2">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="flex items-start gap-1.5 text-xs">
                   <MapPin className="w-3.5 h-3.5 text-teal-400 shrink-0 mt-0.5" />
-                  <span className="font-semibold text-slate-100">
+                  <span className="font-semibold text-slate-800">
                     Location: {inspectingTicket.location}
                   </span>
                 </div>
                 {inspectingTicket.environmentalImpact && (
                   <div className="flex items-start gap-1.5 text-xs">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                    <span className="text-amber-200">
+                    <span className="text-amber-900">
                       Environmental Impact: {inspectingTicket.environmentalImpact}
                     </span>
                   </div>
@@ -772,31 +772,31 @@ export const MunicipalGrievanceTriage: React.FC = () => {
 
               {/* Telemetry & Department Details */}
               <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-mono block uppercase">Ward & Sector</span>
-                  <span className="text-xs font-semibold text-slate-200 block truncate">{inspectingTicket.ward}</span>
+                  <span className="text-xs font-semibold text-slate-800 block truncate">{inspectingTicket.ward}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-mono block uppercase">SLA Window</span>
                   <span className="text-xs font-semibold text-amber-300 block truncate">{inspectingTicket.slaRemaining}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-mono block uppercase">Reporter</span>
-                  <span className="text-xs font-semibold text-slate-200 block truncate">{inspectingTicket.reporterName}</span>
+                  <span className="text-xs font-semibold text-slate-800 block truncate">{inspectingTicket.reporterName}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/10">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <span className="text-[10px] text-slate-400 font-mono block uppercase">Contractor</span>
                   <span className="text-xs font-semibold text-teal-300 block truncate">{inspectingTicket.assignedContractor}</span>
                 </div>
               </div>
 
               {/* Municipal Escalation Status */}
-              <div className="p-2.5 rounded-xl bg-teal-950/40 border border-teal-500/30 text-xs flex items-center justify-between">
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
                 <div>
                   <span className="text-[9.5px] uppercase font-bold text-teal-400 block tracking-wider">
                     Current Municipal Workflow Status
                   </span>
-                  <span className="text-[11px] font-bold text-white">
+                  <span className="text-[11px] font-bold text-slate-900">
                     {inspectingTicket.statusLabel}
                   </span>
                 </div>
