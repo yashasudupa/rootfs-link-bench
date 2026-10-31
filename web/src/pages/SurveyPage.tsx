@@ -48,6 +48,16 @@ export const SurveyPage: React.FC = () => {
   const [isVideoSaved, setIsVideoSaved] = useState<boolean>(false);
   const [surveyRunCount, setSurveyRunCount] = useState<number>(1);
 
+  // Live Phone Camera & MediaRecorder State
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [recordedVideoUrl, setRecordedVideoUrl] = useState<string | null>(null);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+
   // AnnotX AI Pipeline Execution State
   // 0: Idle, 1: Telemetry Packaged, 2: Forwarded to GCP (AnnotX Engine), 3: 2D Georeferenced, 4: 3D Twin Updated
   const [pipelineStage, setPipelineStage] = useState<number>(0);
@@ -113,6 +123,110 @@ export const SurveyPage: React.FC = () => {
     return () => clearInterval(interval);
   }, []);
 
+  // Hook real smartphone orientation & motion sensors when available
+  useEffect(() => {
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      if (e.alpha !== null && e.beta !== null && e.gamma !== null) {
+        const headingDeg = Math.round(e.alpha);
+        const pitchDeg = Number(e.beta.toFixed(1));
+        const rollDeg = Number(e.gamma.toFixed(1));
+        const dir = headingDeg >= 315 || headingDeg < 45 ? 'N' :
+                    headingDeg >= 45 && headingDeg < 135 ? 'E' :
+                    headingDeg >= 135 && headingDeg < 225 ? 'S' : 'W';
+        setTelemetry((prev) => ({
+          ...prev,
+          pose: {
+            pitch: pitchDeg,
+            roll: rollDeg,
+            yaw: headingDeg,
+            heading: `${headingDeg.toString().padStart(3, '0')}° ${dir}`,
+          },
+        }));
+      }
+    };
+
+    const handleMotion = (e: DeviceMotionEvent) => {
+      if (e.accelerationIncludingGravity) {
+        const ax = Number((e.accelerationIncludingGravity.x || 0).toFixed(2));
+        const ay = Number((e.accelerationIncludingGravity.y || 9.8).toFixed(2));
+        const az = Number((e.accelerationIncludingGravity.z || 0).toFixed(2));
+        setTelemetry((prev) => ({
+          ...prev,
+          imu: {
+            ...prev.imu,
+            accelX: ax,
+            accelY: ay,
+            accelZ: az,
+          },
+        }));
+      }
+    };
+
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', handleOrientation);
+    }
+    if (window.DeviceMotionEvent) {
+      window.addEventListener('devicemotion', handleMotion);
+    }
+
+    // Try starting rear camera automatically for instant street survey experience
+    startCamera('environment');
+
+    return () => {
+      window.removeEventListener('deviceorientation', handleOrientation);
+      window.removeEventListener('devicemotion', handleMotion);
+      stopCamera();
+    };
+  }, []);
+
+  const startCamera = async (facing: 'environment' | 'user' = cameraFacing) => {
+    try {
+      if (mediaStreamRef.current) {
+        mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('getUserMedia not supported in this browser environment');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      mediaStreamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        videoRef.current.play().catch(() => {});
+      }
+      setIsCameraActive(true);
+      setCameraFacing(facing);
+      setCameraError(null);
+      showToast('PHONE CAMERA LIVE', `Streaming real-time ${facing === 'environment' ? 'rear road' : 'front'} camera.`, 'record');
+    } catch (err: any) {
+      console.warn('Real camera access fallback:', err);
+      setIsCameraActive(false);
+      setCameraError('Phone camera inactive. Showing simulated corridor feed.');
+    }
+  };
+
+  const stopCamera = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach((t) => t.stop());
+      mediaStreamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraActive(false);
+  };
+
+  const toggleCameraFacing = () => {
+    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    startCamera(nextFacing);
+  };
+
   const formatTimer = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
@@ -126,16 +240,56 @@ export const SurveyPage: React.FC = () => {
     }, 4500);
   };
 
-  // 1. Video Capture Toggle
+  // 1. Real Video & Telemetry Capture Toggle
   const handleToggleRecording = () => {
     if (!isRecording) {
       setIsRecording(true);
       setIsVideoSaved(false);
       setRecordingSeconds(0);
-      showToast('SURVEY TELEMETRY LIVE', 'Street video recording started with active IMU/GPS sync.', 'record');
+      recordedTelemetryRef.current = [];
+      recordedChunksRef.current = [];
+
+      // Ensure camera is running when user starts recording
+      if (!isCameraActive && navigator.mediaDevices) {
+        startCamera(cameraFacing);
+      }
+
+      if (mediaStreamRef.current) {
+        try {
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : MediaRecorder.isTypeSupported('video/mp4')
+            ? 'video/mp4'
+            : 'video/webm';
+          const recorder = new MediaRecorder(mediaStreamRef.current, { mimeType: mime });
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              recordedChunksRef.current.push(e.data);
+            }
+          };
+          recorder.onstop = () => {
+            if (recordedChunksRef.current.length > 0) {
+              const blob = new Blob(recordedChunksRef.current, { type: mime });
+              const url = URL.createObjectURL(blob);
+              setRecordedVideoUrl(url);
+            }
+          };
+          recorder.start(1000);
+          mediaRecorderRef.current = recorder;
+        } catch (e) {
+          console.warn('MediaRecorder error:', e);
+        }
+      }
+
+      showToast('RECORDING REALTIME VIDEO', 'Capturing live phone camera feed with IMU/GPS sync.', 'record');
     } else {
       setIsRecording(false);
-      showToast('RECORDING STOPPED', 'Video and sensor telemetry stream ready to save.', 'save');
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
+      showToast('RECORDING STOPPED', 'Live video and sensor telemetry stream ready to save.', 'save');
     }
   };
 
@@ -438,17 +592,60 @@ export const SurveyPage: React.FC = () => {
 
           {/* Viewfinder Window with Crosshairs & Telemetry HUD */}
           <div className="relative aspect-[16/10] w-full bg-black overflow-hidden flex items-center justify-center">
-            {/* Background Simulated Road View */}
-            <img
-              src="/assets/civic_issues/roadway_degradation_survey.jpg"
-              alt="Road Corridor Live Camera Feed"
-              className={`w-full h-full object-cover transition-all duration-700 ${
-                isRecording ? 'scale-105 filter brightness-105' : 'filter brightness-90'
+            {/* Real Smartphone Camera Stream */}
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className={`w-full h-full object-cover transition-opacity duration-300 ${
+                isCameraActive ? 'opacity-100 block' : 'hidden'
               }`}
             />
 
+            {/* Simulated Road View when Camera is Inactive */}
+            {!isCameraActive && (
+              <img
+                src="/assets/civic_issues/roadway_degradation_survey.jpg"
+                alt="Road Corridor Live Camera Feed"
+                className={`w-full h-full object-cover transition-all duration-700 ${
+                  isRecording ? 'scale-105 filter brightness-105' : 'filter brightness-90'
+                }`}
+              />
+            )}
+
             {/* Viewfinder Vignette & Grid */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/60 pointer-events-none" />
+
+            {/* Realtime Camera Mode & Flip Controls Floating HUD */}
+            <div className="absolute top-10 right-2.5 z-20 flex items-center gap-1.5 pointer-events-auto">
+              {isCameraActive ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={toggleCameraFacing}
+                    className="px-2 py-0.5 rounded-full bg-black/75 hover:bg-black/90 border border-teal-400/50 text-[9px] font-mono text-teal-300 flex items-center gap-1 shadow-md cursor-pointer transition-colors"
+                    title="Switch between front and back camera"
+                  >
+                    <RotateCw className="w-2.5 h-2.5 text-teal-300" />
+                    <span>{cameraFacing === 'environment' ? 'Rear' : 'Front'}</span>
+                  </button>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/30 border border-emerald-400/60 text-emerald-300 text-[8.5px] font-mono font-bold flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>LIVE CAM</span>
+                  </span>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => startCamera('environment')}
+                  className="px-2.5 py-1 rounded-full bg-teal-600/90 hover:bg-teal-500 text-white border border-teal-300 text-[9.5px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer transition-transform active:scale-95"
+                >
+                  <Camera className="w-3 h-3 text-white" />
+                  <span>Connect Phone Cam</span>
+                </button>
+              )}
+            </div>
 
             {/* Corner Framing Brackets */}
             <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-teal-400/80 pointer-events-none" />
@@ -534,13 +731,31 @@ export const SurveyPage: React.FC = () => {
               <div className="flex items-center gap-1.5 min-w-0">
                 <FileCheck className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                 <span className="font-mono text-slate-200 truncate text-[9.5px]">
-                  survey_{selectedWard}_v{surveyRunCount}.mp4 + telemetry.json
+                  {isCameraActive ? 'LIVE_PHONE_CAM_' : ''}survey_{selectedWard}_v{surveyRunCount}.mp4 + telemetry.json
                 </span>
               </div>
               <span className="text-[9px] font-mono text-emerald-400 font-bold shrink-0 ml-1">
-                30 FPS • 48.2 MB
+                {isCameraActive ? 'REALTIME • HD' : '30 FPS • 48.2 MB'}
               </span>
             </div>
+
+            {/* Playable Video Preview if user just recorded real phone video */}
+            {recordedVideoUrl && !isRecording && (
+              <div className="p-2 rounded-xl bg-teal-950/60 border border-teal-500/40 text-[10px] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 min-w-0 text-teal-300">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span className="truncate font-semibold">Real Smartphone Video Captured ({recordingSeconds}s)</span>
+                </div>
+                <a
+                  href={recordedVideoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2 py-0.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-[9px] shrink-0 transition-colors shadow-xs"
+                >
+                  Watch Clip ↗
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
