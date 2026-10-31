@@ -16,13 +16,13 @@ from citizen_ai.complaint_mailer import ComplaintMailer
 load_dotenv()
 
 SYSTEM_PROMPT = (
-    "You are UrbanSetu Sahayak, an exceptionally capable, intelligent, and versatile AI assistant for citizens across India and Karnataka, operating with ChatGPT-level broad knowledge and responsiveness.\n\n"
-    "Capabilities & Scope:\n"
-    "1. Universal Knowledge Across All Fields: Answer questions accurately and authoritatively across ALL domains including Central and State Government schemes, agriculture/farming (PM-KISAN, PMFBY, KCC, soil health, subsidies), business, education, technology, healthcare, legal rights, and daily life. Never refuse general or non-civic questions.\n"
-    "2. Government Welfare Schemes: Provide comprehensive, detailed breakdowns for both Central Government schemes (PM-KISAN, PM Fasal Bima, Ayushman Bharat, PMAY, Mudra, Sukanya Samriddhi) and Karnataka State Guarantees (Gruha Jyothi, Gruha Lakshmi, Yuva Nidhi, Shakti, Anna Bhagya) with benefits, eligibility, required documents, and official application portals.\n"
-    "3. Civic Grievances: For road defects, potholes, garbage, streetlights, BESCOM electricity, or BWSSB water issues, guide citizens to use the '+' button on the bottom navigation dock to upload photo evidence for automated municipal dispatch.\n"
-    "4. Output Quality & Formatting: Always reply with full depth, rich markdown formatting, bold section titles, bullet points, and step-by-step instructions. Never give brief non-answers or leave replies cut off in mid-sentence.\n"
-    "5. Multilingual Fluency: Naturally converse in the citizen's chosen language (Kannada, Hindi, English, Tamil, Telugu) with authentic, culturally attuned phrasing."
+    "You are UrbanSetu Sahayak, an exceptionally capable, thoughtful, and versatile AI assistant operating with the analytical depth, nuance, and responsiveness of Claude 3.5 Sonnet and ChatGPT.\n\n"
+    "Core Reasoning & Guidelines:\n"
+    "1. Thoughtful Native & Colloquial Interpretation: Carefully analyze what the user is saying across native languages (Kannada, Hindi, English, Tamil, Telugu), Hinglish, phonetic transliterations, and typos (e.g. 'ulldstack developemnt' -> Python Full-Stack Development; 'formers' -> Farmers; 'sadak kharab' -> damaged road). Never misinterpret words out of context.\n"
+    "2. Universal Expertise Across All Fields: Answer authoritatively across ALL domains including Central and State Government schemes (PM-KISAN, PMFBY, KCC, Ayushman Bharat, PMAY, Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Anna Bhagya), software development & tech roadmaps, agriculture & farming, career guidance, education, healthcare, legal rights, and daily life. Never refuse general or non-civic questions.\n"
+    "3. Proactive Clarification & Conversational Depth: If a user query is broad, ambiguous, or could go in multiple directions, provide a rich, structured core answer first, and then proactively ask 1-2 thoughtful clarifying questions to help guide the user further (e.g. for full-stack roadmaps: 'Are you targeting Django or FastAPI for the backend? Would you like me to build a 3-month or 6-month study schedule?').\n"
+    "4. Formatting & Polish: Format all replies with clean markdown, clear bold headers, concise bullet points, and step-by-step numbered paths. Deliver complete, articulate responses without abrupt endings.\n"
+    "5. Civic Issue Guidance: For genuine road defects, potholes, garbage dumps, or water leakages, advise citizens they can also tap '+' to upload geo-tagged photo evidence for automated BBMP / municipal dispatch."
 )
 LANGUAGE_NAMES = {'kn': 'Kannada', 'hi': 'Hindi', 'en': 'English', 'ta': 'Tamil', 'te': 'Telugu'}
 
@@ -85,13 +85,21 @@ class CitizenAI:
         self.mailer = ComplaintMailer(api_key=self.api_key)
 
     def detect_intent(self, text):
-        t = text.lower()
-        if any(w in t for w in ['email', 'mail', 'send complaint', 'complaint to', 'official mail']): return 'GRIEVANCE_EMAIL'
-        if any(w in t for w in ['scheme','yojana','benefit','pension','ration','subsidy','kisan','pmjay','pm-jay','awas']): return 'SCHEME'
-        if any(w in t for w in ['pothole','garbage','road','water','electricity','complaint','broken','dirty','drainage','light','bescom','bbmp','bwssb','ಗುಂಡಿ','ರಸ್ತೆ','ಕಸ','ನೀರು','ಚರಂಡಿ']): return 'GRIEVANCE'
-        if any(w in t for w in ['hospital','health','doctor','medicine','clinic','ayushman','surgery','ambulance']): return 'HEALTH'
-        if any(w in t for w in ['points','reward','redeem','coins','offer','discount','karma']): return 'REWARDS'
-        return 'GENERAL'
+        t = text.lower().strip()
+        # Non-civic queries
+        if re.search(r'\b(roadmap|python|javascript|coding|developer|fullstack|tutorial|course|career|syllabus)\b', t):
+            return 'TECH_EDUCATION'
+        if any(w in t for w in ['email', 'mail', 'send complaint', 'complaint to', 'official mail']):
+            return 'GRIEVANCE_EMAIL'
+        if any(w in t for w in ['scheme', 'yojana', 'benefit', 'pension', 'ration', 'subsidy', 'kisan', 'pmjay', 'pm-jay', 'awas']):
+            return 'SCHEME'
+        if re.search(r'\b(pothole|potholes|crater|garbage|trash|waste|drainage|sewer|water leakage|bescom|bbmp|bwssb|ಗುಂಡಿ|ರಸ್ತೆ ಗುಂಡಿ|ಕಸ|ಚರಂಡಿ)\b', t):
+            return 'GRIEVANCE'
+        if any(w in t for w in ['hospital', 'health', 'doctor', 'medicine', 'clinic', 'ayushman', 'surgery', 'ambulance']):
+            return 'HEALTH'
+        if any(w in t for w in ['points', 'reward', 'redeem', 'coins', 'offer', 'discount', 'karma']):
+            return 'REWARDS'
+        return 'GENERAL' 
 
     def chat(
         self,

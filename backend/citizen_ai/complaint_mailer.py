@@ -8,6 +8,7 @@ Zero-Token Optimization:
 - Guaranteed 100% legal accuracy with zero hallucinated email IDs or clauses.
 """
 import os
+import re
 import json
 import uuid
 import smtplib
@@ -147,17 +148,19 @@ class ComplaintMailer:
             print(f"[ComplaintMailer] DB Table warning: {e}")
 
     def is_civic_complaint_query(self, text: str) -> bool:
-        t = text.lower()
-        triggers = [
-            'pothole', 'garbage', 'waste', 'dump', 'road', 'street', 'light', 'streetlight',
-            'water', 'leak', 'drainage', 'sewage', 'pipe', 'flood', 'electricity', 'wire',
-            'bescom', 'bbmp', 'bwssb', 'traffic', 'signal', 'complaint', 'broken', 'repair',
-            'smell', 'dirt', 'litter', 'hazard', 'overflow', 'spark', 'mail', 'email', 'send',
-            'gundi', 'halla', 'kachra', 'sadak', 'paani', 'bijli', 'khadda', 'duru',
-            'ಗುಂಡಿ', 'ರಸ್ತೆ', 'ಕಸ', 'ನೀರು', 'ಚರಂಡಿ', 'ದೂರು', 'ಬೆಸ್ಕಾಂ', 'ಬಿಬಿಎಂಪಿ',
-            'ದೀಪ', 'ವಿದ್ಯುತ್', 'ಕಳುಹಿಸಿ', 'ದುರಸ್ತಿ', 'ಹಾಳಾಗಿದೆ', 'ಗಂಡಾಂತರ', 'ಬೀದಿ'
-        ]
-        return any(w in t for w in triggers)
+        t = text.lower().strip()
+        # 1. Non-civic disqualifiers (education, tech, career, roadmaps, tutorials)
+        if re.search(r'\b(roadmap|tutorial|course|learn|career|python|coding|fullstack|developer|study|syllabus|salary|definition|ai|software|recipe|book)\b', t):
+            return False
+
+        # 2. Explicit complaint action keywords
+        has_action = bool(re.search(r'\b(complain|complaint|file|report|petition|grievance|dispatch|escalate|email bbmp|mail bbmp|fix|repair|broken|damaged|overflow|blocked|leaking|stinking|choked|hazardous|ಹಾಳಾಗಿದೆ|ದೂರು|ಸಮಸ್ಯೆ)\b', t))
+
+        # 3. Defect entity keywords (strict word boundaries)
+        has_defect = bool(re.search(r'\b(pothole|potholes|crater|garbage|trash|waste dump|blackspot|streetlight|street lights|dark street|drainage|sewage|sewer|water leakage|bescom|bbmp|bwssb|power cut|short circuit|electric pole|transformer|waterlogged|ಗುಂಡಿ|ರಸ್ತೆ ಗುಂಡಿ|ಕಸ|ಚರಂಡಿ|ಬೆಸ್ಕಾಂ|ವಿದ್ಯುತ್ ಕಂಬ)\b', t))
+
+        # Return True only if it's genuinely a defect report or complaint filing
+        return (has_defect and has_action) or ('complain' in t and has_defect)
 
     def analyze_and_draft_bilingual_email(
         self,

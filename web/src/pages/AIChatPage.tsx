@@ -48,6 +48,15 @@ export const AIChatPage: React.FC = () => {
   const [showLangMenu, setShowLangMenu] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const streamingIntervalRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      if (streamingIntervalRef.current) {
+        clearInterval(streamingIntervalRef.current);
+      }
+    };
+  }, []);
   const { isListening, startListening, speak, stopSpeaking, isSpeaking, speakingMessageId } = useSpeech(chatLanguage);
 
   // Handle initial prompt passed from HomeScreen messenger bar or Welfare page
@@ -100,20 +109,22 @@ export const AIChatPage: React.FC = () => {
     setPhotoPreview(null);
     setIsGenerating(true);
 
-    // Detect civic tags in query
-    const lower = query.toLowerCase();
+    // Detect civic tags in query - exclude educational, tech, career roadmaps
+    const isTechOrEdu = /\b(roadmap|tutorial|python|code|developer|fullstack|learn|career|course|syllabus|salary|definition)\b/i.test(query);
     const detections: Array<{ icon: string; label: string }> = [];
-    if (lower.includes('street') || lower.includes('light') || lower.includes('lamp') || lower.includes('ದೀಪ') || lower.includes('लाइट')) {
-      detections.push({ icon: '💡', label: 'Broken Streetlight' });
-    }
-    if (lower.includes('pothole') || lower.includes('road') || lower.includes('ಗುಂಡಿ') || lower.includes('गड्ढा')) {
-      detections.push({ icon: '🕳️', label: 'Pothole / Road Hazard' });
-    }
-    if (lower.includes('garbage') || lower.includes('waste') || lower.includes('dump') || lower.includes('ಕಸ') || lower.includes('कचरा')) {
-      detections.push({ icon: '🗑️', label: 'Garbage Dumping' });
-    }
-    if (lower.includes('water') || lower.includes('leak') || lower.includes('drain') || lower.includes('ನೀರು') || lower.includes('पानी')) {
-      detections.push({ icon: '💧', label: 'Water / Drainage Leak' });
+    if (!isTechOrEdu) {
+      if (/\b(broken streetlight|dark street|lamp post|streetlight defect|ದೀಪ|लाइट)\b/i.test(query)) {
+        detections.push({ icon: '💡', label: 'Broken Streetlight' });
+      }
+      if (/\b(pothole|potholes|crater|damaged road|road cavity|ಗುಂಡಿ|गड्ढा)\b/i.test(query)) {
+        detections.push({ icon: '🕳️', label: 'Pothole / Road Hazard' });
+      }
+      if (/\b(garbage dump|trash dump|waste accumulation|ಕಸ|कचरा)\b/i.test(query)) {
+        detections.push({ icon: '🗑️', label: 'Garbage Dumping' });
+      }
+      if (/\b(water leak|drainage overflow|sewage leak|ನೀರು ಸೋರಿಕೆ|पानी लीकेज)\b/i.test(query)) {
+        detections.push({ icon: '💧', label: 'Water / Drainage Leak' });
+      }
     }
 
     try {
@@ -123,18 +134,55 @@ export const AIChatPage: React.FC = () => {
         user_id: 'kiran_citizen',
       });
 
-      const assistantMsg: ChatMessage = {
-        id: 'assistant-' + Date.now(),
+      setIsGenerating(false);
+
+      const assistantMsgId = 'assistant-' + Date.now();
+      const fullReply = response.reply || '';
+
+      // Initialize assistant bubble with empty text & streaming cursor
+      const initialAssistantMsg: ChatMessage = {
+        id: assistantMsgId,
         sender: 'assistant',
-        text: response.reply,
+        text: '',
+        isStreaming: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         detections: detections.length > 0 ? detections : undefined,
         quickActionTitle: response.quick_action_title || (detections.length > 0 ? 'Report this on Map' : undefined),
         quickActionPayload: response.quick_action_payload,
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      setMessages((prev) => [...prev, initialAssistantMsg]);
+
+      // Stream text line-by-line / word-by-word like ChatGPT & Claude
+      if (streamingIntervalRef.current) {
+        clearInterval(streamingIntervalRef.current);
+      }
+
+      let charPos = 0;
+      const step = Math.max(3, Math.ceil(fullReply.length / 80));
+      streamingIntervalRef.current = setInterval(() => {
+        charPos += step;
+        const isDone = charPos >= fullReply.length;
+        if (isDone) {
+          charPos = fullReply.length;
+          if (streamingIntervalRef.current) {
+            clearInterval(streamingIntervalRef.current);
+            streamingIntervalRef.current = null;
+          }
+        }
+
+        const currentSlice = fullReply.slice(0, charPos);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? { ...m, text: currentSlice, isStreaming: !isDone }
+              : m
+          )
+        );
+      }, 20);
+
     } catch (err) {
+      setIsGenerating(false);
       const errorMsg: ChatMessage = {
         id: 'error-' + Date.now(),
         sender: 'assistant',
@@ -142,8 +190,6 @@ export const AIChatPage: React.FC = () => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -326,7 +372,7 @@ export const AIChatPage: React.FC = () => {
               {/* Timestamp & Action Buttons (TTS Speaker + Copy) */}
               <div className="mt-1 px-1 flex items-center gap-2.5 text-[10px] text-urbanTextMuted">
                 <span>{msg.timestamp}</span>
-                {!isUser && (
+                {!isUser && !msg.isStreaming && (
                   <>
                     {/* Read Aloud Button */}
                     <button
