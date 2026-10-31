@@ -8,9 +8,8 @@ import {
   Plus,
   Building2,
   Box,
-  Wrench,
-  Video,
-  FileCheck
+  FileCheck,
+  Video
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -55,15 +54,15 @@ export const UrbanBottomNav: React.FC = () => {
   };
 
   return (
-    <div className="absolute bottom-7 left-0 right-0 z-40 pointer-events-none px-2 flex justify-center">
+    <div className="absolute bottom-6 left-0 right-0 z-40 pointer-events-none px-2 flex justify-center">
       <div className="relative pointer-events-auto w-full max-w-[354px]">
         {/* Dock matching native Android UrbanBottomNav */}
         <div className="w-full h-[52px] rounded-2xl bg-[#09121E] shadow-2xl shadow-black/80 border border-slate-800/80 px-2 flex items-center justify-between backdrop-blur-md">
           {portalRole === 'admin' ? (
             /* ==================================================== */
-            /* ADMIN MUNICIPAL COMMAND CENTER NAVIGATION            */
+            /* ADMIN MUNICIPAL COMMAND CENTER (Clean 4 Balanced Tabs) */
             /* ==================================================== */
-            <>
+            <div className="w-full flex items-center justify-between">
               {/* Tab 1: COMMAND */}
               <button
                 onClick={() => navigate('/')}
@@ -86,9 +85,6 @@ export const UrbanBottomNav: React.FC = () => {
                 <span className="text-[8.5px] uppercase tracking-wider mt-0.5">3D Twin</span>
               </button>
 
-              {/* Center Space for Elevated Admin FAB */}
-              <div className="w-12" />
-
               {/* Tab 3: TRIAGE & WORK ORDERS */}
               <button
                 onClick={() => navigate('/track')}
@@ -107,10 +103,10 @@ export const UrbanBottomNav: React.FC = () => {
                   isTabActive('/survey') ? 'text-amber-400 scale-105 font-bold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <ClipboardList className="w-[18px] h-[18px]" />
+                <Video className="w-[18px] h-[18px]" />
                 <span className="text-[8.5px] uppercase tracking-wider mt-0.5">Surveys</span>
               </button>
-            </>
+            </div>
           ) : (
             /* ==================================================== */
             /* CITIZEN PORTAL NAVIGATION                            */
@@ -166,19 +162,8 @@ export const UrbanBottomNav: React.FC = () => {
           )}
         </div>
 
-        {/* Center Elevated FAB */}
-        {portalRole === 'admin' ? (
-          /* Admin Center FAB: Open Grievance Triage Queue */
-          <button
-            onClick={() => navigate('/track')}
-            className="absolute left-1/2 -top-3 -translate-x-1/2 w-11 h-11 rounded-full bg-[#0F172A] border-2 border-amber-400 shadow-lg shadow-amber-500/30 flex items-center justify-center text-amber-400 hover:bg-slate-800 hover:scale-105 transition-all active:scale-95 group"
-            title="Open Municipal Grievance Triage"
-          >
-            <Wrench className="w-5 h-5 group-hover:rotate-45 transition-transform duration-200" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border border-white animate-pulse" />
-          </button>
-        ) : (
-          /* Citizen Center FAB: 1-Tap Report Hazard */
+        {/* Center Elevated FAB (Citizen 1-Tap Report Hazard Only) */}
+        {portalRole === 'citizen' && (
           <button
             onClick={() => navigate('/report')}
             className="absolute left-1/2 -top-3 -translate-x-1/2 w-11 h-11 rounded-full bg-urbanNavy border-2 border-urbanTeal shadow-lg shadow-urbanTeal/30 flex items-center justify-center text-white hover:bg-urbanNavySurface hover:scale-105 transition-all active:scale-95 group"
