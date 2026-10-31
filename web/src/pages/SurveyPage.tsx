@@ -342,6 +342,8 @@ export const SurveyPage: React.FC = () => {
   });
 
   const [selectedWard, setSelectedWard] = useState<string>('ward112');
+  const [realAddress, setRealAddress] = useState<string>('Detecting Real Location...');
+  const [isGpsLocked, setIsGpsLocked] = useState<boolean>(false);
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [recordingSeconds, setRecordingSeconds] = useState<number>(0);
   const [isVideoSaved, setIsVideoSaved] = useState<boolean>(false);
@@ -503,6 +505,62 @@ export const SurveyPage: React.FC = () => {
     }
     if (window.DeviceMotionEvent) {
       window.addEventListener('devicemotion', handleMotion);
+    }
+
+    // Hook Real Device GPS & Reverse Geocoding
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const alt = pos.coords.altitude ? Number(pos.coords.altitude.toFixed(1)) : 920.0;
+          const acc = pos.coords.accuracy ? Number(pos.coords.accuracy.toFixed(1)) : 1.5;
+          setTelemetry((prev) => ({
+            ...prev,
+            gps: { lat, lng, alt, accuracy: acc },
+          }));
+          setIsGpsLocked(true);
+
+          try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, {
+              headers: { 'User-Agent': 'UrbanSetu-CivicAI/1.0' },
+            });
+            if (res.ok) {
+              const data = await res.json();
+              const addr = data.address || {};
+              const street = addr.road || addr.suburb || addr.neighbourhood || addr.city_district || addr.subdistrict || '';
+              const city = addr.city || addr.town || addr.village || addr.county || 'Local Area';
+              const state = addr.state || '';
+              const formatted = street ? `${street}, ${city}` : `${city}, ${state}`;
+              setRealAddress(formatted);
+              return;
+            }
+          } catch (e) {
+            console.warn('Reverse geocode error:', e);
+          }
+          setRealAddress(`${lat.toFixed(4)}° N, ${lng.toFixed(4)}° E`);
+        },
+        (err) => {
+          console.warn('Browser GPS permission error:', err);
+          fetch('https://ipapi.co/json/')
+            .then((r) => r.json())
+            .then((data) => {
+              if (data.latitude && data.longitude) {
+                setTelemetry((prev) => ({
+                  ...prev,
+                  gps: { lat: data.latitude, lng: data.longitude, alt: 920.0, accuracy: 10.0 },
+                }));
+                const city = data.city || 'Local Area';
+                const region = data.region || '';
+                setRealAddress(`${city}, ${region} (${data.latitude.toFixed(3)}° N, ${data.longitude.toFixed(3)}° E)`);
+              }
+            })
+            .catch(() => {
+              setRealAddress('Device GPS Coordinates (Live Anchor)');
+            });
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
     }
 
     // Try starting rear camera automatically for instant street survey experience
@@ -901,9 +959,9 @@ export const SurveyPage: React.FC = () => {
         const rw = Number(((bw / width) * 100).toFixed(1));
         const rh = Number(((bh / height) * 100).toFixed(1));
 
-        const isFace = minY < height * 0.30 && bh / bw > 1.25;
-        const label = isFace ? 'Survey Operator / Person' : 'Human Hand / Open Palm';
-        const category = isFace ? 'CIVIC_SURVEY' : 'HAND_GESTURE';
+        const isPerson = (minY < height * 0.45) || (bw > width * 0.22 && bh > height * 0.30);
+        const label = isPerson ? 'Survey Operator / Person' : 'Human Hand / In-Frame ROI';
+        const category = isPerson ? 'OPERATOR_SURVEY' : 'HAND_ROI';
 
         detections.push({
           id: 'REAL-OBJ-HAND',
@@ -913,7 +971,7 @@ export const SurveyPage: React.FC = () => {
           severity: 'Attention',
           severityColor: '#F59E0B',
           bbox: [rx, ry, rw, rh],
-          metricLabel: isFace ? 'Subject Proximity: ~1.2m' : 'Palm Surface Span: ~14.5 cm',
+          metricLabel: isPerson ? 'Subject Proximity: ~1.2m • Person ROI' : 'Palm Surface Span: ~14.5 cm',
         });
       }
     }
@@ -1038,12 +1096,15 @@ export const SurveyPage: React.FC = () => {
     // 1. Try AnnotX YOLO backend first with 3s timeout
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       const res = await fetch('/api/annotx/detect-keyframes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ images: frames.slice(0, 4) }),
+        body: JSON.stringify({
+          images: frames.slice(0, 4),
+          location: realAddress,
+        }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -1055,6 +1116,10 @@ export const SurveyPage: React.FC = () => {
             ...kf,
             gps: `${(telemetry.gps.lat + i * 0.0004).toFixed(4)}° N, ${(telemetry.gps.lng + i * 0.0005).toFixed(4)}° E`,
             motionVelocityKmh: Number((16.0 + i * 2.8).toFixed(1)),
+            primaryHazard: {
+              ...kf.primaryHazard,
+              location: realAddress || kf.primaryHazard.location,
+            },
           }));
         }
       }
@@ -1169,7 +1234,7 @@ export const SurveyPage: React.FC = () => {
           severity: `${primary.severity} • Verified`,
           severityColor: primary.severityColor,
           dimension: primary.metricLabel,
-          location: 'Ward 112, Active Survey Corridor, Bengaluru',
+          location: realAddress || 'Device GPS Coordinate Anchor',
           description: `Autonomous AnnotX vision engine analyzed ${frameDetections.length} ROI from your video. Detected target: ${primary.label} with ${(primary.confidence * 100).toFixed(0)}% confidence.`,
           anomalyScore: String((0.72 + i * 0.06).toFixed(2)),
           confidence: `${(primary.confidence * 100).toFixed(0)}%`,
