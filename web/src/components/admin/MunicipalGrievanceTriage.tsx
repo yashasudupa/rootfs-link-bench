@@ -17,6 +17,7 @@ import {
   RotateCw,
   Search,
   ExternalLink,
+  ArrowUpRight,
   X
 } from 'lucide-react';
 import { useFlagSync } from '../../context/FlagSyncContext';
@@ -44,6 +45,7 @@ interface TriageTicket {
   statusLabel: string;
   workOrderNumber?: string;
   description: string;
+  hierarchyStep?: number;
 }
 
 const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
@@ -68,6 +70,7 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
     isCitizenVerified: true,
     status: 'WARD_OFFICER_REVIEW',
     statusLabel: 'Citizen-Verified • Ward Officer Review Active',
+    hierarchyStep: 2,
     description: 'Deep waterlogged cavity formed under elevated metro viaduct. Causes autos and two-wheelers to swerve into oncoming traffic.',
   },
   {
@@ -91,6 +94,7 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
     isCitizenVerified: true,
     status: 'AEE_SANCTION_PENDING',
     statusLabel: 'Escalated to AEE for Budget Sanction',
+    hierarchyStep: 3,
     workOrderNumber: 'WO-4919',
     description: 'Debris and municipal solid waste obstructing pedestrian walkway. Creates health hazard and road constriction.',
   },
@@ -115,6 +119,7 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
     isCitizenVerified: true,
     status: 'SUBDIVISION_EXECUTION',
     statusLabel: 'Forwarded to Sub-Division Engineering for Execution',
+    hierarchyStep: 4,
     workOrderNumber: 'BWSSB-WO-1082',
     description: 'Cast-iron inspection chamber protruding +2.5cm above road surface with stagnant runoff backflow along carriageway.',
   },
@@ -139,6 +144,7 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
     isCitizenVerified: false,
     status: 'PENDING_TRIAGE',
     statusLabel: 'AI-Detected • Awaiting Municipal Triage',
+    hierarchyStep: 1,
     description: 'Sub-base aggregate erosion with edge fracturing. Cavity widening after recent precipitation.',
   },
 ];
@@ -171,8 +177,9 @@ export const MunicipalGrievanceTriage: React.FC = () => {
           photoUrl: iss.imageSrc,
           assignedContractor: 'Municipality Rapid Response Cell',
           isCitizenVerified: true,
-          status: (iss.hierarchyLevel as any) || 'WARD_OFFICER_REVIEW',
-          statusLabel: iss.statusLabel || 'Citizen-Verified • Ward Officer Review Active',
+          status: (iss.hierarchyLevel as any) || (iss.status === 'AEE_SANCTION_PENDING' ? 'AEE_SANCTION_PENDING' : iss.status === 'SUBDIVISION_EXECUTION' ? 'SUBDIVISION_EXECUTION' : iss.status === 'RESOLVED' ? 'RESOLVED' : 'WARD_OFFICER_REVIEW'),
+          hierarchyStep: iss.hierarchyStep || (iss.status === 'RESOLVED' ? 5 : iss.status === 'SUBDIVISION_EXECUTION' ? 4 : iss.status === 'AEE_SANCTION_PENDING' ? 3 : iss.status === 'WARD_OFFICER_REVIEW' ? 2 : 1),
+          statusLabel: iss.statusLabel || 'Citizen-Verified • In Review with Municipal Ward Officer',
           description: iss.description || iss.notes || 'Verified ground defect with corroborating evidence.',
         }));
 
@@ -230,8 +237,10 @@ export const MunicipalGrievanceTriage: React.FC = () => {
       const stored = localStorage.getItem('urbansetu_survey_issues');
       if (stored) {
         const issues = JSON.parse(stored);
+        const cleanTargetId = (ticket.id || '').replace(/^#/, '').trim();
         const updated = issues.map((iss: any) => {
-          if (iss.id === ticket.id || `#${iss.id}` === ticket.id) {
+          const cleanIssId = (iss.id || '').replace(/^#/, '').trim();
+          if (cleanIssId === cleanTargetId || (iss.assetId && iss.assetId === ticket.assetId)) {
             return {
               ...iss,
               status: nextStatus,
@@ -259,6 +268,30 @@ export const MunicipalGrievanceTriage: React.FC = () => {
     );
   };
 
+  // Inspect ticket & advance to Step 2: Ward Officer Triage if pending
+  const handleInspectTicket = (ticket: TriageTicket) => {
+    let updated = ticket;
+    const currentStep = ticket.hierarchyStep || 1;
+    if (ticket.status === 'PENDING_TRIAGE' || (ticket.isCitizenVerified && currentStep <= 1)) {
+      updated = {
+        ...ticket,
+        status: 'WARD_OFFICER_REVIEW',
+        statusLabel: 'Citizen-Verified • In Review with Municipal Ward Officer',
+        hierarchyStep: 2,
+      };
+      setTickets((prev) => prev.map((t) => (t.id === ticket.id ? updated : t)));
+      broadcastEscalation(
+        updated,
+        'WARD_OFFICER_REVIEW',
+        'Citizen-Verified • In Review with Municipal Ward Officer',
+        2
+      );
+      setToastMessage(`🔍 Ward Officer Triage active for ${ticket.id}. User tracking timeline updated!`);
+      setTimeout(() => setToastMessage(null), 3500);
+    }
+    setInspectingTicket(updated);
+  };
+
   // Hierarchy Step 1 -> 2: Ward Officer forwards to AEE for budget sanction
   const handleForwardToAEE = (ticketId: string) => {
     let targetTicket: TriageTicket | undefined;
@@ -275,12 +308,21 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         return t;
       })
     );
+    if (inspectingTicket && inspectingTicket.id === ticketId) {
+      setInspectingTicket((prev) => prev ? {
+        ...prev,
+        status: 'AEE_SANCTION_PENDING',
+        statusLabel: 'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
+        hierarchyStep: 3,
+      } : null);
+    }
     if (targetTicket) {
+      targetTicket.hierarchyStep = 3;
       broadcastEscalation(
         targetTicket,
         'AEE_SANCTION_PENDING',
         'Forwarded to Assistant Executive Engineer (AEE) for Budget Sanction',
-        2
+        3
       );
     }
     setToastMessage(`✅ Escalated ${ticketId} to AEE for budget sanction. Live tracker updated!`);
@@ -305,12 +347,22 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         return t;
       })
     );
+    if (inspectingTicket && inspectingTicket.id === ticketId) {
+      setInspectingTicket((prev) => prev ? {
+        ...prev,
+        status: 'SUBDIVISION_EXECUTION',
+        statusLabel: 'Forwarded to Sub-Division Engineering Department for Execution',
+        workOrderNumber: wo,
+        hierarchyStep: 4,
+      } : null);
+    }
     if (targetTicket) {
+      targetTicket.hierarchyStep = 4;
       broadcastEscalation(
         targetTicket,
         'SUBDIVISION_EXECUTION',
         'Forwarded to Sub-Division Engineering Department for Execution',
-        3
+        4
       );
     }
     setToastMessage(`🚀 Sanction approved! Work order #${wo} forwarded to Sub-Division Engineering.`);
@@ -333,12 +385,21 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         return t;
       })
     );
+    if (inspectingTicket && inspectingTicket.id === ticketId) {
+      setInspectingTicket((prev) => prev ? {
+        ...prev,
+        status: 'RESOLVED',
+        statusLabel: 'Remediation Executed & Verified by Municipality Staff',
+        hierarchyStep: 5,
+      } : null);
+    }
     if (targetTicket) {
+      targetTicket.hierarchyStep = 5;
       broadcastEscalation(
         targetTicket,
         'RESOLVED',
         'Remediation Executed & Verified by Municipality Staff',
-        4
+        5
       );
     }
     setToastMessage(`🎉 Ticket ${ticketId} remediation completed! Governance loop closed.`);
@@ -615,7 +676,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
 
                 {/* 1. Dedicated Asset Inspection Window Button */}
                 <button
-                  onClick={() => setInspectingTicket(ticket)}
+                  onClick={() => handleInspectTicket(ticket)}
                   className="h-8 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 hover:text-white font-semibold text-[11px] flex items-center justify-center gap-1.5 border border-teal-500/40 transition-colors cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-teal-300" />
@@ -749,7 +810,34 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             </div>
 
             {/* Modal Actions */}
-            <div className="p-3 border-t border-white/10 bg-[#15233D] flex items-center gap-2">
+            <div className="p-3 border-t border-white/10 bg-[#15233D] flex items-center gap-2 flex-wrap">
+              {inspectingTicket.status === 'WARD_OFFICER_REVIEW' && (
+                <button
+                  onClick={() => handleForwardToAEE(inspectingTicket.id)}
+                  className="h-9 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
+                >
+                  <ArrowUpRight className="w-4 h-4 stroke-[2.5]" />
+                  <span>Escalate to AEE →</span>
+                </button>
+              )}
+              {inspectingTicket.status === 'AEE_SANCTION_PENDING' && (
+                <button
+                  onClick={() => handleForwardToSubdivision(inspectingTicket.id)}
+                  className="h-9 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Sanction Budget →</span>
+                </button>
+              )}
+              {inspectingTicket.status === 'SUBDIVISION_EXECUTION' && (
+                <button
+                  onClick={() => handleMarkResolved(inspectingTicket.id)}
+                  className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
+                >
+                  <Check className="w-4 h-4 stroke-[3]" />
+                  <span>Mark Remediated ✓</span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   setInspectingTicket(null);

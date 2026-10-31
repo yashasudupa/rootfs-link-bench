@@ -62,13 +62,23 @@ export const TrackingPage: React.FC = () => {
 
   // Map survey issues to GrievanceRecord shape
   const surveyGrievances: GrievanceRecord[] = surveyIssues.map((iss) => {
-    const step = iss.hierarchyStep || 1;
+    const step = iss.hierarchyStep || (
+      iss.status === 'RESOLVED' ? 5 :
+      iss.status === 'SUBDIVISION_EXECUTION' ? 4 :
+      iss.status === 'AEE_SANCTION_PENDING' ? 3 :
+      iss.status === 'WARD_OFFICER_REVIEW' ? 2 : 1
+    );
+    const statusText = iss.status === 'RESOLVED' ? 'Resolved' :
+      iss.status === 'SUBDIVISION_EXECUTION' ? 'In Execution' :
+      iss.status === 'AEE_SANCTION_PENDING' ? 'AEE Sanction Pending' :
+      iss.status === 'WARD_OFFICER_REVIEW' ? 'Ward Officer Review' : 'Under Review';
+
     return {
       id: iss.id.startsWith('#') ? iss.id : `#${iss.id}`,
       category: iss.title || 'Road Defect',
       location: iss.locationName || 'Ward Corridor',
       description: iss.description || iss.notes || 'Citizen survey logged defect.',
-      status: iss.status === 'RESOLVED' ? 'Resolved' : iss.status === 'SUBDIVISION_EXECUTION' ? 'In Progress' : 'Under Review',
+      status: statusText,
       reportedAt: iss.timestamp || 'Today',
       estimatedCompletion: iss.status === 'RESOLVED' ? 'Remediated' : 'Within 24h',
       photoUri: iss.imageSrc,
@@ -82,21 +92,21 @@ export const TrackingPage: React.FC = () => {
         },
         {
           title: 'Ward Officer Triage',
-          subtitle: step >= 2 ? 'Audited & escalated for budget approval' : 'In review with Municipal Ward Officer',
+          subtitle: step >= 2 ? (step > 2 ? 'Audited & escalated for budget approval' : 'In review with Municipal Ward Officer') : 'In review with Municipal Ward Officer',
           timestamp: step >= 2 ? 'Today, 10:30 AM' : '',
           isPending: step < 2,
           isCurrent: step === 2,
         },
         {
           title: 'AEE Budget Sanction',
-          subtitle: step >= 3 ? 'Budget approved & work order sanctioned' : 'Assistant Executive Engineer Sanction Pending',
+          subtitle: step >= 3 ? (step > 3 ? 'Budget approved & work order sanctioned' : 'Assistant Executive Engineer Sanction in progress') : 'Assistant Executive Engineer Sanction Pending',
           timestamp: step >= 3 ? 'Today, 11:45 AM' : '',
           isPending: step < 3,
           isCurrent: step === 3,
         },
         {
           title: 'Sub-Division Engineering Execution',
-          subtitle: step >= 4 ? 'Remediation completed on site' : 'Sub-Division Engineering Department assigned for execution',
+          subtitle: step >= 4 ? (step > 4 ? 'Remediation completed on site' : 'Sub-Division Engineering Department assigned for execution') : 'Sub-Division Engineering Department assigned for execution',
           timestamp: step >= 4 ? 'Today, 02:15 PM' : '',
           isPending: step < 4,
           isCurrent: step === 4,
