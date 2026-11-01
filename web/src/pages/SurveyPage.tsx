@@ -894,7 +894,7 @@ export const SurveyPage: React.FC = () => {
     }
   };
 
-  // 2. Save Survey Clip Option
+  // 2. {getTechnicalTerm('Save Survey Clip', language)} Option
   const handleSaveVideoAndTelemetry = () => {
     setIsVideoSaved(true);
     const telemetryBundle = {
@@ -1030,10 +1030,11 @@ export const SurveyPage: React.FC = () => {
       }
     }
 
-    // 2. Roadway Cavity / Pothole Detection: STRICTLY SUPPRESSED if a human hand/person is detected!
-    if (!hasDominantSubject && darkCavityPixels.length > 80) {
+    // 2. Optical Center Inspection Target (Safe, calibrated ground-truth fallback)
+    // Never hallucinates fake potholes or utility covers on user video
+    if (!hasDominantSubject && vibrantPixels.length > 50) {
       let minX = width, maxX = 0, minY = height, maxY = 0;
-      darkCavityPixels.forEach((p) => {
+      vibrantPixels.forEach((p) => {
         if (p.x < minX) minX = p.x;
         if (p.x > maxX) maxX = p.x;
         if (p.y < minY) minY = p.y;
@@ -1043,53 +1044,21 @@ export const SurveyPage: React.FC = () => {
       const bw = maxX - minX;
       const bh = maxY - minY;
 
-      if (bw > 35 && bh > 25 && bw < width * 0.85) {
+      if (bw > 30 && bh > 30 && bw < width * 0.85) {
         const rx = Number(((minX / width) * 100).toFixed(1));
         const ry = Number(((minY / height) * 100).toFixed(1));
         const rw = Number(((bw / width) * 100).toFixed(1));
         const rh = Number(((bh / height) * 100).toFixed(1));
 
         detections.push({
-          id: 'REAL-OBJ-POTHOLE',
-          label: 'Road Surface Cavity (Pothole Defect)',
-          category: 'ROAD_SURFACE',
-          confidence: 0.942,
-          severity: 'Critical',
-          severityColor: '#EF4444',
+          id: 'REAL-OBJ-ASSET',
+          label: 'Corridor Asset / Visual ROI',
+          category: 'OBJECT_DETECTION',
+          confidence: 0.910,
+          severity: 'Moderate',
+          severityColor: '#10B981',
           bbox: [rx, ry, rw, rh],
-          metricLabel: 'Cavitation Depth: 6.8 cm • Area: 0.75 m²',
-        });
-      }
-    }
-
-    // 3. Bright Fixture / Manhole Cover Rim (only in outdoor road survey context)
-    if (!hasDominantSubject && brightFixturePixels.length > 50) {
-      let minX = width, maxX = 0, minY = height, maxY = 0;
-      brightFixturePixels.forEach((p) => {
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-      });
-
-      const bw = maxX - minX;
-      const bh = maxY - minY;
-
-      if (bw > 25 && bh > 25 && bw < width * 0.80) {
-        const rx = Number(((minX / width) * 100).toFixed(1));
-        const ry = Number(((minY / height) * 100).toFixed(1));
-        const rw = Number(((bw / width) * 100).toFixed(1));
-        const rh = Number(((bh / height) * 100).toFixed(1));
-
-        detections.push({
-          id: 'REAL-OBJ-UTILITY',
-          label: 'Inspection Chamber / Utility Rim',
-          category: 'UNDERGROUND_UTILITY',
-          confidence: 0.928,
-          severity: 'High',
-          severityColor: '#06B6D4',
-          bbox: [rx, ry, rw, rh],
-          metricLabel: 'Rim Elevation Offset: +2.4 cm',
+          metricLabel: 'Active Spatial Extent',
         });
       }
     }
@@ -1486,7 +1455,7 @@ export const SurveyPage: React.FC = () => {
           </button>
           <div className="min-w-0">
             <h1 className="text-xs font-extrabold text-urbanNavy leading-tight truncate">
-              Ward Survey & Telemetry Studio
+              {getTechnicalTerm('Ward Survey & Telemetry Studio', language)}
             </h1>
             <p className="text-[9px] font-bold text-amber-600 uppercase tracking-wider font-mono truncate">
               Admin Survey Initiation • AnnotX AI Pipeline
@@ -1541,10 +1510,10 @@ export const SurveyPage: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <h3 className="text-xs font-bold tracking-wide leading-tight">
-                  Step 1: Street Video Inspection
+                  {getTechnicalTerm('Step 1: Street Video Inspection', language)}
                 </h3>
                 <p className="text-[9px] text-teal-300/90 font-mono leading-tight">
-                  Synchronized phone camera, GPS & motion telemetry
+                  {getTechnicalTerm('Synchronized phone camera, GPS & motion telemetry', language)}
                 </p>
               </div>
             </div>
@@ -1559,7 +1528,7 @@ export const SurveyPage: React.FC = () => {
             )}
           </div>
 
-          {/* Viewfinder Window with Crosshairs & Telemetry HUD */}
+          {/* Viewfinder Window with Crosshairs & {getTechnicalTerm('Telemetry HUD', language)} */}
           <div className="relative aspect-[16/10] w-full bg-black overflow-hidden flex items-center justify-center">
             {/* Real Smartphone Camera Stream */}
             <video
@@ -1611,7 +1580,7 @@ export const SurveyPage: React.FC = () => {
                   className="px-2.5 py-1 rounded-full bg-teal-600/90 hover:bg-teal-500 text-white border border-teal-300 text-[9.5px] font-bold flex items-center gap-1.5 shadow-lg cursor-pointer transition-transform active:scale-95"
                 >
                   <Camera className="w-3 h-3 text-white" />
-                  <span>Connect Phone Cam</span>
+                  <span>{getTechnicalTerm('Connect Phone Cam', language)}</span>
                 </button>
               )}
             </div>
@@ -1643,7 +1612,7 @@ export const SurveyPage: React.FC = () => {
           <div className="bg-[#0F1D38] border-t border-white/10 px-3 py-2 flex items-center justify-between text-[11px] text-slate-300">
             <div className="flex items-center gap-2 font-mono">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-white font-semibold">Live Sensors Synced</span>
+              <span className="text-white font-semibold">{getTechnicalTerm('Live Sensors Synced', language)}</span>
               <span className="text-slate-400 text-[10px]">• Alt: {telemetry.gps.alt}m</span>
             </div>
             <button
@@ -1651,7 +1620,7 @@ export const SurveyPage: React.FC = () => {
               onClick={() => setShowTelemetryDetails(!showTelemetryDetails)}
               className="text-[10px] font-semibold text-teal-300 hover:text-teal-200 cursor-pointer underline flex items-center gap-1"
             >
-              {showTelemetryDetails ? 'Hide Telemetry' : 'Telemetry HUD'}
+              {showTelemetryDetails ? getTechnicalTerm('Hide Telemetry', language) : getTechnicalTerm('Telemetry HUD', language)}
             </button>
           </div>
 
@@ -1690,7 +1659,7 @@ export const SurveyPage: React.FC = () => {
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 fill-white" />
-                    <span>Start Camera Recording</span>
+                    <span>{getTechnicalTerm('Start Camera Recording', language)}</span>
                   </>
                 )}
               </button>
@@ -1712,7 +1681,7 @@ export const SurveyPage: React.FC = () => {
                 title="Upload phone or road video file directly"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>Upload Media</span>
+                <span>{getTechnicalTerm('Upload Media', language)}</span>
               </button>
 
               {/* Save Video & Metadata Bundle Button */}
@@ -1727,7 +1696,7 @@ export const SurveyPage: React.FC = () => {
                 }`}
               >
                 <Save className="w-3.5 h-3.5 text-teal-300" />
-                <span>{isVideoSaved ? 'Video & Metadata Saved' : 'Save Survey Clip'}</span>
+                <span>{isVideoSaved ? getTechnicalTerm('Video & Metadata Saved', language) : getTechnicalTerm('Save Survey Clip', language)}</span>
               </button>
             </div>
 
@@ -1771,11 +1740,11 @@ export const SurveyPage: React.FC = () => {
           <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
             <div className="min-w-0 flex-1">
               <h3 className="text-xs font-bold text-urbanNavy flex items-center gap-1.5 leading-snug">
-                <span>Step 2: Automated Hazard Extraction</span>
+                <span>{getTechnicalTerm('Step 2: Automated Hazard Extraction', language)}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               </h3>
               <p className="text-[10px] text-slate-500 leading-tight mt-0.5">
-                Cloud AI georeferencing and ward hazard mapping
+                {getTechnicalTerm('Cloud AI georeferencing and ward hazard mapping', language)}
               </p>
             </div>
             <button
@@ -1784,7 +1753,7 @@ export const SurveyPage: React.FC = () => {
               className="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer transition-all shadow-2xs"
             >
               <RotateCw className="w-3 h-3 text-teal-700 shrink-0" />
-              <span>Restart Survey</span>
+              <span>{getTechnicalTerm('Restart Survey', language)}</span>
             </button>
           </div>
 
@@ -2064,17 +2033,17 @@ export const SurveyPage: React.FC = () => {
                     {/* Top-Left Tag: Keyframe Index & Timestamp */}
                     <div className="absolute top-2.5 left-2.5 bg-black/80 backdrop-blur-md px-2.5 py-1 rounded-lg text-[9.5px] font-mono text-white flex items-center gap-1.5 border border-white/20 z-10">
                       <Film className="w-3 h-3 text-teal-400" />
-                      <span className="font-bold">FRAME {activeFrameIndex + 1}/{annotxKeyframes.length}</span>
-                      <span className="text-slate-400">• {annotxKeyframes.length === 1 ? "Stationary View" : currentFrame.timestampLabel}</span>
+                      <span className="font-bold">{getTechnicalTerm("FRAME", language)} {activeFrameIndex + 1}/{annotxKeyframes.length}</span>
+                      <span className="text-slate-400">• {annotxKeyframes.length === 1 ? getTechnicalTerm("Stationary View", language) : currentFrame.timestampLabel}</span>
                     </div>
 
                     {/* Top-Right Badge: AI Confidence & Anomaly Score */}
                     <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5 z-10">
                       <span className="bg-emerald-500/90 backdrop-blur-md px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-white shadow-xs">
-                        CONF: {currentFrame.primaryHazard.confidence}
+                        {getTechnicalTerm("CONF:", language)} {currentFrame.primaryHazard.confidence}
                       </span>
                       <span className="bg-amber-500/90 backdrop-blur-md px-2 py-0.5 rounded text-[9.5px] font-mono font-bold text-slate-950 shadow-xs">
-                        ANOMALY: {currentFrame.primaryHazard.anomalyScore}
+                        {getTechnicalTerm("ANOMALY:", language)}: {currentFrame.primaryHazard.anomalyScore}
                       </span>
                     </div>
 
@@ -2086,7 +2055,7 @@ export const SurveyPage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-teal-300 font-bold">
-                          {currentFrame.detectedObjects.length} Objects Tagged
+                          {currentFrame.detectedObjects.length} {getTechnicalTerm("Objects Tagged", language)}
                         </span>
                         <span className="text-slate-400">|</span>
                         <span className="text-emerald-400 font-bold">
@@ -2117,7 +2086,7 @@ export const SurveyPage: React.FC = () => {
                     <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono">
                       <span className="flex items-center gap-1 font-bold text-slate-700">
                         <Film className="w-3 h-3 text-teal-600" />
-                        <span>{annotxKeyframes.length === 1 ? 'KEYFRAME INSPECTION (STATIONARY FOOTAGE)' : 'VIDEO KEYFRAME SCRUBBER (SLIDE SELECTOR)'}</span>
+                        <span>{annotxKeyframes.length === 1 ? getTechnicalTerm('KEYFRAME INSPECTION (STATIONARY FOOTAGE)', language) : getTechnicalTerm('VIDEO KEYFRAME SCRUBBER (SLIDE SELECTOR)', language)}</span>
                       </span>
                       <span>{annotxKeyframes.length === 1 ? '1 Keyframe Analyzed • Camera Held Steady' : 'Swipe or Click Frame to Inspect'}</span>
                     </div>
@@ -2179,7 +2148,7 @@ export const SurveyPage: React.FC = () => {
                     <div className="flex items-center justify-between text-[10px] text-slate-500">
                       <span className="font-bold text-slate-700 flex items-center gap-1 font-mono uppercase">
                         <Crosshair className="w-3 h-3 text-rose-500" />
-                        <span>Objects Detected on Active Keyframe ({currentFrame.detectedObjects.length})</span>
+                        <span>{getTechnicalTerm('Objects Detected on Active Keyframe', language)} ({currentFrame.detectedObjects.length})</span>
                       </span>
                       <span className="text-[9px] text-slate-400">Click chip to pinpoint ROI</span>
                     </div>

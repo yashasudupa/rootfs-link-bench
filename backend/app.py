@@ -666,6 +666,34 @@ def post_annotx_detect_keyframes():
     return jsonify({"status": "error", "message": "AnnotX neural detector unavailable"}), 503
 
 
+
+@app.route("/api/demo/reset", methods=["POST"])
+def post_demo_reset():
+    """Resets civic issues tracker, assets and complaints to clean default ground-truth state."""
+    try:
+        conn = get_conn()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM grievances")
+        cur.execute("DELETE FROM grievance_timeline")
+        cur.execute("DELETE FROM civic_actions")
+        # Re-seed single ground-truth reference grievance
+        cur.execute("""
+            INSERT INTO grievances (grievance_id, user_id, session_id, category, description, location, ward, severity, department, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            '#BBMP-8842', 'kiran_citizen', 'default_sess', 'Pothole',
+            'Deep hazardous road pothole near 12th Main junction, creating severe vehicle slowdown and tyre puncture hazard.',
+            '100ft Road, Indiranagar, Ward 112, Bengaluru', 'Ward 112', 'high',
+            'BBMP Road Infrastructure Division', 'Ward Officer Review'
+        ))
+        conn.commit()
+        conn.close()
+        print("[Demo Reset] Database reset to clean initial reference state.", file=sys.stderr)
+        return jsonify({"status": "success", "message": "Demo data reset to default state"}), 200
+    except Exception as e:
+        print(f"[Demo Reset Err] {e}", file=sys.stderr)
+        return jsonify({"status": "error", "message": str(e)}), 500
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", os.environ.get("FLASK_PORT", 8000)))
     print(f"UrbanSetu Backend running at http://localhost:{port}")

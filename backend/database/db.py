@@ -23,5 +23,19 @@ def init_db():
     cur.execute("""CREATE TABLE IF NOT EXISTS rewards_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, delta INTEGER, reason TEXT, created_at TEXT DEFAULT (datetime('now')))""")
     cur.execute("""CREATE TABLE IF NOT EXISTS redemptions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, reward_id TEXT, reward_name TEXT, points_spent INTEGER, status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now')))""")
     conn.commit()
+    # Reset debug test grievances to clean single ground-truth reference for demo
+    cur.execute("DELETE FROM grievances")
+    cur.execute("DELETE FROM grievance_timeline")
+    cur.execute("DELETE FROM civic_actions")
+    cur.execute('''
+        INSERT INTO grievances (grievance_id, user_id, session_id, category, description, location, ward, severity, department, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (
+        '#BBMP-8842', 'kiran_citizen', 'default_sess', 'Pothole',
+        'Deep hazardous road pothole near 12th Main junction, creating severe vehicle slowdown and tyre puncture hazard.',
+        '100ft Road, Indiranagar, Ward 112, Bengaluru', 'Ward 112', 'high',
+        'BBMP Road Infrastructure Division', 'Ward Officer Review'
+    ))
+    conn.commit()
     conn.close()
-    print("[DB] Initialized")
+    print("[DB] Initialized with clean reference demo state")

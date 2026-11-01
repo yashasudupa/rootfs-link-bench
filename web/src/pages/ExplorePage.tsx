@@ -28,6 +28,8 @@ import {
 } from '../components/explore/ThreeTwinViewer';
 import { CivicIssueImageVisualizer } from '../components/explore/CivicIssueImageVisualizer';
 import { useWallet } from '../context/WalletContext';
+import { useLanguage } from '../context/LanguageContext';
+import { getTechnicalTerm } from '../utils/technicalTranslations';
 import { CivicFloatingToast } from '../components/common/CivicFloatingToast';
 import { useFlagSync } from '../context/FlagSyncContext';
 import { visionApi } from '../api/visionApi';
@@ -37,6 +39,7 @@ export const ExplorePage: React.FC = () => {
   const navigate = useNavigate();
   const { addPoints } = useWallet();
   const { totalFlags } = useFlagSync();
+  const { language } = useLanguage();
 
   const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
     return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
@@ -261,11 +264,11 @@ export const ExplorePage: React.FC = () => {
               <h1 className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
                 <span>{portalRole === 'citizen' ? '🛡️' : '🏛️'}</span>
                 <span className="truncate">
-                  {portalRole === 'citizen' ? 'Citizen Hotspots' : 'Municipality Staff Command'}
+                  {portalRole === 'citizen' ? getTechnicalTerm('Citizen Hotspots', language) : getTechnicalTerm('Command', language)}
                 </span>
               </h1>
               <p className="text-[8.5px] font-bold text-teal-400 uppercase tracking-wider truncate">
-                {portalRole === 'citizen' ? 'Ward 193 • 2D Hotspots' : 'Bengaluru • 3D Digital Twin'}
+                {portalRole === 'citizen' ? getTechnicalTerm('Ward 193 • 2D Hotspots', language) : getTechnicalTerm('3D Digital Twin', language)}
               </p>
             </div>
           </div>
@@ -278,7 +281,7 @@ export const ExplorePage: React.FC = () => {
           ) : (
             <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/40 border border-white/10 text-[8.5px] font-mono text-emerald-400 shrink-0 whitespace-nowrap">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>CITIZEN</span>
+              <span>{getTechnicalTerm('CITIZEN', language)}</span>
             </div>
           )}
         </div>
@@ -297,7 +300,7 @@ export const ExplorePage: React.FC = () => {
                 }`}
               >
                 <Camera className="w-3.5 h-3.5 text-teal-300 shrink-0" />
-                <span>Photos</span>
+                <span>{getTechnicalTerm('Photos', language)}</span>
               </button>
 
               {/* Citizen Tab 2: 2D Geospatial Map */}
@@ -310,7 +313,7 @@ export const ExplorePage: React.FC = () => {
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                <span>2D Map</span>
+                <span>{getTechnicalTerm('2D Map', language)}</span>
               </button>
             </>
           ) : (
@@ -325,7 +328,7 @@ export const ExplorePage: React.FC = () => {
                 }`}
               >
                 <CubeIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                <span>3D Twin</span>
+                <span>{getTechnicalTerm('3D Twin', language)}</span>
               </button>
 
               {/* Admin Tab 2: Field Issues Ground Photos */}
@@ -338,7 +341,7 @@ export const ExplorePage: React.FC = () => {
                 }`}
               >
                 <Camera className="w-3.5 h-3.5 text-teal-300 shrink-0" />
-                <span>Photos</span>
+                <span>{getTechnicalTerm('Photos', language)}</span>
               </button>
 
               {/* Admin Tab 3: 2D Map */}
@@ -351,7 +354,7 @@ export const ExplorePage: React.FC = () => {
                 }`}
               >
                 <MapIcon className="w-3.5 h-3.5 shrink-0" />
-                <span>2D Map</span>
+                <span>{getTechnicalTerm('2D Map', language)}</span>
               </button>
 
               {/* Admin Tab 4: Ward Survey Studio */}

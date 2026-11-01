@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import { useFlagSync } from '../../context/FlagSyncContext';
 import { CivicFloatingToast } from '../common/CivicFloatingToast';
+import { useLanguage } from '../../context/LanguageContext';
+import { getTechnicalTerm } from '../../utils/technicalTranslations';
 
 interface TriageTicket {
   id: string;
@@ -151,6 +153,7 @@ const INITIAL_TRIAGE_TICKETS: TriageTicket[] = [
 ];
 
 export const MunicipalGrievanceTriage: React.FC = () => {
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const { totalFlags, getFlagCount } = useFlagSync();
 
@@ -424,21 +427,21 @@ export const MunicipalGrievanceTriage: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h1 className="text-sm font-bold text-slate-900 tracking-tight truncate">
-                  Municipality Staff Grievance Triage
+                  {getTechnicalTerm('Municipality Staff Grievance Triage', language)}
                 </h1>
                 <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 uppercase tracking-wider">
                   MUNICIPALITY ADMIN
                 </span>
               </div>
               <p className="text-[10px] font-mono text-slate-500 mt-0.5 truncate">
-                Ward 193 / 112 • Digital Twin Executive Triage Panel
+                {getTechnicalTerm('Ward 193 / 112 • Digital Twin Executive Triage Panel', language)}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-[10px] font-mono font-bold text-rose-700 shrink-0 whitespace-nowrap shadow-2xs">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
-            <span>{totalFlags} FLAGS</span>
+            <span>{totalFlags} {getTechnicalTerm('FLAGS', language)}</span>
           </div>
         </div>
 
@@ -446,25 +449,25 @@ export const MunicipalGrievanceTriage: React.FC = () => {
         <div className="grid grid-cols-4 gap-2 mt-3 pt-2.5 border-t border-slate-100 text-center">
           <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
             <div className="text-[14px] font-bold text-slate-900 font-mono">{tickets.length}</div>
-            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Active Cases</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">{getTechnicalTerm('Active Cases', language)}</div>
           </div>
           <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
             <div className="text-[14px] font-bold text-emerald-600 font-mono">
               {tickets.filter((t) => t.isCitizenVerified).length}
             </div>
-            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Citizen Verified</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">{getTechnicalTerm('Citizen Verified', language)}</div>
           </div>
           <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
             <div className="text-[14px] font-bold text-amber-600 font-mono">
               {tickets.filter((t) => t.status === 'WARD_OFFICER_REVIEW' || t.status === 'AEE_SANCTION_PENDING').length}
             </div>
-            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">Escalating</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">{getTechnicalTerm('Escalating', language)}</div>
           </div>
           <div className="bg-slate-50 p-2 rounded-xl border border-slate-200/80 shadow-2xs">
             <div className="text-[14px] font-bold text-blue-600 font-mono">
               {tickets.filter((t) => t.status === 'SUBDIVISION_EXECUTION' || t.status === 'CREW_DISPATCHED').length}
             </div>
-            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">In Execution</div>
+            <div className="text-[9px] uppercase text-slate-500 font-medium mt-0.5">{getTechnicalTerm('In Execution', language)}</div>
           </div>
         </div>
 
@@ -478,7 +481,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
-            All Tickets ({tickets.length})
+            {getTechnicalTerm('All Tickets', language)} ({tickets.length})
           </button>
           <button
             onClick={() => setFilter('P1')}
@@ -488,7 +491,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
-            🚨 P1 Critical
+            🚨 {getTechnicalTerm('P1 Critical', language)}
           </button>
           <button
             onClick={() => setFilter('PENDING')}
@@ -498,7 +501,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
-            ⏳ Awaiting Work Order
+            ⏳ {getTechnicalTerm('Awaiting Work Order', language)}
           </button>
           <button
             onClick={() => setFilter('DISPATCHED')}
@@ -508,7 +511,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                 : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
             }`}
           >
-            🛠️ Crew Dispatched
+            🛠️ {getTechnicalTerm('Crew Dispatched', language)}
           </button>
         </div>
       </header>
@@ -541,17 +544,17 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                       className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shadow"
                       style={{ backgroundColor: ticket.severityColor }}
                     >
-                      {ticket.severity} CRITICAL
+                      {ticket.severity} {getTechnicalTerm('CRITICAL', language)}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">{ticket.reportedTime}</span>
                   </div>
-                  <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug">{ticket.title}</h3>
+                  <h3 className="text-sm font-bold text-slate-900 mt-1 leading-snug">{getTechnicalTerm(ticket.title, language)}</h3>
                 </div>
 
                 {/* Live Citizen Flag Counter Badge */}
                 <div className="flex items-center gap-1 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg text-rose-700 shrink-0">
                   <span className="text-xs">🚩</span>
-                  <span className="text-[10.5px] font-mono font-bold">{defectFlags} Flags</span>
+                  <span className="text-[10.5px] font-mono font-bold">{defectFlags} {getTechnicalTerm('Flags', language)}</span>
                 </div>
               </div>
 
@@ -570,7 +573,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                       ticket.slaBreach ? 'bg-red-500/20 text-red-400 border border-red-500/40' : 'text-amber-400'
                     }`}
                   >
-                    {ticket.slaRemaining}
+                    {getTechnicalTerm(ticket.slaRemaining, language)}
                   </span>
                 </div>
               </div>
@@ -584,20 +587,20 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute bottom-1 left-1 bg-black/75 px-1 rounded text-[8.5px] font-mono text-white">
-                    GROUND PROOF
+                    {getTechnicalTerm('GROUND PROOF', language)}
                   </div>
                 </div>
 
                 <div className="col-span-2 space-y-1 text-xs">
                   <p className="text-slate-600 text-xs leading-relaxed line-clamp-2">
-                    {ticket.description}
+                    {getTechnicalTerm(ticket.description, language)}
                   </p>
                   <div className="text-[10px] text-slate-400">
-                    Reported by: <span className="text-slate-700 font-semibold">{ticket.reporterName}</span>
+                    {getTechnicalTerm('Reported by:', language)} <span className="text-slate-700 font-semibold">{getTechnicalTerm(ticket.reporterName, language)}</span>
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-teal-400 font-semibold">
                     <Wrench className="w-3 h-3" />
-                    <span className="truncate">{ticket.assignedContractor}</span>
+                    <span className="truncate">{getTechnicalTerm(ticket.assignedContractor, language)}</span>
                   </div>
                 </div>
               </div>
@@ -611,7 +614,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                       Environmental Impact
                     </span>
                     <p className="text-[11px] text-amber-950 leading-snug">
-                      {ticket.environmentalImpact}
+                      {getTechnicalTerm(ticket.environmentalImpact, language)}
                     </p>
                   </div>
                 </div>
@@ -621,7 +624,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
               <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[11px] font-bold text-slate-700">{ticket.statusLabel}</span>
+                  <span className="text-[11px] font-bold text-slate-700">{getTechnicalTerm(ticket.statusLabel, language)}</span>
                 </div>
 
                 {ticket.workOrderNumber && (
@@ -640,7 +643,7 @@ export const MunicipalGrievanceTriage: React.FC = () => {
                     className="col-span-2 h-10 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-950/40 transition-all cursor-pointer"
                   >
                     <FileCheck className="w-4 h-4 text-amber-300" />
-                    <span>Escalate to AEE for Budget Sanction ➔</span>
+                    <span>{getTechnicalTerm('Escalate to AEE for Budget Sanction ➔', language)}</span>
                   </button>
                 )}
 

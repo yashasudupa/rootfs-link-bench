@@ -12,11 +12,12 @@ import {
   Video
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { getTechnicalTerm } from '../../utils/technicalTranslations';
 
 export const UrbanBottomNav: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { strings } = useLanguage();
+  const { strings, language } = useLanguage();
 
   const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
     return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
@@ -71,7 +72,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <Building2 className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">Command</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{getTechnicalTerm("Command", language)}</span>
               </button>
 
               {/* Tab 2: 3D DIGITAL TWIN */}
@@ -82,7 +83,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <Box className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">3D Twin</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{getTechnicalTerm("3D Twin", language)}</span>
               </button>
 
               {/* Tab 3: TRIAGE & WORK ORDERS */}
@@ -93,7 +94,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <FileCheck className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">Triage</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{getTechnicalTerm("Triage", language)}</span>
               </button>
 
               {/* Tab 4: SURVEYS & AUDITS */}
@@ -104,7 +105,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <Video className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">Surveys</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{getTechnicalTerm("Surveys", language)}</span>
               </button>
             </div>
           ) : (
@@ -131,7 +132,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <Compass className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">Hotspots</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{strings.tabExplore}</span>
               </button>
 
               {/* Center Space for Elevated FAB */}
@@ -145,7 +146,7 @@ export const UrbanBottomNav: React.FC = () => {
                 }`}
               >
                 <ClipboardList className="w-[18px] h-[18px]" />
-                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">My Issues</span>
+                <span className="text-[8.5px] uppercase tracking-wider mt-0.5">{strings.tabTrack}</span>
               </button>
 
               {/* Tab 4: WELFARE */}

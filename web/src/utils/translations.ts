@@ -207,8 +207,8 @@ export const translations: Record<LanguageCode, TranslationStrings> = {
     submitBtn: 'ದೂರು ಸಲ್ಲಿಸಿ (ಕರ್ಮ ಬಾಕಿ)',
 
     tabHome: 'ಮುಖಪುಟ',
-    tabExplore: 'ಅನ್ವೇಷಿಸಿ',
-    tabTrack: 'ಟ್ರ್ಯಾಕ್',
+    tabExplore: 'ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳು',
+    tabTrack: 'ನನ್ನ ದೂರುಗಳು',
     tabWelfare: 'ಯೋಜನೆಗಳು',
 
     profileTitle: 'ನಾಗರಿಕ ಪ್ರೊಫೈಲ್',

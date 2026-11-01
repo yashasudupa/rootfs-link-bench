@@ -19,10 +19,14 @@ import { UrbanBottomNav } from './UrbanBottomNav';
 import { AppEntryScreen, OnboardingStep } from '../../pages/AppEntryScreen';
 import { SubmissionDossierView } from '../dossier/SubmissionDossierView';
 import { OutputsProofView } from '../proofs/OutputsProofView';
+import { resetDemoStateToDefault } from '../../utils/demoReset';
+import { useLanguage } from '../../context/LanguageContext';
+import { getTechnicalTerm } from '../../utils/technicalTranslations';
 
 export type WorkspaceViewMode = 'EMULATOR' | 'DOCUMENTS' | 'PROOFS';
 
 export const MainLayout: React.FC = () => {
+  const { language } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const currentPath = location.pathname;
@@ -49,7 +53,12 @@ export const MainLayout: React.FC = () => {
   const [currentTime, setCurrentTime] = useState('09:32');
 
   useEffect(() => {
-    // Purge legacy permanent flag so cold boot always displays Splash -> Language -> Portal
+    // Cold boot / App restart detection: automatically reset demo data
+    const sessionActive = sessionStorage.getItem('urbansetu_session_active');
+    if (!sessionActive) {
+      resetDemoStateToDefault();
+      sessionStorage.setItem('urbansetu_session_active', 'true');
+    }
     localStorage.removeItem('urbansetu_onboarded');
 
     const updateTime = () => {
@@ -154,15 +163,15 @@ export const MainLayout: React.FC = () => {
                 {portalRole === 'citizen' ? (
                   <>
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Citizen Portal</span>
+                    <span>{getTechnicalTerm('Citizen Portal', language)}</span>
                   </>
                 ) : (
                   <>
                     <Building2 className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Municipality Staff</span>
+                    <span>{getTechnicalTerm('Municipality Staff', language)}</span>
                   </>
                 )}
-                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20">Switch Role</span>
+                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20">{getTechnicalTerm("Switch Role", language)}</span>
               </button>
             </div>
           )}
@@ -270,13 +279,14 @@ export const MainLayout: React.FC = () => {
 
             <button
               onClick={() => {
+                resetDemoStateToDefault({ notify: true });
                 setEntryStep('SPLASH');
                 navigate('/');
               }}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-              title="Restart / Reload App"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors group relative"
+              title="Restart App & Reset Demo Data to Clean State"
             >
-              <RotateCw className="w-4 h-4" />
+              <RotateCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500 text-teal-400" />
             </button>
 
             {portalRole === 'admin' && (

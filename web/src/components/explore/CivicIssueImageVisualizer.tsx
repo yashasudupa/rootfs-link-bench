@@ -27,6 +27,8 @@ import confetti from 'canvas-confetti';
 import { CivicFloatingToast } from '../common/CivicFloatingToast';
 import { useWallet } from '../../context/WalletContext';
 import { useFlagSync } from '../../context/FlagSyncContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { getTechnicalTerm } from '../../utils/technicalTranslations';
 
 export interface InstantCivicPhoto {
   id: string;
@@ -312,6 +314,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
 }) => {
   const { addPoints } = useWallet();
   const { flagDefect, unflagDefect, getFlagCount, isFlaggedByMe } = useFlagSync();
+  const { language } = useLanguage();
   const carouselRef = useRef<HTMLDivElement>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -323,11 +326,25 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
   const [refinedDescription, setRefinedDescription] = useState('');
   const [isSubmittingSurvey, setIsSubmittingSurvey] = useState(false);
 
+  // Helper to fetch any previously logged municipal ticket for this photo or asset
+  const getExistingIssueForPhoto = (photo: InstantCivicPhoto | null) => {
+    if (!photo) return null;
+    try {
+      const stored = localStorage.getItem('urbansetu_survey_issues');
+      if (stored) {
+        const issues = JSON.parse(stored);
+        return issues.find((iss: any) => iss.photoId === photo.id || iss.assetId === photo.assetId) || null;
+      }
+    } catch {}
+    return null;
+  };
+
   // When opening modal, initialize refined description
   const openSurveyModal = (photo: InstantCivicPhoto) => {
+    const existing = getExistingIssueForPhoto(photo);
     setSurveyModalPhoto(photo);
-    setRefinedDescription(photo.description);
-    setSurveyNotes('');
+    setRefinedDescription(existing?.description || photo.description);
+    setSurveyNotes(existing?.notes || '');
   };
 
   // Initialize verified map from localStorage if previously verified
@@ -412,7 +429,12 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
       // 3. Karma points (+15) unlocked strictly after municipal admin inspects, verifies, & closes issue
       // addPoints(15);
 
-      // 4. Mark verified locally
+      // 4. Increment municipal flag count & mark verified locally
+      try {
+        flagDefect(photo.assetId);
+      } catch (err) {
+        console.warn('Flag sync error:', err);
+      }
       setVerifiedMap((prev) => ({ ...prev, [photo.id]: true }));
 
       // 5. Notify parent & broadcast to 3D Digital Twin and Admin portal
@@ -530,7 +552,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
       // Notify parent to update asset in 3D digital twin
       onAssetVerified?.(photo.assetId, photo.verifiedStatus);
 
-      setToastMessage(`Field evidence corroborated for ${photo.title} (Karma pending admin closure)`);
+      setToastMessage(`Field evidence corroborated for ${getTechnicalTerm(photo.title, language)} (Karma pending admin closure)`);
       setTimeout(() => setToastMessage(null), 4500);
     }, 600);
   };
@@ -546,12 +568,12 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <h2 className="text-[11px] font-bold text-white tracking-wide truncate">
-                Instant Civic Defects
+                {getTechnicalTerm('Instant Civic Defects', language)}
               </h2>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             </div>
             <p className="text-[9.5px] text-slate-400 truncate">
-              Ground truth inspection photos
+              {getTechnicalTerm('Ground truth inspection photos', language)}
             </p>
           </div>
         </div>
@@ -618,7 +640,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
               }`}
             >
               {getCategoryIconSmall(photo.category)}
-              <span>{photo.categoryLabel}</span>
+              <span>{getTechnicalTerm(photo.categoryLabel, language)}</span>
               {isVerified && <Check className="w-2.5 h-2.5 text-emerald-300 stroke-[3]" />}
             </button>
           );
@@ -651,7 +673,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
               >
                 <img
                   src={photo.imageSrc}
-                  alt={photo.title}
+                  alt={getTechnicalTerm(photo.title, language)}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
 
@@ -670,7 +692,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   {isVerified && (
                     <div className="bg-emerald-600/90 backdrop-blur-md text-white px-2 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-1 border border-emerald-400/40 shadow-sm">
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      <span>SURVEY LOGGED</span>
+                      <span>{getTechnicalTerm('SURVEY LOGGED', language)}</span>
                     </div>
                   )}
 
@@ -705,7 +727,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   className="absolute bottom-2.5 right-2.5 text-[9.5px] font-black uppercase px-2 py-0.5 rounded-md text-white shadow-md border border-white/20"
                   style={{ backgroundColor: photo.severityColor }}
                 >
-                  {photo.severity}
+                  {getTechnicalTerm(photo.severity, language)}
                 </div>
               </div>
 
@@ -725,7 +747,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-white leading-tight">
-                        {photo.title}
+                        {getTechnicalTerm(photo.title, language)}
                       </h3>
                       <span
                         className="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded text-white inline-block mt-0.5"
@@ -739,11 +761,11 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   {isVerified ? (
                     <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
                       <Check className="w-2.5 h-2.5" />
-                      Citizen-Verified
+                      {getExistingIssueForPhoto(photo) ? `✓ Logged #${getExistingIssueForPhoto(photo)?.id}` : getTechnicalTerm('Citizen-Verified', language)}
                     </span>
                   ) : (
                     <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                      AI-Detected
+                      {getTechnicalTerm('AI-Detected', language)}
                     </span>
                   )}
                 </div>
@@ -771,7 +793,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                         Environmental Impact
                       </span>
                       <p className="text-[12px] text-slate-200 leading-relaxed font-medium">
-                        {photo.environmentalImpact}
+                        {getTechnicalTerm(photo.environmentalImpact, language)}
                       </p>
                     </div>
                   </div>
@@ -789,8 +811,8 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                     <FileText className="w-4 h-4 text-amber-300" />
                     <span>
                       {isVerified
-                        ? 'View Citizen Survey Record & Twin Status'
-                        : 'Tap to Open Survey Window & Refine Flag (Karma Pending)'}
+                        ? getTechnicalTerm('View Citizen Survey Record & Twin Status', language)
+                        : `${getTechnicalTerm('Tap to Open Survey Window & Refine Flag', language)} (${getTechnicalTerm('Karma Pending', language)})`}
                     </span>
                   </button>
                 </div>
@@ -832,12 +854,28 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                   <FileText className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-white leading-tight">
-                    Civic Survey Window • Digital Twin Sync
-                  </h3>
-                  <p className="text-[10px] text-teal-300 font-mono">
-                    Citizen Verification & Escalation Pipeline • (+15 Karma)
-                  </p>
+                  {getExistingIssueForPhoto(surveyModalPhoto) ? (
+                    <>
+                      <h3 className="text-xs font-bold text-white leading-tight flex items-center gap-1.5">
+                        <span>Civic Survey • #{getExistingIssueForPhoto(surveyModalPhoto)?.id}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px]">
+                          ✓ Submitted & Synced
+                        </span>
+                      </h3>
+                      <p className="text-[10px] text-teal-300 font-mono">
+                        Under Municipal Triage • Step {getExistingIssueForPhoto(surveyModalPhoto)?.hierarchyStep || 1}/4
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-xs font-bold text-white leading-tight">
+                        Civic Survey Window • Digital Twin Sync
+                      </h3>
+                      <p className="text-[10px] text-teal-300 font-mono">
+                        Citizen Verification & Escalation Pipeline • (+15 Karma)
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
               <button
@@ -892,7 +930,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                       Civic & Environmental Consequence
                     </span>
                     <p className="text-[12px] text-slate-200 leading-relaxed font-medium">
-                      {surveyModalPhoto.environmentalImpact}
+                      {getTechnicalTerm(surveyModalPhoto.environmentalImpact, language)}
                     </p>
                   </div>
                 </div>
@@ -902,10 +940,10 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-slate-200 flex items-center gap-1">
-                    <span>Citizen Hazard Description</span>
-                    <span className="text-[10px] text-teal-400 font-normal">(Add or refine details)</span>
+                    <span>{getTechnicalTerm('Citizen Hazard Description', language)}</span>
+                    <span className="text-[10px] text-teal-400 font-normal">({getTechnicalTerm('Add or refine details', language)})</span>
                   </label>
-                  <span className="text-[9.5px] text-slate-400 font-mono">Syncs to 3D Twin</span>
+                  <span className="text-[9.5px] text-slate-400 font-mono">{getTechnicalTerm('Syncs to 3D Twin', language)}</span>
                 </div>
                 <textarea
                   value={refinedDescription}
@@ -938,7 +976,7 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                 </div>
                 <p className="text-[10px] text-slate-300 leading-relaxed">
                   Upon submission, maps coordinates to the persistent asset in the digital twin:
-                  attaches your image as corroborating evidence, updates status to <b>Citizen-Verified</b>,
+                  attaches your image as corroborating evidence, updates status to <b>{getTechnicalTerm('Citizen-Verified', language)}</b>,
                   and dispatches live triage notification to <b>Municipality Staff</b>.
                 </p>
               </div>
@@ -956,25 +994,47 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
                 onClick={() => setSurveyModalPhoto(null)}
                 className="px-3.5 py-2.5 rounded-xl border border-white/10 text-slate-300 hover:text-white text-xs font-bold transition-all cursor-pointer"
               >
-                Cancel
+                {getExistingIssueForPhoto(surveyModalPhoto) ? 'Close' : 'Cancel'}
               </button>
-              <button
-                onClick={() => handleCreateSurveyIssue(surveyModalPhoto)}
-                disabled={isSubmittingSurvey}
-                className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-950/50 transition-all cursor-pointer active:scale-98"
-              >
-                {isSubmittingSurvey ? (
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Synchronizing Digital Twin Asset...</span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Submit Survey Flag & Sync Twin (Karma Pending)</span>
-                  </div>
-                )}
-              </button>
+              {getExistingIssueForPhoto(surveyModalPhoto) ? (
+                <>
+                  <button
+                    disabled
+                    className="px-3.5 py-2.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-not-allowed"
+                  >
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>✓ {getTechnicalTerm('Already Submitted', language)}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSurveyModalPhoto(null);
+                      window.location.href = '/track';
+                    }}
+                    className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-teal-950/50 transition-all cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>{getTechnicalTerm('Open in Municipal Triage Queue ➔', language)}</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => handleCreateSurveyIssue(surveyModalPhoto)}
+                  disabled={isSubmittingSurvey}
+                  className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-teal-950/50 transition-all cursor-pointer active:scale-98"
+                >
+                  {isSubmittingSurvey ? (
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span>Synchronizing Digital Twin Asset...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{getTechnicalTerm('Submit Survey Flag & Sync Twin', language)} ({getTechnicalTerm('Karma Pending', language)})</span>
+                    </div>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </div>

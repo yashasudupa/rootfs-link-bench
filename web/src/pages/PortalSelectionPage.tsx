@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shield, Building2, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { getTechnicalTerm } from '../utils/technicalTranslations';
 
 export type PortalRole = 'citizen' | 'admin';
 
@@ -12,7 +13,6 @@ export interface PortalSelectionPageProps {
 export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSelectRole }) => {
   const navigate = useNavigate();
   const { language } = useLanguage();
-  const isKannada = language === 'kn';
 
   const selectPortalAndEnter = (role: PortalRole) => {
     localStorage.setItem('urbansetu_portal_role', role);
@@ -42,23 +42,21 @@ export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSele
             <div>
               <h2 className="text-lg font-bold text-urbanNavy leading-tight">UrbanSetu</h2>
               <span className="text-[9px] font-bold text-urbanTeal tracking-wider uppercase font-mono">
-                {isKannada ? 'ಪೋರ್ಟಲ್ ಆಯ್ಕೆ' : 'PORTAL GATEWAY'}
+                {getTechnicalTerm('Portal Gateway', language)}
               </span>
             </div>
           </div>
           <div className="px-2.5 py-1 rounded-full bg-urbanTealLight text-urbanTealDark text-[10px] font-bold tracking-wider uppercase border border-urbanTeal/20">
-            {isKannada ? 'ಹಂತ 2/2' : 'STEP 2 OF 2'}
+            {getTechnicalTerm('Step 2 of 2', language)}
           </div>
         </div>
 
         <div>
           <h1 className="text-xl font-bold text-urbanNavy">
-            {isKannada ? 'ನಿಮ್ಮ ಪ್ರವೇಶದ್ವಾರವನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Select Your Portal'}
+            {getTechnicalTerm('Select Your Portal', language)}
           </h1>
           <p className="text-xs text-urbanTextSecondary mt-0.5">
-            {isKannada
-              ? 'ಮುಂದುವರಿಯಲು ನಿಮ್ಮ ಪೋರ್ಟಲ್ ಆಯ್ಕೆಮಾಡಿ'
-              : 'Choose your portal to enter UrbanSetu'}
+            {getTechnicalTerm('Choose your portal to enter UrbanSetu', language)}
           </p>
         </div>
       </div>
@@ -77,16 +75,14 @@ export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSele
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-urbanNavy">
-                  {isKannada ? 'ಸಾಮಾನ್ಯ ಬಳಕೆದಾರ (ನಾಗರಿಕ)' : 'Normal User (Citizen)'}
+                  {getTechnicalTerm('Normal User (Citizen)', language)}
                 </h3>
                 <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800">
-                  PUBLIC
+                  {getTechnicalTerm('PUBLIC', language)}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                {isKannada
-                  ? 'ದೂರು ನೋಂದಣಿ, 2D ಮ್ಯಾಪ್ ಹಾಗೂ ಲೈವ್ ಟ್ರ್ಯಾಕಿಂಗ್'
-                  : 'Report civic issues, 2D defect map & track grievances'}
+                {getTechnicalTerm('Report civic issues, 2D defect map & track grievances', language)}
               </p>
             </div>
           </div>
@@ -105,16 +101,14 @@ export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSele
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-urbanNavy">
-                  {isKannada ? 'ನಗರಸಭೆ ಸಿಬ್ಬಂದಿ (ಅಡ್ಮಿನ್)' : 'Municipality Staff (Admin Portal)'}
+                  {getTechnicalTerm('Municipality Staff (Admin Portal)', language)}
                 </h3>
                 <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-blue-100 text-blue-800">
-                  OFFICIAL
+                  {getTechnicalTerm('OFFICIAL', language)}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
-                {isKannada
-                  ? '3D ಡಿಜಿಟಲ್ ಟ್ವಿನ್, ಟ್ರಯೇಜ್ ಹಾಗೂ ಗುತ್ತಿಗೆದಾರರ ನಿಯೋಜನೆ'
-                  : '3D digital twin, triage command & contractor dispatch'}
+                {getTechnicalTerm('3D digital twin, triage command & contractor dispatch', language)}
               </p>
             </div>
           </div>
@@ -124,9 +118,7 @@ export const PortalSelectionPage: React.FC<PortalSelectionPageProps> = ({ onSele
 
       {/* Footer Hint */}
       <div className="text-center text-[10.5px] text-slate-400 pb-2">
-        {isKannada
-          ? '💡 ಮೇಲಿನ ಬಟನ್ ಬಳಸಿ ನೀವು ಯಾವುದೇ ಸಮಯದಲ್ಲಿ ಪೋರ್ಟಲ್ ಬದಲಾಯಿಸಬಹುದು'
-          : '💡 You can easily switch between portals at any time'}
+        💡 {getTechnicalTerm('You can easily switch between portals at any time', language)}
       </div>
     </div>
   );
