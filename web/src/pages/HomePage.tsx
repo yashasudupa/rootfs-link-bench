@@ -278,42 +278,6 @@ export const HomePage: React.FC = () => {
           {/* Quick Header Actions: Vernacular + Bell + Profile */}
           <div className="flex items-center gap-1.5 shrink-0">
 
-            {/* Instant 1-Tap Multi-Language Switcher (EN / ಕನ್ನಡ / हिन्दी / தமிழ் / తెలుగు / മലയാളം) */}
-            <button
-              onClick={() => {
-                const order: LanguageCode[] = ['en', 'kn', 'hi', 'ta', 'te', 'ml'];
-                const nextIdx = (order.indexOf(language) + 1) % order.length;
-                const nextLang = order[nextIdx];
-                setLanguage(nextLang);
-                const toastLabels: Record<LanguageCode, string> = {
-                  en: 'Language: English',
-                  kn: 'ಭಾಷೆ: ಕನ್ನಡಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ',
-                  hi: 'भाषा: हिन्दी चुनी गई',
-                  ta: 'மொழி: தமிழ் தேர்ந்தெடுக்கப்பட்டது',
-                  te: 'భాష: తెలుగు ఎంపిక చేయబడింది',
-                  ml: 'ഭാഷ: മലയാളം തിരഞ്ഞെടുത്തു'
-                };
-                showToast(toastLabels[nextLang]);
-              }}
-              className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-[9.5px] font-bold text-emerald-800 hover:bg-emerald-100 flex items-center gap-1 shadow-xs transition-all active:scale-95 cursor-pointer"
-              title="Tap to cycle languages (English, Kannada, Hindi, Tamil, Telugu, Malayalam)"
-            >
-              <span className="text-[10px]">🌐</span>
-              <span>
-                {language === 'kn'
-                  ? 'ಕನ್ನಡ'
-                  : language === 'hi'
-                  ? 'हिन्दी'
-                  : language === 'ta'
-                  ? 'தமிழ்'
-                  : language === 'te'
-                  ? 'తెలుగు'
-                  : language === 'ml'
-                  ? 'മലയാളം'
-                  : 'EN'}
-              </span>
-            </button>
-
             {/* Notification Bell */}
             <div className="relative">
               <button

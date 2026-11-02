@@ -53,12 +53,8 @@ export const MainLayout: React.FC = () => {
   const [currentTime, setCurrentTime] = useState('09:32');
 
   useEffect(() => {
-    // Cold boot / App restart detection: automatically reset demo data
-    const sessionActive = sessionStorage.getItem('urbansetu_session_active');
-    if (!sessionActive) {
-      resetDemoStateToDefault();
-      sessionStorage.setItem('urbansetu_session_active', 'true');
-    }
+    // Automatically reset demo state whenever the application starts or reloads
+    resetDemoStateToDefault({ notify: false });
     localStorage.removeItem('urbansetu_onboarded');
 
     const updateTime = () => {
@@ -148,30 +144,31 @@ export const MainLayout: React.FC = () => {
       {/* ============================================================ */}
       {workspaceMode === 'EMULATOR' && (
         <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn pt-10 pb-2">
-          {/* Top Role Switcher Pill - Clean GovTech Architecture */}
+          {/* Top Control Capsule: Role Switcher */}
           {entryStep === 'MAIN' && (
-            <div className="absolute top-1 left-1/2 -translate-x-1/2 flex items-center gap-2 z-40">
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]">
               <button
                 onClick={togglePortalRole}
-                className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2 shadow-lg border transition-all cursor-pointer backdrop-blur-md ${
+                className={`px-3.5 py-1.5 rounded-full font-semibold flex items-center gap-2 shadow-2xl border transition-all cursor-pointer backdrop-blur-md ${
                   portalRole === 'citizen'
                     ? 'bg-slate-900/95 border-emerald-500/40 text-emerald-300 hover:bg-slate-800'
                     : 'bg-slate-900/95 border-blue-500/40 text-blue-300 hover:bg-slate-800'
                 }`}
-                title="Click to toggle between Citizen Portal and Admin Command"
+                title="Click to toggle between Citizen Portal and Municipality Admin"
               >
                 {portalRole === 'citizen' ? (
-                  <>
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>{getTechnicalTerm('Citizen Portal', language)}</span>
-                  </>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 ) : (
-                  <>
-                    <Building2 className="w-3.5 h-3.5 text-blue-400" />
-                    <span>{getTechnicalTerm('Municipality Staff', language)}</span>
-                  </>
+                  <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                 )}
-                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20">{getTechnicalTerm("Switch Role", language)}</span>
+                <span className="text-[11px] font-bold whitespace-nowrap">
+                  {portalRole === 'citizen'
+                    ? getTechnicalTerm('Citizen Portal', language)
+                    : getTechnicalTerm('Municipality Staff', language)}
+                </span>
+                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20 hover:text-white transition-colors whitespace-nowrap">
+                  {getTechnicalTerm('Switch Role', language)} ⇄
+                </span>
               </button>
             </div>
           )}

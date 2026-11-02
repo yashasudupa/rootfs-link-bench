@@ -347,25 +347,63 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
     setSurveyNotes(existing?.notes || '');
   };
 
-  // Initialize verified map from localStorage if previously verified
+  // Initialize verified map from localStorage and dynamically sync on demo resets
   useEffect(() => {
+    const syncVerifiedState = () => {
+      try {
+        const stored = localStorage.getItem('urbansetu_survey_issues');
+        if (stored) {
+          const issues = JSON.parse(stored);
+          const map: Record<string, boolean> = {};
+          issues.forEach((iss: any) => {
+            if (iss.photoId) map[iss.photoId] = true;
+            if (iss.assetId) {
+              INSTANT_CIVIC_COLLECTION.forEach((p) => {
+                if (p.assetId === iss.assetId) map[p.id] = true;
+              });
+            }
+          });
+          setVerifiedMap(map);
+        } else {
+          setVerifiedMap({});
+        }
+      } catch {
+        setVerifiedMap({});
+      }
+    };
+
+    syncVerifiedState();
+    window.addEventListener('urbansetu_demo_reset', syncVerifiedState);
+    window.addEventListener('storage', syncVerifiedState);
+    return () => {
+      window.removeEventListener('urbansetu_demo_reset', syncVerifiedState);
+      window.removeEventListener('storage', syncVerifiedState);
+    };
+  }, []);
+
+  // Unlock single issue to test re-reporting
+  const handleResetSingleIssue = (photo: InstantCivicPhoto) => {
     try {
       const stored = localStorage.getItem('urbansetu_survey_issues');
       if (stored) {
         const issues = JSON.parse(stored);
-        const map: Record<string, boolean> = {};
-        issues.forEach((iss: any) => {
-          if (iss.photoId) map[iss.photoId] = true;
-          if (iss.assetId) {
-            INSTANT_CIVIC_COLLECTION.forEach((p) => {
-              if (p.assetId === iss.assetId) map[p.id] = true;
-            });
-          }
-        });
-        setVerifiedMap((prev) => ({ ...prev, ...map }));
+        const filtered = issues.filter((iss: any) => iss.photoId !== photo.id && iss.assetId !== photo.assetId);
+        localStorage.setItem('urbansetu_survey_issues', JSON.stringify(filtered));
       }
+      const twinAssets = JSON.parse(localStorage.getItem('urbansetu_verified_assets') || '{}');
+      if (twinAssets[photo.assetId]) {
+        delete twinAssets[photo.assetId];
+        localStorage.setItem('urbansetu_verified_assets', JSON.stringify(twinAssets));
+      }
+      setVerifiedMap((prev) => {
+        const next = { ...prev };
+        delete next[photo.id];
+        return next;
+      });
+      window.dispatchEvent(new CustomEvent('urbansetu_survey_issue_logged'));
+      window.dispatchEvent(new CustomEvent('storage'));
     } catch {}
-  }, []);
+  };
 
   const handleCreateSurveyIssue = (photo: InstantCivicPhoto) => {
     setIsSubmittingSurvey(true);
@@ -999,21 +1037,22 @@ export const CivicIssueImageVisualizer: React.FC<CivicIssueImageVisualizerProps>
               {getExistingIssueForPhoto(surveyModalPhoto) ? (
                 <>
                   <button
-                    disabled
-                    className="px-3.5 py-2.5 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold flex items-center gap-1.5 cursor-not-allowed"
+                    onClick={() => handleResetSingleIssue(surveyModalPhoto)}
+                    className="px-3 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold flex items-center gap-1.5 hover:bg-amber-500/30 active:scale-95 transition-all cursor-pointer shadow-sm"
+                    title="Unlock this issue to test re-reporting"
                   >
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>✓ {getTechnicalTerm('Already Submitted', language)}</span>
+                    <RotateCw className="w-3.5 h-3.5 text-amber-400" />
+                    <span className="whitespace-nowrap">{getTechnicalTerm('Reset & Report Again', language)}</span>
                   </button>
                   <button
                     onClick={() => {
                       setSurveyModalPhoto(null);
                       window.location.href = '/track';
                     }}
-                    className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-teal-950/50 transition-all cursor-pointer"
+                    className="flex-1 py-2.5 rounded-xl bg-urbanTeal hover:bg-teal-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-teal-950/50 transition-all cursor-pointer truncate"
                   >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>{getTechnicalTerm('Open in Municipal Triage Queue ➔', language)}</span>
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{getTechnicalTerm('Open in Municipal Triage Queue ➔', language)}</span>
                   </button>
                 </>
               ) : (
