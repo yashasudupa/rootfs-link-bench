@@ -59,47 +59,57 @@ export const GrievanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return saved ? JSON.parse(saved) : [DEFAULT_GRIEVANCE];
   });
 
-  React.useEffect(() => {
+    React.useEffect(() => {
+    const handleDemoReset = () => {
+      setGrievances([DEFAULT_GRIEVANCE]);
+    };
+    window.addEventListener('urbansetu_demo_reset', handleDemoReset);
+
     grievanceApi.getUserGrievances('kiran_citizen').then((liveItems) => {
       if (liveItems && Array.isArray(liveItems) && liveItems.length > 0) {
         const mapped: GrievanceRecord[] = liveItems.map((g: any) => {
-          const status = (g.status || 'Submitted').toUpperCase();
+          const status = g.status || 'Ward Officer Review';
           const categoryName = g.category === 'road_pothole' ? 'Pothole Hazard' :
                                g.category === 'streetlights' ? 'Defective Streetlight' :
                                g.category === 'pothole' ? 'Pothole Hazard' : g.category;
           return {
             id: g.grievance_id.startsWith('#') ? g.grievance_id : `#${g.grievance_id}`,
             category: categoryName,
-            location: g.location || (g.description.includes('Indiranagar') ? 'Indiranagar 100ft Road, Ward 112' :
-                                     g.description.includes('Koramangala') ? 'Koramangala 4th Block, Ward 151' :
-                                     g.description.includes('HSR') ? '12th Cross, HSR Layout Sector 1' : 'Bengaluru Central'),
+            location: g.location || '100ft Road, Indiranagar, Ward 112, Bengaluru',
             description: g.description,
-            status: status === 'SUBMITTED' ? 'BBMP ASSIGNED' : status,
-            reportedAt: g.created_at ? g.created_at.split(' ')[0] : 'Today',
-            estimatedCompletion: 'Within 48 hours',
+            status: status === 'SUBMITTED' ? 'Ward Officer Review' : status,
+            reportedAt: '15m ago',
+            estimatedCompletion: 'Within 24h',
             photoUri: g.evidence_path
               ? (g.evidence_path.includes('test_pothole_evidence') ? '/pothole_evidence.jpg' : g.evidence_path)
               : (g.category?.includes('pothole') || categoryName.includes('Pothole') ? '/pothole_evidence.jpg' : '/pre_annotated.png'),
             logs: [
               {
-                title: 'Issue Resolved',
-                subtitle: 'Awaiting field engineer photo verification',
-                timestamp: null,
-                isPending: true,
+                title: 'Submitted ➔ Citizen-Verified',
+                subtitle: 'Ground photo corroboration attached to 3D Digital Twin',
+                timestamp: 'Today, 11:15 AM',
+                isPending: false,
                 isCurrent: false,
               },
               {
-                title: 'Assigned to Ward Engineer',
-                subtitle: g.department || 'BBMP Engineering Division',
-                timestamp: 'In Progress',
+                title: 'Ward Officer Triage',
+                subtitle: 'In review with Municipal Ward Officer',
+                timestamp: 'Today, 11:30 AM',
                 isPending: false,
                 isCurrent: true,
               },
               {
-                title: 'Report Submitted Successfully',
-                subtitle: `Registered via Citizen AI & GPS Telemetry (⏳ Karma pending resolution)`,
-                timestamp: g.created_at || 'Logged',
-                isPending: false,
+                title: 'AEE Budget Sanction',
+                subtitle: 'Assistant Executive Engineer Sanction Pending',
+                timestamp: '',
+                isPending: true,
+                isCurrent: false,
+              },
+              {
+                title: 'Sub-Division Engineering Execution',
+                subtitle: 'Sub-Division Engineering Department assigned for execution',
+                timestamp: '',
+                isPending: true,
                 isCurrent: false,
               },
             ],
@@ -109,6 +119,10 @@ export const GrievanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem('urbansetu_grievances', JSON.stringify(mapped));
       }
     }).catch(() => {});
+
+    return () => {
+      window.removeEventListener('urbansetu_demo_reset', handleDemoReset);
+    };
   }, []);
 
   const addGrievance = (
@@ -127,9 +141,9 @@ export const GrievanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       category,
       location,
       description: description || 'Civic grievance reported via GPS map pin.',
-      status: 'UNDER REVIEW',
+      status: 'Ward Officer Review',
       reportedAt: 'Just now',
-      estimatedCompletion: 'Within 48 hours',
+      estimatedCompletion: 'Within 24h',
       photoUri: photoUri || null,
       logs: [
         {

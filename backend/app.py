@@ -678,8 +678,8 @@ def post_demo_reset():
         cur.execute("DELETE FROM civic_actions")
         # Re-seed single ground-truth reference grievance
         cur.execute("""
-            INSERT INTO grievances (grievance_id, user_id, session_id, category, description, location, ward, severity, department, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO grievances (grievance_id, user_id, session_id, category, description, location, ward, severity, department, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '-15 minutes'), datetime('now', '-15 minutes'))
         """, (
             '#BBMP-8842', 'kiran_citizen', 'default_sess', 'Pothole',
             'Deep hazardous road pothole near 12th Main junction, creating severe vehicle slowdown and tyre puncture hazard.',

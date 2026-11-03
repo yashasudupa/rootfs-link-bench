@@ -57,6 +57,7 @@ export const TrackingPage: React.FC = () => {
     window.addEventListener('urbansetu_issue_escalated', handleSurveyUpdate);
     const handleDemoReset = () => {
       setSurveyIssues([]);
+      setSelectedCaseId('#BBMP-8842');
     };
     window.addEventListener('urbansetu_demo_reset', handleDemoReset);
 
@@ -65,6 +66,7 @@ export const TrackingPage: React.FC = () => {
       window.removeEventListener('urbansetu_role_updated', handleRoleUpdate);
       window.removeEventListener('urbansetu_survey_issue_logged', handleSurveyUpdate);
       window.removeEventListener('urbansetu_issue_escalated', handleSurveyUpdate);
+      window.removeEventListener('urbansetu_demo_reset', handleDemoReset);
     };
   }, []);
 
