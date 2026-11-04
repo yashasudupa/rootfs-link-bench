@@ -26,10 +26,27 @@ export const AIChatPage: React.FC = () => {
   const { language: appLang } = useLanguage();
 
   const [chatLanguage, setChatLanguage] = useState<LanguageCode>(appLang);
+  const [sessionId] = useState<string>(() => {
+    let sid = localStorage.getItem('urbansetu_chat_session_id');
+    if (!sid) {
+      sid = 'session-' + Date.now();
+      localStorage.setItem('urbansetu_chat_session_id', sid);
+    }
+    return sid;
+  });
+
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
     const saved = localStorage.getItem('urbansetu_chat_messages');
     if (saved) {
-      try { return JSON.parse(saved); } catch {}
+      try {
+        const parsed = JSON.parse(saved);
+        // Ensure all loaded messages are marked complete
+        return parsed.map((m: ChatMessage) => ({
+          ...m,
+          text: m.fullText || m.text,
+          isStreaming: false,
+        }));
+      } catch {}
     }
     return [
       {
@@ -48,6 +65,15 @@ export const AIChatPage: React.FC = () => {
   const [showLangMenu, setShowLangMenu] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const streamingIntervalRef = useRef<any>(null);
+
+  useEffect(() => {
+    return () => {
+      if (streamingIntervalRef.current) {
+        clearInterval(streamingIntervalRef.current);
+      }
+    };
+  }, []);
   const { isListening, startListening, speak, stopSpeaking, isSpeaking, speakingMessageId } = useSpeech(chatLanguage);
 
   // Handle initial prompt passed from HomeScreen messenger bar or Welfare page
@@ -62,7 +88,12 @@ export const AIChatPage: React.FC = () => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    localStorage.setItem('urbansetu_chat_messages', JSON.stringify(messages));
+    const sanitizedToSave = messages.map((m) => ({
+      ...m,
+      text: m.fullText || m.text,
+      isStreaming: false,
+    }));
+    localStorage.setItem('urbansetu_chat_messages', JSON.stringify(sanitizedToSave));
   }, [messages, isGenerating]);
 
   const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,6 +114,20 @@ export const AIChatPage: React.FC = () => {
     if (!query && !attachedPhoto) return;
     if (isGenerating) return;
 
+    if (streamingIntervalRef.current) {
+      clearInterval(streamingIntervalRef.current);
+      streamingIntervalRef.current = null;
+    }
+
+    // Immediately finalize any prior assistant streaming message to its fullText
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.isStreaming && m.fullText
+          ? { ...m, text: m.fullText, isStreaming: false }
+          : m
+      )
+    );
+
     const userMsgId = 'user-' + Date.now();
     const photoUrl = photoPreview || undefined;
 
@@ -100,22 +145,6 @@ export const AIChatPage: React.FC = () => {
     setPhotoPreview(null);
     setIsGenerating(true);
 
-    // Detect civic tags in query
-    const lower = query.toLowerCase();
-    const detections: Array<{ icon: string; label: string }> = [];
-    if (lower.includes('street') || lower.includes('light') || lower.includes('lamp') || lower.includes('ದೀಪ') || lower.includes('लाइट')) {
-      detections.push({ icon: '💡', label: 'Broken Streetlight' });
-    }
-    if (lower.includes('pothole') || lower.includes('road') || lower.includes('ಗುಂಡಿ') || lower.includes('गड्ढा')) {
-      detections.push({ icon: '🕳️', label: 'Pothole / Road Hazard' });
-    }
-    if (lower.includes('garbage') || lower.includes('waste') || lower.includes('dump') || lower.includes('ಕಸ') || lower.includes('कचरा')) {
-      detections.push({ icon: '🗑️', label: 'Garbage Dumping' });
-    }
-    if (lower.includes('water') || lower.includes('leak') || lower.includes('drain') || lower.includes('ನೀರು') || lower.includes('पानी')) {
-      detections.push({ icon: '💧', label: 'Water / Drainage Leak' });
-    }
-
     try {
       const response = await chatApi.sendMessage({
         message: query,
@@ -123,18 +152,56 @@ export const AIChatPage: React.FC = () => {
         user_id: 'kiran_citizen',
       });
 
-      const assistantMsg: ChatMessage = {
-        id: 'assistant-' + Date.now(),
+      setIsGenerating(false);
+
+      const assistantMsgId = 'assistant-' + Date.now();
+      const fullReply = response.reply || '';
+
+      // Initialize assistant bubble with empty text & streaming cursor
+      const initialAssistantMsg: ChatMessage = {
+        id: assistantMsgId,
         sender: 'assistant',
-        text: response.reply,
+        text: '',
+        fullText: fullReply,
+        isStreaming: true,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        detections: detections.length > 0 ? detections : undefined,
-        quickActionTitle: response.quick_action_title || (detections.length > 0 ? 'Report this on Map' : undefined),
+        detections: response.complaint_email_data ? [{ icon: '🏛️', label: 'Civic Complaint Registered' }] : undefined,
+        quickActionTitle: response.quick_action_title,
         quickActionPayload: response.quick_action_payload,
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      setMessages((prev) => [...prev, initialAssistantMsg]);
+
+      // Stream text line-by-line / word-by-word like ChatGPT & Claude
+      if (streamingIntervalRef.current) {
+        clearInterval(streamingIntervalRef.current);
+      }
+
+      let charPos = 0;
+      const step = Math.max(4, Math.ceil(fullReply.length / 70));
+      streamingIntervalRef.current = setInterval(() => {
+        charPos += step;
+        const isDone = charPos >= fullReply.length;
+        if (isDone) {
+          charPos = fullReply.length;
+          if (streamingIntervalRef.current) {
+            clearInterval(streamingIntervalRef.current);
+            streamingIntervalRef.current = null;
+          }
+        }
+
+        const currentSlice = isDone ? fullReply : fullReply.slice(0, charPos);
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMsgId
+              ? { ...m, text: currentSlice, fullText: fullReply, isStreaming: !isDone }
+              : m
+          )
+        );
+      }, 16);
+
     } catch (err) {
+      setIsGenerating(false);
       const errorMsg: ChatMessage = {
         id: 'error-' + Date.now(),
         sender: 'assistant',
@@ -142,8 +209,6 @@ export const AIChatPage: React.FC = () => {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setIsGenerating(false);
     }
   };
 
@@ -182,7 +247,7 @@ export const AIChatPage: React.FC = () => {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               </div>
               <div className="text-[10px] text-urbanTealDark font-semibold tracking-wider uppercase">
-                Gemini 3.8 Flash · Multilingual
+                Civic Sahayak Assistant · Multilingual
               </div>
             </div>
           </div>
@@ -326,7 +391,7 @@ export const AIChatPage: React.FC = () => {
               {/* Timestamp & Action Buttons (TTS Speaker + Copy) */}
               <div className="mt-1 px-1 flex items-center gap-2.5 text-[10px] text-urbanTextMuted">
                 <span>{msg.timestamp}</span>
-                {!isUser && (
+                {!isUser && !msg.isStreaming && (
                   <>
                     {/* Read Aloud Button */}
                     <button
@@ -367,9 +432,13 @@ export const AIChatPage: React.FC = () => {
 
         {/* Streaming Thinking Bubble */}
         {isGenerating && (
-          <div className="flex items-center gap-2 p-3 rounded-2xl bg-white border border-urbanBorder text-xs text-urbanTextSecondary max-w-xs animate-pulse">
-            <Sparkles className="w-4 h-4 text-urbanTeal animate-spin" />
-            <span>UrbanSetu AI is thinking...</span>
+          <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-white border border-urbanBorder text-xs text-slate-600 max-w-xs shadow-xs">
+            <div className="flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce [animation-delay:-0.3s]" />
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce [animation-delay:-0.15s]" />
+              <span className="w-2 h-2 rounded-full bg-urbanTeal animate-bounce" />
+            </div>
+            <span className="text-[11.5px] font-medium text-slate-600">Sahayak is consulting ward records...</span>
           </div>
         )}
 

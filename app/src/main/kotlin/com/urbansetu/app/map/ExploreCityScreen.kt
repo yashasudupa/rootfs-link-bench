@@ -6,8 +6,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -34,7 +36,19 @@ fun ExploreCityScreen(
     navController: NavController,
     modifier: Modifier = Modifier
 ) {
-    var selectedMode by remember { mutableStateOf(0) } // 0: 2D Map, 1: 3D Twin
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("urbansetu_prefs", android.content.Context.MODE_PRIVATE) }
+    val flagPrefs = remember { context.getSharedPreferences("urbansetu_flags", android.content.Context.MODE_PRIVATE) }
+    val userRole = remember { prefs.getString("user_portal_role", "citizen") ?: "citizen" }
+    val totalCitizenFlags = remember {
+        val p = flagPrefs.getInt("flag_POTHOLE", 14)
+        val g = flagPrefs.getInt("flag_GARBAGE", 9)
+        val m = flagPrefs.getInt("flag_MANHOLE", 21)
+        val pw = flagPrefs.getInt("flag_PATCH_WORK", 6)
+        p + g + m + pw
+    }
+
+    var selectedMode by remember { mutableStateOf(if (userRole == "citizen") 0 else 1) } // 0: 2D Map, 1: Photos / 3D Twin
     val s = AppLanguageManager.strings
 
     Column(
@@ -83,51 +97,76 @@ fun ExploreCityScreen(
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Public,
-                                contentDescription = null,
-                                tint = UrbanTeal,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
+                                    imageVector = if (userRole == "citizen") Icons.Default.Shield else Icons.Default.AccountBalance,
+                                    contentDescription = null,
+                                    tint = UrbanTeal,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (userRole == "citizen") "Citizen Civic Explorer" else s.spatialExplorer,
+                                    style = UrbanTitleSans.copy(fontSize = 17.sp, color = UrbanCard)
+                                )
+                            }
                             Text(
-                                text = s.spatialExplorer,
-                                style = UrbanTitleSans.copy(fontSize = 17.sp, color = UrbanCard)
+                                text = if (userRole == "citizen")
+                                    "BENGALURU WARD 193 · 2D CIVIC HOTSPOTS"
+                                else
+                                    "BENGALURU WARD 112 · LIVE SPATIAL TWIN",
+                                style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = UrbanTeal)
                             )
                         }
-                        Text(
-                            text = "BENGALURU WARD 112 · LIVE SPATIAL TWIN",
-                            style = UrbanMicroUppercase.copy(fontSize = 9.sp, color = UrbanTeal)
-                        )
-                    }
                     }
 
-                    // Live Status Indicator
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.1f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                    // Live Status Indicator / Citizen Flag Badge
+                    if (userRole == "admin") {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color(0xFF4C0519),
+                            border = BorderStroke(1.dp, Color(0xFFE11D48))
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(7.dp)
-                                    .clip(CircleShape)
-                                    .background(UrbanMint)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "LIVE TELEMETRY",
-                                style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = UrbanCard)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "🚩 $totalCitizenFlags LIVE FLAGS",
+                                    style = UrbanMicroUppercase.copy(
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFECDD3)
+                                    )
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White.copy(alpha = 0.1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(UrbanMint)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "CITIZEN VIEW",
+                                    style = UrbanMicroUppercase.copy(fontSize = 8.5.sp, color = UrbanCard)
+                                )
+                            }
                         }
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
 
-                // High-End Segmented Pill Toggle Switch
+                // High-End Segmented Pill Toggle Switch (Role-Specific)
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
@@ -174,7 +213,7 @@ fun ExploreCityScreen(
 
                         Spacer(modifier = Modifier.width(4.dp))
 
-                        // Option 1: 3D Digital Twin
+                        // Option 1: Instant Civic Photos (Citizen) OR 3D Twin (Admin)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -189,14 +228,14 @@ fun ExploreCityScreen(
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.ViewInAr,
-                                    contentDescription = "3D Twin",
+                                    imageVector = if (userRole == "citizen") Icons.Default.CameraAlt else Icons.Default.ViewInAr,
+                                    contentDescription = if (userRole == "citizen") "Instant Photos" else "3D Twin",
                                     tint = if (selectedMode == 1) UrbanCard else UrbanTextMuted,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = s.twin3d,
+                                    text = if (userRole == "citizen") "Civic Photos" else s.twin3d,
                                     style = UrbanBodyBold.copy(
                                         fontSize = 12.5.sp,
                                         color = if (selectedMode == 1) UrbanCard else UrbanTextMuted
@@ -242,29 +281,40 @@ fun ExploreCityScreen(
                 .weight(1f)
                 .fillMaxWidth()
         ) {
-            Crossfade(
-                targetState = selectedMode,
-                animationSpec = tween(300),
-                modifier = Modifier.fillMaxSize(),
-                label = "ExploreViewSwitch"
-            ) { mode ->
-                when (mode) {
-                    0 -> {
-                        MapScreen(
-                            modifier = Modifier.fillMaxSize(),
-                            onOpenDigitalTwin = {
-                                selectedMode = 1
-                            }
-                        )
+            if (selectedMode == 0) {
+                MapScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onOpenDigitalTwin = {
+                        selectedMode = 1
                     }
-                    1 -> {
-                        DigitalTwinScreen(
-                            navController = navController,
-                            onBackToMap = {
-                                selectedMode = 0
-                            }
-                        )
+                )
+            } else {
+                if (userRole == "citizen") {
+                    // Citizen Mode: Pure Instant Civic Photo Collection (No 3D Twin)
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = Color(0xFF0F172A)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(14.dp)
+                        ) {
+                            CivicIssueImageViewer(
+                                onAssetVerified = { _, _ -> },
+                                onSwitchToAdminTwin = {}
+                            )
+                        }
                     }
+                } else {
+                    // Admin Mode: Full 3D Digital Twin Command Center
+                    DigitalTwinScreen(
+                        navController = navController,
+                        onBackToMap = {
+                            selectedMode = 0
+                        }
+                    )
                 }
             }
 

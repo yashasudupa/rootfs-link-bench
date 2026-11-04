@@ -383,19 +383,52 @@ object AssetRegistry {
         )
     )
 
-    // Primary Georeferenced Digital Twin for the Bangalore Corridor
-    val primaryTwin = GeoreferencedDigitalTwin(
-        id = "DT-BLR-01",
-        title = "Bengaluru Street 3D Digital Twin",
-        locationName = "100 Feet Road, Indiranagar, Bengaluru",
-        latitude = 12.9792,
-        longitude = 77.6415,
+    // -------------------------------------------------------------------------
+    // Stitched Georeferenced Digital Twins for the 3 Locations from Sir
+    // -------------------------------------------------------------------------
+    val bannerghattaTwin = GeoreferencedDigitalTwin(
+        id = "DT-BLR-BG",
+        title = "Bannerghatta Road Corridor Digital Twin",
+        locationName = "Bannerghatta Road, Bengaluru",
+        latitude = 12.8984,
+        longitude = 77.5996,
         modelGlbPath = "street_scene_v3.glb",
-        description = "Civic Digital Twin linking 3D mesh geometry to real-world civic assets, repeat street surveys, and municipal maintenance lifecycle.",
-        localizedAssets = listOf(potholeAsset, drainAsset, manholeAsset, patchWorkAsset, transformerAsset),
-        wardName = "Ward 112 (Indiranagar / ORR)",
-        auditId = "BLR-2026-TWIN-01"
+        description = "Arterial corridor under elevated metro viaduct with georeferenced Pothole, Sidewalk Manhole, and Patch Work.",
+        localizedAssets = listOf(potholeAsset, manholeAsset, patchWorkAsset),
+        wardName = "Ward 193 (Arakere / Bannerghatta Corridor)",
+        auditId = "BLR-2026-BG-01"
     )
+
+    val jayanagarTwin = GeoreferencedDigitalTwin(
+        id = "DT-BLR-JN",
+        title = "Jayanagar 4th Block Digital Twin",
+        locationName = "Jayanagar 4th Block, Bengaluru",
+        latitude = 12.9288,
+        longitude = 77.5830,
+        modelGlbPath = "corridor_model.glb",
+        description = "Residential & commercial corridor with georeferenced Garbage Dump and Road Manhole.",
+        localizedAssets = listOf(assets["GARBAGE"]!!, manholeAsset),
+        wardName = "Ward 153 (Jayanagar 4th T Block)",
+        auditId = "BLR-2026-JN-02"
+    )
+
+    val koramangalaTwin = GeoreferencedDigitalTwin(
+        id = "DT-BLR-KM",
+        title = "11th Main Road Koramangala Digital Twin",
+        locationName = "11th Main Road, Koramangala, Bengaluru",
+        latitude = 12.9344,
+        longitude = 77.6253,
+        modelGlbPath = "street_scene_v3.glb",
+        description = "High-density commercial street with georeferenced Garbage Dump, Pothole, Patch Work, and Overflowing Manhole.",
+        localizedAssets = listOf(assets["GARBAGE"]!!, potholeAsset, patchWorkAsset, manholeAsset),
+        wardName = "Ward 151 (Koramangala 4th/5th Block)",
+        auditId = "BLR-2026-KM-03"
+    )
+
+    val stitchedSites = listOf(bannerghattaTwin, jayanagarTwin, koramangalaTwin)
+
+    // Primary Georeferenced Digital Twin for backward compatibility
+    val primaryTwin = bannerghattaTwin
 
     fun getMetadata(nodeName: String): AssetMetadata {
         val baseName = nodeName.uppercase()

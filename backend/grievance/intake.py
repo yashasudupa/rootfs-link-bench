@@ -113,7 +113,7 @@ def get_grievance_status(grievance_id):
 def get_user_grievances(user_id):
     conn = get_conn()
     rows = conn.execute(
-        'SELECT grievance_id, category, description, status, severity, department, created_at FROM grievances WHERE user_id=? ORDER BY created_at DESC',
+        'SELECT grievance_id, category, description, location, status, severity, department, created_at FROM grievances WHERE user_id=? ORDER BY created_at DESC',
         (user_id,)
     ).fetchall()
     conn.close()

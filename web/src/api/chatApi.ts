@@ -53,6 +53,55 @@ I am here to help you resolve civic grievances, access government welfare scheme
 How can I assist you today?`;
   }
 
+  // 1.5 Karnataka 5 Guarantee Schemes Comprehensive Guide
+  if (lower.includes('scheme') || lower.includes('welfare') || lower.includes('guarantee') || lower.includes('benefit') || lower.includes('yojana')) {
+    if (isKn) {
+      return `**ಕರ್ನಾಟಕ ಸರ್ಕಾರದ ಪ್ರಮುಖ ಪಂಚ ಗ್ಯಾರಂಟಿ ಯೋಜನೆಗಳ ವಿವರ:**
+
+1. **ಗೃಹ ಜ್ಯೋತಿ (Gruha Jyothi):** ತಿಂಗಳಿಗೆ 200 ಯುನಿಟ್‌ವರೆಗೆ ಉಚಿತ ಗೃಹಬಳಕೆಯ ವಿದ್ಯುತ್. (ದಾಖಲೆ: ಆಧಾರ್, BESCOM Consumer ID).
+2. **ಗೃಹ ಲಕ್ಷ್ಮಿ (Gruha Lakshmi):** ಕುಟುಂಬದ ಯಜಮಾನಿ ಮಹಿಳೆಗೆ ಪ್ರತಿ ತಿಂಗಳು ₹2,000 ನೇರ ನಗದು ವರ್ಗಾವಣೆ. (ದಾಖಲೆ: ರೇಷನ್ ಕಾರ್ಡ್, ಆಧಾರ್, ಬ್ಯಾಂಕ್ ಖಾತೆ).
+3. **ಯುವ ನಿಧಿ (Yuva Nidhi):** ನಿರುದ್ಯೋಗಿ ಪದವೀಧರರಿಗೆ ₹3,000/ತಿಂಗಳು, ಡಿಪ್ಲೊಮಾ ಪಾಸಾದವರಿಗೆ ₹1,500/ತಿಂಗಳು (ಗರಿಷ್ಠ 2 ವರ್ಷ).
+4. **ಶಕ್ತಿ ಯೋಜನೆ (Shakti):** ಕರ್ನಾಟಕದ ಎಲ್ಲಾ ಮಹಿಳೆಯರಿಗೆ ರಾಜ್ಯದಾದ್ಯಂತ BMTC/KSRTC ಬಸ್‌ಗಳಲ್ಲಿ ಉಚಿತ ಪ್ರಯಾಣ.
+5. **ಅನ್ನ ಭಾಗ್ಯ (Anna Bhagya):** BPL/ಅಂತ್ಯೋದಯ ಫಲಾನುಭವಿಗಳಿಗೆ ಉಚಿತ ಅಕ್ಕಿ ಮತ್ತು ಪೌಷ್ಟಿಕ ಆಹಾರ ಧಾನ್ಯಗಳು/DBT.
+
+**ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ:**
+- **ಸೇವಾ ಸಿಂಧು ಪೋರ್ಟಲ್:** [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+- ಅಥವಾ ಹತ್ತಿರದ **ಬೆಂಗಳೂರು ಒನ್ (Bangalore One)** / ಕರ್ನಾಟಕ ಒನ್ / ಗ್ರಾಮ ಒನ್ ಕೇಂದ್ರಗಳಿಗೆ ಭೇಟಿ ನೀಡಿ.`;
+    }
+    return `**Karnataka 5 Guarantee & Government Welfare Schemes Guide:**
+
+The Government of Karnataka provides 5 flagship citizen guarantee programs to support households and students:
+
+### 1. Gruha Jyothi (Free Domestic Electricity)
+- **Benefit:** Up to **200 units of free power** per month for domestic households.
+- **Eligibility:** Valid for all residential domestic electricity meters (both homeowners and tenants).
+- **Documents:** Aadhaar Card, Consumer Account ID from your BESCOM/MESCOM bill, Rental Agreement (if tenant).
+
+### 2. Gruha Lakshmi (Direct Income Support for Women)
+- **Benefit:** **₹2,000 per month** transferred directly via DBT to the female head of the family.
+- **Eligibility:** Designated woman head on BPL, APL, or Antyodaya ration cards (non-taxpayers).
+- **Documents:** Aadhaar Card of woman and spouse, Ration Card, Aadhaar-seeded Bank Account.
+
+### 3. Yuva Nidhi (Youth Unemployment Assistance)
+- **Benefit:** **₹3,000/month** for degree graduates and **₹1,500/month** for diploma holders for up to 24 months.
+- **Eligibility:** Karnataka students who graduated in eligible academic years and remain unemployed for 180+ days.
+- **Documents:** Degree/Diploma Certificate, Aadhaar, Domicile Certificate, Bank Account.
+
+### 4. Shakti Scheme (Free Public Transport)
+- **Benefit:** **100% free bus travel** for all women, girl students, and transgender persons across Karnataka state corporations (BMTC, KSRTC, NWKRTC, KKRTC).
+- **Documents:** Any Government ID with Karnataka residential address (Aadhaar, Voter ID, Driving License).
+
+### 5. Anna Bhagya (Food Security Scheme)
+- **Benefit:** **10 kg free food grains** (or equivalent cash DBT transfer) per person per month.
+- **Eligibility:** Priority Household (BPL) and Antyodaya (AAY) ration cardholders.
+
+---
+
+### How to Apply & Verify Eligibility:
+1. **Online Application:** Visit the official **Seva Sindhu Portal**: [sevasindhuservices.karnataka.gov.in](https://sevasindhuservices.karnataka.gov.in)
+2. **Offline Centers:** Visit any **Bangalore One**, Karnataka One, or Grama One citizen facilitation counter with your Aadhaar and Ration Card.`;
+  }
+
   // 2. Gruha Jyothi Scheme
   if (lower.includes('gruha jyothi') || lower.includes('jyoti') || lower.includes('electricity') || lower.includes('power') || lower.includes('current bill')) {
     if (isKn) {
@@ -150,52 +199,83 @@ For uncollected garbage, illegal dumping, or lack of street sweeping:
 - Resolving verified civic issues earns you **Karma points** redeemable in the Welfare & Karma Wallet tab!`;
   }
 
+  // 6.5 Central Government & Farmer Welfare Schemes
+  if (lower.includes('farmer') || lower.includes('former') || lower.includes('kisan') || lower.includes('agriculture') || lower.includes('fasal') || lower.includes('krishi') || lower.includes('central government')) {
+    return `**Central Government Schemes for Farmers (ಕೇಂದ್ರ ಸರ್ಕಾರದ ಕೃಷಿ ಯೋಜನೆಗಳು):**
+
+Here is a comprehensive breakdown of major Government of India initiatives supporting farmers and rural welfare:
+
+### 1. PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)
+- **Financial Benefit:** Direct income support of **₹6,000 per year** transferred in 3 equal installments of ₹2,000 directly into the farmer's bank account via DBT.
+- **Eligibility:** All landholding farmer families with cultivable land in their name (State Land Records / RTC / Pahani).
+- **Application Portal:** [pmkisan.gov.in](https://pmkisan.gov.in) or via Karnataka's **FRUITS Portal** ([fruits.karnataka.gov.in](https://fruits.karnataka.gov.in)) / Grama One.
+
+### 2. PMFBY (Pradhan Mantri Fasal Bima Yojana)
+- **Benefit:** Comprehensive crop insurance against non-preventable natural risks (drought, flood, unseasonal rain, pests).
+- **Subsidized Premium:** Only **2% for Kharif crops**, **1.5% for Rabi crops**, and **5% for annual commercial/horticultural crops**.
+- **Portal:** [pmfby.gov.in](https://pmfby.gov.in)
+
+### 3. Kisan Credit Card (KCC)
+- **Benefit:** Concessional institutional credit for crop cultivation and post-harvest expenses with an effective interest rate as low as **4% per annum** (with prompt repayment incentive).
+- **Limit:** Up to ₹3 Lakhs loan facility.
+
+### 4. PM-KUSUM (Solar Pumps & Renewable Energy)
+- **Benefit:** Up to **60% subsidy** for installing standalone solar agriculture pumps and solarizing grid-connected agricultural pumps.
+
+### 5. Soil Health Card Scheme
+- **Benefit:** Free periodic soil nutrient testing and customized fertilizer advisory to optimize crop yield and reduce input costs.
+
+---
+**How to Apply in Karnataka:**
+Farmers can register once on the **FRUITS Portal** (Farmer Registration and Unified Beneficiary Information System) or visit their local **Raitha Samparka Kendra (RSK)** or **Grama One** center with Aadhaar and RTC land records.`;
+  }
+
   // 7. General Fallback
   return `**UrbanSetu Sahayak Guidance:**
 
 Regarding your query: *"${userQuery}"*
 
 I can assist you with:
-- **Civic Grievances:** Tap **'+' (Report)** to submit geo-tagged photo evidence for potholes, drainage, streetlights, or sanitation issues.
-- **Welfare & Schemes:** Inquire about Karnataka Guarantee Schemes (*Gruha Jyothi*, *Gruha Lakshmi*, *Yuva Nidhi*, *Shakti*, *Annabhagya*).
-- **Track Status:** View municipal audit updates and field repair verification in the **Track** tab.
+- **Central & State Government Schemes:** Detailed guidance on PM-KISAN, PMFBY, Ayushman Bharat, PMAY, and Karnataka's 5 Guarantees (*Gruha Jyothi*, *Gruha Lakshmi*, *Yuva Nidhi*, *Shakti*, *Anna Bhagya*).
+- **Civic Grievances:** Tap **'+' (Report)** to submit geo-tagged photo evidence for potholes, drainage, streetlights, or sanitation issues for rapid municipal dispatch.
+- **Agriculture, Healthcare & Social Welfare:** Eligibility checks, required documentation, and direct portal links.
 
-Please let me know how you would like to proceed!`;
+Please ask me any question and I will be glad to provide in-depth information!`;
 }
 
 export const chatApi = {
   async sendMessage(payload: ChatRequestPayload): Promise<ChatResponsePayload> {
-    // 1. Primary Attempt: Live Backend /v1/chat on Render
+    // 1. Primary Attempt: Live Backend /v1/chat
     try {
       const res = await apiClient.post<ChatResponsePayload>('/v1/chat', payload);
       if (res.data && res.data.reply) {
         return res.data;
       }
     } catch (err) {
-      console.warn('[ChatApi] Backend /v1/chat attempt 1 failed, retrying in 1.2s...');
+      console.warn('[ChatApi] Backend /v1/chat failed, attempting direct Gemini 3.8 Flash client API...');
     }
 
-    // 2. Retry Attempt: In case Render is waking up from cold boot or finishing deploy
+    // 2. Direct Gemini 3.8 Flash Client API (ChatGPT-level intelligence on all topics)
+    if (GEMINI_API_KEY && GEMINI_API_KEY.trim().length > 10) {
+      try {
+        return await chatApi.callGeminiDirect(payload.message, payload.language || 'en');
+      } catch (err) {
+        console.warn('[ChatApi] Direct Gemini call failed, retrying backend /v1/chat once...');
+      }
+    }
+
+    // 3. Retry Attempt on Backend: In case Render is waking up from cold boot
     try {
-      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => setTimeout(r, 800));
       const retryRes = await apiClient.post<ChatResponsePayload>('/v1/chat', payload);
       if (retryRes.data && retryRes.data.reply) {
         return retryRes.data;
       }
     } catch (err) {
-      console.info('[ChatApi] Backend unreachable after retry, evaluating direct/fallback engines');
+      console.info('[ChatApi] Backend unreachable after retry, activating offline knowledge engine');
     }
 
-    // 3. Direct Gemini API if client-side key is valid
-    if (GEMINI_API_KEY && GEMINI_API_KEY.startsWith('AIzaSy')) {
-      try {
-        return await chatApi.callGeminiDirect(payload.message, payload.language || 'en');
-      } catch (err) {
-        console.warn('[ChatApi] Direct Gemini call failed, activating built-in civic engine');
-      }
-    }
-
-    // 4. Bulletproof In-Memory Civic Intelligence Engine (Guaranteed 100% Uptime)
+    // 4. Bulletproof In-Memory Knowledge Engine (Guaranteed 100% Uptime)
     const fallbackText = getCivicKnowledgeFallback(payload.message, payload.language || 'en');
     return {
       session_id: 'session-' + Date.now(),
@@ -216,11 +296,14 @@ export const chatApi = {
     };
     const targetLang = langNames[languageCode] || 'English';
 
-    const systemPrompt = `You are UrbanSetu Sahayak, an intelligent AI citizen assistant for India (specifically Bengaluru / Karnataka). 
-Help citizens with any question, civic grievance, government scheme (Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Annabhagya), education, business, technology, or city issue. 
-Always respond accurately, naturally, and fluently in the requested language (${targetLang}). Provide helpful, structured, comprehensive answers with clear bullet points and actionable steps.`;
+    const systemPrompt = `You are UrbanSetu Sahayak, an exceptionally capable, intelligent, and versatile AI assistant for citizens across India and Karnataka, operating with ChatGPT-level broad knowledge and responsiveness.
+Answer questions accurately, helpfully, and authoritatively across ALL domains and fields without exception:
+1. Central and State Government schemes (PM-KISAN, PM Fasal Bima, KCC, Soil Health Card, PM-KUSUM, Ayushman Bharat, PMAY, Mudra, Sukanya Samriddhi, Gruha Lakshmi, Yuva Nidhi, Gruha Jyothi, Shakti, Anna Bhagya).
+2. Agriculture, farming, rural development, subsidies, business, technology, healthcare, education, legal rights, and daily life.
+3. For civic issues (potholes, garbage, streetlights, BESCOM electricity, BWSSB water), guide citizens to tap '+' to upload geo-tagged photo evidence.
+Never refuse general or non-civic questions. Always provide rich, comprehensive, structured, and actionable explanations with clear markdown headings, bullet points, eligibility criteria, and step-by-step guidance in the user's requested language (${targetLang}).`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${GEMINI_API_KEY}`;
     
     const response = await fetch(url, {
       method: 'POST',
@@ -236,7 +319,11 @@ Always respond accurately, naturally, and fluently in the requested language (${
             role: 'user',
             parts: [{ text: userQuery }]
           }
-        ]
+        ],
+        generationConfig: {
+          maxOutputTokens: 2048,
+          temperature: 0.2
+        }
       })
     });
 

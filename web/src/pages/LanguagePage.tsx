@@ -72,7 +72,6 @@ export const LanguagePage: React.FC<LanguagePageProps> = ({ onContinue }) => {
   };
 
   const handleProceed = () => {
-    localStorage.setItem('urbansetu_onboarded', 'true');
     setLanguage(selected);
     if (onContinue) {
       onContinue(selected);

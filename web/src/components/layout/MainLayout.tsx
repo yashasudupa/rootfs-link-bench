@@ -12,15 +12,21 @@ import {
   Smartphone,
   FileText,
   Database,
+  ShieldCheck,
+  Building2,
 } from 'lucide-react';
 import { UrbanBottomNav } from './UrbanBottomNav';
 import { AppEntryScreen, OnboardingStep } from '../../pages/AppEntryScreen';
 import { SubmissionDossierView } from '../dossier/SubmissionDossierView';
 import { OutputsProofView } from '../proofs/OutputsProofView';
+import { resetDemoStateToDefault } from '../../utils/demoReset';
+import { useLanguage } from '../../context/LanguageContext';
+import { getTechnicalTerm } from '../../utils/technicalTranslations';
 
 export type WorkspaceViewMode = 'EMULATOR' | 'DOCUMENTS' | 'PROOFS';
 
 export const MainLayout: React.FC = () => {
+  const { language } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const currentPath = location.pathname;
@@ -28,11 +34,29 @@ export const MainLayout: React.FC = () => {
   // Mode switcher: Mobile Emulator vs Full PoC Dossier Document vs Output & Proofs
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceViewMode>('EMULATOR');
 
-  // Entry onboarding flow always starts fresh at SPLASH -> LANGUAGE -> MAIN
+  // Portal Role State: Citizen vs Admin
+  const [portalRole, setPortalRole] = useState<'citizen' | 'admin'>(() => {
+    return (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+  });
+
+  const togglePortalRole = () => {
+    const nextRole = portalRole === 'citizen' ? 'admin' : 'citizen';
+    setPortalRole(nextRole);
+    localStorage.setItem('urbansetu_portal_role', nextRole);
+    window.dispatchEvent(new CustomEvent('urbansetu_role_updated', { detail: nextRole }));
+  };
+
+  // On cold start / fresh load, always begin with the onboarding sequence (Splash -> Language -> Portal Selection)
+  // Once the user selects their portal role, entryStep transitions to 'MAIN' and stays in memory
+  // so that navigating between tabs/routes does not cause rebooting.
   const [entryStep, setEntryStep] = useState<OnboardingStep>('SPLASH');
   const [currentTime, setCurrentTime] = useState('09:32');
 
   useEffect(() => {
+    // Automatically reset demo state whenever the application starts or reloads
+    resetDemoStateToDefault({ notify: false });
+    localStorage.removeItem('urbansetu_onboarded');
+
     const updateTime = () => {
       const now = new Date();
       const hours = now.getHours().toString().padStart(2, '0');
@@ -41,12 +65,23 @@ export const MainLayout: React.FC = () => {
     };
     updateTime();
     const interval = setInterval(updateTime, 30000);
-    return () => clearInterval(interval);
+
+    const handleRoleSync = () => {
+      const role = (localStorage.getItem('urbansetu_portal_role') as 'citizen' | 'admin') || 'citizen';
+      setPortalRole(role);
+    };
+    window.addEventListener('storage', handleRoleSync);
+    window.addEventListener('urbansetu_role_updated', handleRoleSync);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', handleRoleSync);
+      window.removeEventListener('urbansetu_role_updated', handleRoleSync);
+    };
   }, []);
 
   const isFullBleed = currentPath === '/splash' || currentPath === '/language';
-  const isHomeScreen = currentPath === '/' || currentPath === '/home';
-  const showBottomNav = !isFullBleed && (!isHomeScreen || entryStep === 'MAIN');
+  const showBottomNav = !isFullBleed && entryStep === 'MAIN';
 
   const handleShare = () => {
     if (navigator.share) {
@@ -108,7 +143,36 @@ export const MainLayout: React.FC = () => {
       {/* 3. ANDROID EMULATOR MODE (Interactive Smartphone Chassis)   */}
       {/* ============================================================ */}
       {workspaceMode === 'EMULATOR' && (
-        <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn">
+        <div className="flex items-center gap-3.5 relative max-h-full animate-fadeIn pt-10 pb-2">
+          {/* Top Control Capsule: Role Switcher */}
+          {entryStep === 'MAIN' && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]">
+              <button
+                onClick={togglePortalRole}
+                className={`px-3.5 py-1.5 rounded-full font-semibold flex items-center gap-2 shadow-2xl border transition-all cursor-pointer backdrop-blur-md ${
+                  portalRole === 'citizen'
+                    ? 'bg-slate-900/95 border-emerald-500/40 text-emerald-300 hover:bg-slate-800'
+                    : 'bg-slate-900/95 border-blue-500/40 text-blue-300 hover:bg-slate-800'
+                }`}
+                title="Click to toggle between Citizen Portal and Municipality Admin"
+              >
+                {portalRole === 'citizen' ? (
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                )}
+                <span className="text-[11px] font-bold whitespace-nowrap">
+                  {portalRole === 'citizen'
+                    ? getTechnicalTerm('Citizen Portal', language)
+                    : getTechnicalTerm('Municipality Staff', language)}
+                </span>
+                <span className="text-[9.5px] text-slate-400 font-mono pl-1.5 border-l border-white/20 hover:text-white transition-colors whitespace-nowrap">
+                  {getTechnicalTerm('Switch Role', language)} ⇄
+                </span>
+              </button>
+            </div>
+          )}
+
           {/* Mobile Phone Chassis */}
           <div className="w-[380px] max-w-[380px] h-[812px] max-h-[96vh] bg-urbanSurface flex flex-col relative rounded-[46px] border-[8px] border-[#1C212E] transform shadow-[0_25px_80px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06)] ring-1 ring-black/80 overflow-hidden select-none">
             {/* Top Center Punch-Hole Camera */}
@@ -141,11 +205,15 @@ export const MainLayout: React.FC = () => {
             {/* Main Viewport */}
             <main
               className={`flex-1 w-full h-full relative flex flex-col bg-urbanSurface [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-                isHomeScreen ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
+                entryStep !== 'MAIN' ? 'overflow-hidden' : 'overflow-y-auto overflow-x-hidden'
               }`}
             >
-              {isHomeScreen ? (
-                <AppEntryScreen onStepChange={setEntryStep} />
+              {entryStep !== 'MAIN' ? (
+                <AppEntryScreen
+                  onStepChange={(step) => {
+                    setEntryStep(step);
+                  }}
+                />
               ) : (
                 <Outlet />
               )}
@@ -207,20 +275,26 @@ export const MainLayout: React.FC = () => {
             </button>
 
             <button
-              onClick={() => window.location.reload()}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-              title="Restart / Reload App"
+              onClick={() => {
+                resetDemoStateToDefault({ notify: true });
+                setEntryStep('SPLASH');
+                navigate('/');
+              }}
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors group relative"
+              title="Restart App & Reset Demo Data to Clean State"
             >
-              <RotateCw className="w-4 h-4" />
+              <RotateCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500 text-teal-400" />
             </button>
 
-            <button
-              onClick={() => navigate('/explore')}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-              title="3D Digital Twin Viewer"
-            >
-              <Video className="w-4 h-4" />
-            </button>
+            {portalRole === 'admin' && (
+              <button
+                onClick={() => navigate('/explore')}
+                className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                title="3D Digital Twin Viewer"
+              >
+                <Video className="w-4 h-4" />
+              </button>
+            )}
 
             <button
               onClick={handleToggleFullscreen}

@@ -675,6 +675,165 @@ fun ProfileScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // ----------------------------------------------------
+            // SECTION: MY CIVIC SURVEY & DEFECT HISTORY (OPTION 2 FORMAT)
+            // ----------------------------------------------------
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = UrbanCard,
+                border = BorderStroke(1.dp, UrbanBorder),
+                shadowElevation = 2.dp
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF047857).copy(alpha = 0.15f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF047857),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "My Civic Survey & Defect History",
+                                    style = UrbanCardTitle.copy(fontSize = 15.sp)
+                                )
+                                Text(
+                                    text = "Clean, impact-focused records synced to Digital Twin",
+                                    style = UrbanBody.copy(fontSize = 11.sp, color = UrbanTextMuted)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Survey Item 1
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = UrbanSurface,
+                        border = BorderStroke(1.dp, UrbanBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Waterlogged Carriageway Crater",
+                                    style = UrbanTitleSans.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = UrbanNavy)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = Color(0xFF047857).copy(alpha = 0.15f)
+                                ) {
+                                    Text(
+                                        text = "Citizen-Verified ✓",
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF047857),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            // Location Line
+                            Row(verticalAlignment = Alignment.Top) {
+                                Icon(Icons.Default.Place, contentDescription = null, tint = UrbanTeal, modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Location: 12th Main Road, Bannerghatta Arterial, Bengaluru",
+                                    style = UrbanBody.copy(fontSize = 10.5.sp, color = UrbanTextPrimary)
+                                )
+                            }
+
+                            // Environmental Impact Line
+                            Row(verticalAlignment = Alignment.Top) {
+                                Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Environmental Impact: Severe commuter deceleration, water stagnation, and vehicle rim damage",
+                                    style = UrbanBody.copy(fontSize = 10.5.sp, color = Color(0xFFB45309))
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Survey Item 2
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = UrbanSurface,
+                        border = BorderStroke(1.dp, UrbanBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Sidewalk Solid Waste Black-Spot",
+                                    style = UrbanTitleSans.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = UrbanNavy)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = Color(0xFF047857).copy(alpha = 0.15f)
+                                ) {
+                                    Text(
+                                        text = "Citizen-Verified ✓",
+                                        fontSize = 8.5.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF047857),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+
+                            // Location Line
+                            Row(verticalAlignment = Alignment.Top) {
+                                Icon(Icons.Default.Place, contentDescription = null, tint = UrbanTeal, modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Location: 4th Block, 10th Cross, Jayanagar Commercial Hub",
+                                    style = UrbanBody.copy(fontSize = 10.5.sp, color = UrbanTextPrimary)
+                                )
+                            }
+
+                            // Environmental Impact Line
+                            Row(verticalAlignment = Alignment.Top) {
+                                Icon(Icons.Default.Warning, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(13.dp).padding(top = 1.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = "Environmental Impact: Leachate ground seepage, odor dispersion, and pedestrian walkway blockage",
+                                    style = UrbanBody.copy(fontSize = 10.5.sp, color = Color(0xFFB45309))
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(40.dp))
         }
     }

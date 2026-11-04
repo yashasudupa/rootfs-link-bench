@@ -216,6 +216,101 @@ export const ProfilePage: React.FC = () => {
             })}
           </div>
         </div>
+
+        {/* 4. OPTION 2: MY CIVIC SURVEY & DEFECT HISTORY (CLEAN & IMPACT-FOCUSED) */}
+        <div className="p-4 rounded-2xl bg-white border border-urbanBorder shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                <span>My Civic Survey & Defect History</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              </h3>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                Impact-focused citizen survey feed synchronized with 3D Twin
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/explore')}
+              className="text-[10px] font-bold text-urbanTeal hover:underline"
+            >
+              Open Camera ➔
+            </button>
+          </div>
+
+          {(() => {
+            const stored = typeof window !== 'undefined' ? localStorage.getItem('urbansetu_survey_issues') : null;
+            const issues = stored ? JSON.parse(stored) : [];
+
+            if (issues.length === 0) {
+              return (
+                <div className="p-4 rounded-xl bg-urbanSurface border border-dashed border-slate-300 text-center space-y-2">
+                  <p className="text-xs text-slate-500">No citizen survey tickets logged yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/explore')}
+                    className="px-3 py-1.5 rounded-full bg-urbanTeal hover:bg-teal-600 text-white text-[11px] font-bold shadow-sm"
+                  >
+                    Open Survey Window
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+              <div className="space-y-3 pt-1">
+                {issues.map((item: any) => (
+                  <div
+                    key={item.id}
+                    onClick={() => navigate('/track')}
+                    className="p-3 rounded-xl bg-urbanSurface border border-urbanBorder hover:border-urbanTeal/50 transition-all cursor-pointer space-y-2.5 shadow-xs"
+                  >
+                    {/* Top Row: Photo Thumbnail + Title & Status */}
+                    <div className="flex items-center gap-2.5">
+                      <img
+                        src={item.imageSrc}
+                        alt={item.title}
+                        className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0 bg-black"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <h4 className="text-xs font-bold text-urbanNavy truncate">{item.title}</h4>
+                          <span className="text-[8.5px] font-bold px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+                            Citizen-Verified
+                          </span>
+                        </div>
+                        <span className="text-[9.5px] font-mono text-slate-400">{item.id} • {item.timestamp}</span>
+                      </div>
+                    </div>
+
+                    {/* Exact Option 2 Clean Lines */}
+                    <div className="space-y-1.5 text-xs pt-1 border-t border-slate-200/60">
+                      {/* Location Line */}
+                      <div className="flex items-start gap-1.5 text-[11px]">
+                        <span className="font-bold text-slate-600 shrink-0">Location:</span>
+                        <span className="text-slate-800 font-medium truncate">{item.locationName}</span>
+                      </div>
+
+                      {/* Environmental Impact Line */}
+                      <div className="flex items-start gap-1.5 text-[11px]">
+                        <span className="font-bold text-amber-700 shrink-0">Environmental Impact:</span>
+                        <span className="text-slate-700 leading-snug">
+                          {item.environmentalImpact || 'Causes road cavity hazard and traffic swerving.'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Hierarchy Forwarding Status Pill */}
+                    <div className="flex items-center justify-between text-[10px] text-urbanTeal font-bold pt-1">
+                      <span>Status: {item.statusLabel || 'Forwarded to Ward Officer'}</span>
+                      <span className="text-slate-400 font-normal">Track Live ➔</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
       </form>
     </div>
   );

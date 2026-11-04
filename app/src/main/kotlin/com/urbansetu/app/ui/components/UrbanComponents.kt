@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -326,6 +327,10 @@ fun UrbanBottomNavBar(
     modifier: Modifier = Modifier
 ) {
     val s = com.urbansetu.app.home.AppLanguageManager.strings
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("urbansetu_prefs", android.content.Context.MODE_PRIVATE) }
+    val userRole = prefs.getString("user_portal_role", "citizen") ?: "citizen"
+    val isAdmin = userRole == "admin"
 
     // Ultra-Sleek, Compact Low-Height Floating Dock
     Box(
@@ -350,58 +355,101 @@ fun UrbanBottomNavBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-                // Tab 1: HOME
-                UrbanNavItem(
-                    label = s.tabHome,
-                    icon = Icons.Default.Home,
-                    isSelected = currentRoute == "home",
-                    onClick = { onNavigate("home") }
-                )
+                if (isAdmin) {
+                    // Admin Tab 1: COMMAND
+                    UrbanNavItem(
+                        label = "Command",
+                        icon = Icons.Default.Dashboard,
+                        isSelected = currentRoute == "home",
+                        onClick = { onNavigate("home") }
+                    )
 
-                // Tab 2: EXPLORE (2D Map & 3D Twin)
-                UrbanNavItem(
-                    label = s.tabExplore,
-                    icon = Icons.Default.Explore,
-                    isSelected = currentRoute == "explore",
-                    onClick = { onNavigate("explore") }
-                )
+                    // Admin Tab 2: 3D TWIN
+                    UrbanNavItem(
+                        label = "3D Twin",
+                        icon = Icons.Default.Layers,
+                        isSelected = currentRoute == "explore",
+                        onClick = { onNavigate("explore") }
+                    )
 
-                // Sleek Center FAB Spacing
-                Spacer(modifier = Modifier.width(42.dp))
+                    // Center Elevated Triage Spacing
+                    Spacer(modifier = Modifier.width(42.dp))
 
-                // Tab 3: TRACK
-                UrbanNavItem(
-                    label = s.tabTrack,
-                    icon = Icons.Default.Assignment,
-                    isSelected = currentRoute == "track",
-                    onClick = { onNavigate("track") }
-                )
+                    // Admin Tab 3: TRIAGE QUEUE
+                    UrbanNavItem(
+                        label = "Triage",
+                        icon = Icons.Default.Rule,
+                        isSelected = currentRoute == "track",
+                        onClick = { onNavigate("track") }
+                    )
 
-                // Tab 4: WELFARE
-                UrbanNavItem(
-                    label = s.tabWelfare,
-                    icon = Icons.Default.VolunteerActivism,
-                    isSelected = currentRoute == "welfare",
-                    onClick = { onNavigate("welfare") }
-                )
+                    // Admin Tab 4: SURVEYS
+                    UrbanNavItem(
+                        label = "Surveys",
+                        icon = Icons.Default.Assessment,
+                        isSelected = currentRoute == "survey",
+                        onClick = { onNavigate("survey") }
+                    )
+                } else {
+                    // Citizen Tab 1: HOME
+                    UrbanNavItem(
+                        label = s.tabHome,
+                        icon = Icons.Default.Home,
+                        isSelected = currentRoute == "home",
+                        onClick = { onNavigate("home") }
+                    )
+
+                    // Citizen Tab 2: EXPLORE (2D Map & Ground Photos)
+                    UrbanNavItem(
+                        label = s.tabExplore,
+                        icon = Icons.Default.Explore,
+                        isSelected = currentRoute == "explore",
+                        onClick = { onNavigate("explore") }
+                    )
+
+                    // Sleek Center FAB Spacing
+                    Spacer(modifier = Modifier.width(42.dp))
+
+                    // Citizen Tab 3: TRACK
+                    UrbanNavItem(
+                        label = s.tabTrack,
+                        icon = Icons.Default.Assignment,
+                        isSelected = currentRoute == "track",
+                        onClick = { onNavigate("track") }
+                    )
+
+                    // Citizen Tab 4: WELFARE
+                    UrbanNavItem(
+                        label = s.tabWelfare,
+                        icon = Icons.Default.VolunteerActivism,
+                        isSelected = currentRoute == "welfare",
+                        onClick = { onNavigate("welfare") }
+                    )
+                }
             }
         }
 
-        // Compact Center Elevated '+' Action Button
+        // Compact Center Elevated Action Button
         Box(
             modifier = Modifier
                 .offset(y = (-4).dp)
                 .size(44.dp)
                 .clip(CircleShape)
                 .background(UrbanNavy)
-                .border(2.dp, UrbanTeal, CircleShape)
-                .clickable(onClick = onFabClick),
+                .border(2.dp, if (isAdmin) Color(0xFFF59E0B) else UrbanTeal, CircleShape)
+                .clickable(onClick = {
+                    if (isAdmin) {
+                        onNavigate("track")
+                    } else {
+                        onFabClick()
+                    }
+                }),
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = "Report Hazard",
-                tint = UrbanCard,
+                imageVector = if (isAdmin) Icons.Default.AssignmentLate else Icons.Default.Add,
+                contentDescription = if (isAdmin) "Triage" else "Report Hazard",
+                tint = if (isAdmin) Color(0xFFF59E0B) else UrbanCard,
                 modifier = Modifier.size(22.dp)
             )
         }
